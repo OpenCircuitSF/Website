@@ -65,6 +65,7 @@ func newGuidePostsEnv(t *testing.T, enabled bool, channels fakePosting) *guidePo
 	mux := http.NewServeMux()
 	mux.Handle("GET /admin/guide-posts", requireAdmin(http.HandlerFunc(h.List)))
 	mux.Handle("POST /admin/guide-posts", requireAdmin(http.HandlerFunc(h.Create)))
+	mux.Handle("POST /admin/standalone-posts", requireAdmin(http.HandlerFunc(h.CreateStandalone)))
 	mux.Handle("PATCH /admin/guide-posts/{id}", requireAdmin(http.HandlerFunc(h.Patch)))
 	mux.Handle("DELETE /admin/guide-posts/{id}", requireAdmin(http.HandlerFunc(h.Delete)))
 	mux.Handle("POST /admin/guide-posts/{id}/schedule", requireAdmin(http.HandlerFunc(h.Schedule)))

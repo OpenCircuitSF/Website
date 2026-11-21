@@ -1,5 +1,5 @@
 <!--
-  The admin Guide outreach section (#0660): the shell. It loads the posts
+  The admin Social posts section (#0660; standalone posts #0738): the shell. It loads the posts
   list and the recently-shared overview, owns the dialogs and the status
   line, and mounts one of three sub-views from the hash query. Every
   decision is in lib/guidePosts.ts; topic data comes from the API. Posts made
@@ -33,6 +33,7 @@
     isValidCampaign,
     linkErrorMessage,
     outcomeSummary,
+    postTitle,
     shareChannelLabels,
     signupsErrorMessage,
     type PostAction,
@@ -40,6 +41,7 @@
   import type { GuidePostCreated, GuidePostRow, GuidePostsList, GuidePostsOverview } from '../../lib/types';
   import GuidePostsOverviewView from './GuidePostsOverview.svelte';
   import GuidePostComposer from './GuidePostComposer.svelte';
+  import StandalonePostComposer from './StandalonePostComposer.svelte';
   import GuidePostCard from './GuidePostCard.svelte';
   import GuidePostsResults from './GuidePostsResults.svelte';
   import OutreachConfirmDialog from './OutreachConfirmDialog.svelte';
@@ -55,6 +57,7 @@
   let loading = $state(true);
   let actionMessage = $state<string | null>(null);
   let composerOpen = $state(false);
+  let standaloneComposerOpen = $state(false);
   let loadSeq = 0;
 
   async function load(): Promise<void> {
@@ -84,7 +87,7 @@
   });
 
   const statusText = $derived.by(() => {
-    if (loading) return 'Loading guide outreach…';
+    if (loading) return 'Loading social posts…';
     const parts = [
       actionMessage,
       clicksErrorMessage(list?.clicks_error ?? overview?.clicks_error ?? null),
@@ -93,10 +96,20 @@
     return parts.join(' ');
   });
 
-  const groups = $derived(list ? groupShares(list.posts, view === 'posts' ? guide : null) : { active: [], posted: [] });
+  // Posts shows guide posts only; Other posts shows standalone posts (#0738).
+  const groups = $derived(
+    list
+      ? groupShares(
+          list.posts.filter((p) => (view === 'standalone' ? p.kind === 'standalone' : p.kind !== 'standalone')),
+          view === 'posts' ? guide : null,
+        )
+      : { active: [], posted: [] },
+  );
   const channelFor = (name: string) =>
     list?.channels.find((c) => c.name === name) ?? { name, label: name, char_limit: 0, configured: false };
-  const titleFor = (slug: string) => list?.topics.find((t) => t.slug === slug)?.title ?? slug;
+  const titleFor = (post: GuidePostRow) => postTitle(post, list?.topics ?? []);
+  const againCampaign = (post: GuidePostRow) =>
+    (post.kind === 'standalone' ? list?.suggested_standalone_campaign : list?.suggested_campaign) ?? '';
 
   // ── Dialogs ──
   type Dialog =
@@ -179,7 +192,7 @@
     if (action === 'schedule') openDialog({ kind: 'schedule', post, value: defaultScheduleAt(new Date(), list?.post_hour ?? 9) });
     else if (action === 'postNow' || action === 'retry') openDialog({ kind: 'send', post, retry: action === 'retry' });
     else if (action === 'delete') openDialog({ kind: 'delete', post });
-    else if (action === 'again') openDialog({ kind: 'again', post, campaign: list?.suggested_campaign ?? '' });
+    else if (action === 'again') openDialog({ kind: 'again', post, campaign: againCampaign(post) });
     else if (action === 'unschedule') {
       try {
         await unscheduleGuidePost(post.id);
@@ -198,7 +211,10 @@
   }
 
   async function onCreated(message: string, done: boolean): Promise<void> {
-    if (done) composerOpen = false;
+    if (done) {
+      composerOpen = false;
+      standaloneComposerOpen = false;
+    }
     actionMessage = message;
     await load();
   }
@@ -226,25 +242,26 @@
     <section class="share" data-share={share.map((p) => p.id).join(',')} aria-label={`Shared together on ${labels}`}>
       <p class="share-head">Shared together on {labels}</p>
       {#each share as post (post.id)}
-        <GuidePostCard {post} channel={channelFor(post.channel)} topicTitle={titleFor(post.guide_slug)} onAction={(a, p) => void onAction(a, p)} {onSave} />
+        <GuidePostCard {post} channel={channelFor(post.channel)} topicTitle={titleFor(post)} onAction={(a, p) => void onAction(a, p)} {onSave} />
       {/each}
       {#if canScheduleAgainTogether(share)}
         <div>
-          <Button onclick={() => openDialog({ kind: 'againShare', posts: share, campaign: list?.suggested_campaign ?? '' })}>
+          <Button onclick={() => openDialog({ kind: 'againShare', posts: share, campaign: againCampaign(share[0]) })}>
             Schedule again on {labels}…
           </Button>
         </div>
       {/if}
     </section>
   {:else}
-    <GuidePostCard post={share[0]} channel={channelFor(share[0].channel)} topicTitle={titleFor(share[0].guide_slug)} onAction={(a, p) => void onAction(a, p)} {onSave} />
+    <GuidePostCard post={share[0]} channel={channelFor(share[0].channel)} topicTitle={titleFor(share[0])} onAction={(a, p) => void onAction(a, p)} {onSave} />
   {/if}
 {/snippet}
 
-<SubNav label="Guide outreach sections" items={[
+<SubNav label="Social posts sections" items={[
   { href: adminGuidePostsHash('overview'), label: 'Recently shared', current: view === 'overview' },
   { href: adminGuidePostsHash('posts'), label: 'Posts', current: view === 'posts' },
   { href: adminGuidePostsHash('results'), label: 'Clicks and signups', current: view === 'results' },
+  { href: adminGuidePostsHash('standalone'), label: 'Other posts', current: view === 'standalone' },
 ]} />
 
 <p class="status" role="status">{statusText}</p>
@@ -279,6 +296,36 @@
       {/if}
       {#if guide}
         <p><a href={adminGuidePostsHash('posts')}>Show all guides</a></p>
+      {/if}
+
+      {#each groups.active as share (share[0].id)}
+        {@render shareBlock(share)}
+      {/each}
+      {#if groups.posted.length > 0}
+        <h3>Posted</h3>
+        {#each groups.posted as share (share[0].id)}
+          {@render shareBlock(share)}
+        {/each}
+      {/if}
+      {#if groups.active.length === 0 && groups.posted.length === 0}
+        <p>No posts yet.</p>
+      {/if}
+    </Panel>
+  {/if}
+{:else if view === 'standalone'}
+  {#if list}
+    <Panel title="Other posts">
+      <p class="note">Posts not about an event or a guide: an announcement, a mailing-list plug, a thank-you, a link.</p>
+      {#if standaloneComposerOpen}
+        <StandalonePostComposer
+          channels={list.channels}
+          suggestedCampaign={list.suggested_standalone_campaign}
+          postHour={list.post_hour}
+          onCreated={(m, done) => void onCreated(m, done)}
+          onCancel={() => (standaloneComposerOpen = false)}
+        />
+      {:else}
+        <Button variant="primary" onclick={() => (standaloneComposerOpen = true)}>New post</Button>
       {/if}
 
       {#each groups.active as share (share[0].id)}

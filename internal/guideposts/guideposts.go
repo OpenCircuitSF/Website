@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/guides"
 	"github.com/brennanMKE/OpenCircuitSF/internal/outreach"
@@ -49,7 +50,26 @@ var (
 	// ErrNotDraft is DeleteDraft's answer for a post that exists but is not
 	// a draft (#0686).
 	ErrNotDraft = errors.New("guideposts: post is not a draft")
+	// ErrBadLinkURL is a standalone post's link that is not a full http or
+	// https URL (#0738).
+	ErrBadLinkURL = errors.New("link must be a full http or https URL")
+	// ErrTokenWithoutLink is a body holding the link token on a post with no
+	// link (#0738).
+	ErrTokenWithoutLink = errors.New("body has {link} but no link was given")
+	// ErrWrongKind is an id-based operation for one kind of post given a
+	// post of the other kind (#0738).
+	ErrWrongKind = errors.New("guideposts: post is not of this kind")
 )
+
+// Post kinds (#0738). A guide post links a topic guide; a standalone post
+// stands on its own, with an optional link.
+const (
+	KindGuide      = "guide"
+	KindStandalone = "standalone"
+)
+
+// maxLinkURL bounds a standalone post's link.
+const maxLinkURL = 2048
 
 // BodyError is a post body that fails validation (too long, empty); the
 // admin API answers it with 422 and its message.
@@ -83,6 +103,119 @@ func ClickWindow(since, now time.Time) (from, to time.Time) {
 // PostRef is post id's utm_content value, gp{id}.
 func PostRef(id int64) string { return "gp" + strconv.FormatInt(id, 10) }
 
+// StandaloneRef is standalone post id's utm_content value, sp{id}.
+func StandaloneRef(id int64) string { return "sp" + strconv.FormatInt(id, 10) }
+
+// Ref is p's utm_content value by its kind.
+func Ref(p Post) string {
+	if p.Kind == KindStandalone {
+		return StandaloneRef(p.ID)
+	}
+	return PostRef(p.ID)
+}
+
+// SuggestedStandaloneCampaign is a standalone post's default campaign:
+// posts- plus the Pacific year and month of now.
+func SuggestedStandaloneCampaign(now time.Time) string {
+	return "posts-" + outreach.PacificDate(now)[:7]
+}
+
+// NormalizeLinkURL trims raw and checks it is an absolute http or https URL
+// with a host, at most 2048 characters, without whitespace or control
+// characters.
+func NormalizeLinkURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || len(raw) > maxLinkURL {
+		return "", ErrBadLinkURL
+	}
+	for _, r := range raw {
+		if r <= ' ' || r == 0x7f || unicode.IsSpace(r) || unicode.IsControl(r) {
+			return "", ErrBadLinkURL
+		}
+	}
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", ErrBadLinkURL
+	}
+	if !strings.HasPrefix(raw, u.Scheme+"://") {
+		return "", ErrBadLinkURL
+	}
+	return raw, nil
+}
+
+// StandaloneDestinationURL is where a tracked standalone post's short link
+// points: linkURL with the four UTM tags set (overwriting any already
+// there), utm_content=sp{id} keeping it unique per post.
+func StandaloneDestinationURL(linkURL string, ch outreach.Channel, id int64) string {
+	u, err := url.Parse(linkURL)
+	if err != nil {
+		return linkURL
+	}
+	q := u.Query()
+	q.Set("utm_source", ch.UTMSource)
+	q.Set("utm_medium", "social")
+	q.Set("utm_campaign", "posts")
+	q.Set("utm_content", StandaloneRef(id))
+	u.RawQuery = q.Encode()
+	return u.String()
+}
+
+// StandaloneBody is a standalone post's text as stored. Tracked: the link
+// token is kept (appended after a blank line when absent) for SetLink to
+// fill. Untracked: every token becomes linkURL, appended when the body does
+// not then hold it. No link: a token is ErrTokenWithoutLink.
+func StandaloneBody(body, linkURL string, tracked bool) (string, error) {
+	if strings.TrimSpace(body) == "" {
+		return "", &BodyError{Err: errors.New("post text is empty")}
+	}
+	switch {
+	case linkURL == "":
+		if strings.Contains(body, outreach.LinkToken) {
+			return "", ErrTokenWithoutLink
+		}
+		return body, nil
+	case tracked:
+		if !strings.Contains(body, outreach.LinkToken) {
+			body = strings.TrimRight(body, "\n") + "\n\n" + outreach.LinkToken
+		}
+		return body, nil
+	default:
+		body = strings.ReplaceAll(body, outreach.LinkToken, linkURL)
+		if !strings.Contains(body, linkURL) {
+			body = strings.TrimRight(body, "\n") + "\n\n" + linkURL
+		}
+		return body, nil
+	}
+}
+
+// ValidateStandalone checks a standalone post's stored body: tracked as a
+// draft (token measured as a short link), otherwise as sent.
+func ValidateStandalone(ch outreach.Channel, body string, tracked bool) error {
+	if tracked {
+		return ValidateDraft(ch, body)
+	}
+	return outreach.ValidateForSend(ch, body)
+}
+
+// maxTitleRunes bounds StandaloneTitle.
+const maxTitleRunes = 60
+
+// StandaloneTitle names a standalone post in lists and reports: its first
+// non-empty line, cut to 60 runes plus an ellipsis.
+func StandaloneTitle(body string) string {
+	for _, line := range strings.Split(body, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if r := []rune(line); len(r) > maxTitleRunes {
+			return string(r[:maxTitleRunes]) + "…"
+		}
+		return line
+	}
+	return ""
+}
+
 // containsURL reports whether text holds u followed by end of text or a byte
 // that cannot continue a short-link key, so a longer key starting with u
 // does not count.
@@ -107,13 +240,17 @@ func keyByte(b byte) bool {
 	return b == '_' || b == '-' || (b >= '0' && b <= '9') || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
 }
 
-// Post is one guide_posts row.
+// Post is one guide_posts row: a guide post or, since #0738, a standalone
+// post (Kind).
 type Post struct {
 	ID                int64      `json:"id"`
 	GuideSlug         string     `json:"guide_slug"`
 	Channel           string     `json:"channel"`
 	Body              string     `json:"body"`
-	DestinationURL    string     `json:"destination_url"`
+	Kind              string     `json:"kind"`
+	LinkURL           *string    `json:"link_url"`
+	Tracked           bool       `json:"tracked"`
+	DestinationURL    *string    `json:"destination_url"`
 	CampaignSlug      string     `json:"campaign_slug"`
 	ShortLinkKey      *string    `json:"short_link_key"`
 	ShortURL          *string    `json:"short_url"`

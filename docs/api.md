@@ -60,8 +60,8 @@ B=https://www.opencircuitsf.com/api/v1
 |---|---|
 | `engagement:read` | `GET /engagement` (the Home Assistant check, [`home-assistant.md`](home-assistant.md)) |
 | `guides:read` | the guide catalog |
-| `guide_posts:read` | reading guide posts, the overview and the channel list |
-| `guide_posts:write` | creating, scheduling, sending and deleting guide posts |
+| `guide_posts:read` | reading guide and standalone posts, the overview and the channel list |
+| `guide_posts:write` | creating, scheduling, sending and deleting guide and standalone posts |
 | `events:read` | events, event types, interests, and the coverage report |
 | `events:write` | creating, changing, publishing, cancelling and duplicating events |
 | `venues:read` | venues |
@@ -365,6 +365,81 @@ draft gets `409`. The short link stays in ShortLinks.
 curl -s -X DELETE -H "Authorization: Bearer $OCSF_API_KEY" $B/guide-posts/42
 ```
 
+### Standalone posts (`guide_posts:read`, `guide_posts:write`)
+
+A standalone post (`#0738`) is a post that is not about an event or a guide:
+a general announcement, a mailing-list plug, a thank-you, a venue or community
+note. It is one post on one channel with free text and an optional `link`,
+and shares guide posts' scopes, lifecycle, publisher and length checks (the
+link and hashtags count toward the limit). Its `kind` is `standalone`. The
+guide-post operations never see it, and these never see a guide post: an id of
+the other kind is `404`.
+
+The link has three modes. **Tracked** (the default when `link` is set): a
+ShortLinks short link to `link`, with `utm_source`, `utm_medium=social`,
+`utm_campaign=posts` and `utm_content=sp{id}` added, goes where `{link}` is in
+the body (or after a blank line). **Untracked** (`"track_link": false`): the
+URL goes in as written, with no short link. **No link**: leave `link` out; a
+body with `{link}` is then a validation error. Bluesky posts carry no link
+card; the URL in the text is clickable. The campaign defaults to
+`posts-YYYY-MM` for the current Pacific month.
+
+**`list_standalone_posts`**, `GET /standalone-posts`, lists them newest first,
+with the filters `status`, `channel`, `campaign`, `from` and `to`.
+
+```sh
+curl -s -H "Authorization: Bearer $OCSF_API_KEY" "$B/standalone-posts?status=scheduled"
+```
+
+**`create_standalone_posts`**, `POST /standalone-posts`, is **PUBLIC when
+`scheduled_for` is set** and takes an `Idempotency-Key`. Fields: `channels`
+(required), `body` (required), `link`, `track_link`, `campaign`,
+`scheduled_for`. Every field is checked first and a problem creates nothing;
+`results` reads as for `create_guide_posts`.
+
+Tracked link, both channels, scheduled:
+
+```sh
+curl -s -X POST $B/standalone-posts \
+  -H "Authorization: Bearer $OCSF_API_KEY" -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: posts-2026-12-newsletter' \
+  -d '{"channels":["bluesky","mastodon"],"body":"The December newsletter is out: {link}\n\n#electronics #sanfrancisco","link":"https://www.opencircuitsf.com/newsletter","scheduled_for":"2026-12-02T09:00:00-08:00"}'
+```
+
+A link left as written, Mastodon only:
+
+```sh
+curl -s -X POST $B/standalone-posts \
+  -H "Authorization: Bearer $OCSF_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"channels":["mastodon"],"body":"Thanks to Noisebridge for hosting us. {link} #sanfrancisco","link":"https://www.noisebridge.net/","track_link":false}'
+```
+
+No link at all:
+
+```sh
+curl -s -X POST $B/standalone-posts \
+  -H "Authorization: Bearer $OCSF_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"channels":["bluesky"],"body":"Thanks to everyone who came out last night! #sanfrancisco"}'
+```
+
+**`update_standalone_post`**, `PATCH /standalone-posts/{id}`, is **PUBLIC when
+`scheduled_at` is set**; it takes `body`, `campaign` and `scheduled_at` like
+`update_guide_post`. On an untracked post `{link}` means its URL as written.
+
+**`schedule_standalone_post`**, `POST /standalone-posts/{id}/schedule`, is
+**PUBLIC** and takes `{"scheduled_at": "…"}`; a tracked draft gets its short
+link first. **`unschedule_standalone_post`**,
+`POST /standalone-posts/{id}/unschedule`, returns it to draft.
+**`send_standalone_post`**, `POST /standalone-posts/{id}/send`, is **PUBLIC**:
+it queues the post now (or retries a failed one) and answers `202`.
+
+**`delete_standalone_post`**, `DELETE /standalone-posts/{id}`, is
+**DESTRUCTIVE** and deletes drafts only.
+
+```sh
+curl -s -X DELETE -H "Authorization: Bearer $OCSF_API_KEY" $B/standalone-posts/43
+```
+
 ### Events (`events:read`, `events:write`)
 
 Events are the site's workshops and other listings (the `workshops` table).
@@ -593,11 +668,13 @@ only when it has alt text, and post text-only without it.
 
 `get_engagement`, `GET /engagement`, returns new Bluesky and Mastodon
 engagement in a window. Its times are UTC, unlike the rest of v1: Home
-Assistant's sensor reads this response as it shipped, so it stays byte for byte
-unchanged. It is documented in
-[`home-assistant.md`](home-assistant.md).
+Assistant's sensor reads this response as it shipped, so its fields only ever
+grow. Since `#0738` it counts guide and standalone posts as well as event
+posts, and each row in `posts` has `kind` (`event`, `guide` or `standalone`)
+and `title`; `event`, `event_date` and `wave` are set only for event posts. It
+is documented in [`home-assistant.md`](home-assistant.md).
 
-- **`get_post_performance`**, `GET /posts/performance`: the cumulative results of the event and guide posts posted in a window (`since`/`until`, default the last 7 days, at most 90; `kind` `event`, `guide` or `all`): each post's latest likes/reposts/replies/quotes and clicks, totals per channel and per kind, and a one-sentence summary. Times are Pacific. A ShortLinks failure still answers `200`, with clicks `null` and `clicks_error` set.
+- **`get_post_performance`**, `GET /posts/performance`: the cumulative results of the event, guide and standalone posts posted in a window (`since`/`until`, default the last 7 days, at most 90; `kind` `event`, `guide`, `standalone` or `all`): each post's latest likes/reposts/replies/quotes and clicks, totals per channel and per kind, and a one-sentence summary. Times are Pacific. A ShortLinks failure still answers `200`, with clicks `null` and `clicks_error` set.
 
 ## Public API (/api/public/v1/), no key
 

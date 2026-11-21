@@ -48,7 +48,7 @@ A sample response:
 | `has_engagement` | `true` when `total > 0`. |
 | `summary` | The notification sentence, ready to send. |
 | `bluesky`, `mastodon` | Per-channel `likes`, `reposts`, `replies`, `quotes`, `mentions`, `total`. |
-| `posts` | Per-post changes: `event`, `event_date` (a Pacific date, or `null`), `wave`, `channel`, `url`, `posted_at`, the four counters and `total`. |
+| `posts` | Per-post changes: `kind` (`event`, `guide` or `standalone`, since `#0738`), `title`, `event`, `event_date` (a Pacific date, or `null`), `wave` (the last three set only for event posts), `channel`, `url`, `posted_at`, the four counters and `total`. |
 | `data_as_of` | When the newest engagement snapshot was taken, or `null` if there are none. |
 
 When nothing changed, `summary` reads exactly:

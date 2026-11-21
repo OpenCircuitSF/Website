@@ -24,6 +24,7 @@ type guidePostStore interface {
 	List(ctx context.Context) ([]guideposts.Post, error)
 	Get(ctx context.Context, id int64) (guideposts.Post, error)
 	Create(ctx context.Context, slug, channel, body, base, campaign string) (guideposts.Post, error)
+	CreateStandalone(ctx context.Context, channel, body, linkURL string, tracked bool, campaign string, now time.Time) (guideposts.Post, error)
 	UpdateBody(ctx context.Context, id int64, body string) (guideposts.Post, error)
 	UpdateCampaign(ctx context.Context, id int64, campaign string) (guideposts.Post, error)
 	Schedule(ctx context.Context, id int64, at time.Time) (guideposts.Post, error)
@@ -60,7 +61,8 @@ type guideSignupsReader interface {
 }
 
 // AdminGuidePostsHandler serves /admin/guide-posts (#0659): drafts,
-// scheduling and sending of topic-guide social posts, plus the
+// scheduling and sending of topic-guide social posts and, since #0738,
+// standalone posts (/admin/standalone-posts), plus the
 // recently-shared overview.
 type AdminGuidePostsHandler struct {
 	store    guidePostStore
@@ -183,8 +185,11 @@ type guidePostsListResponse struct {
 	Channels          []guideChannelView `json:"channels"`
 	PostHour          int                `json:"post_hour"`
 	SuggestedCampaign string             `json:"suggested_campaign"`
-	ClicksError       *string            `json:"clicks_error"`
-	SignupsError      *string            `json:"signups_error"`
+	// SuggestedStandaloneCampaign prefills a standalone post's campaign
+	// (#0738).
+	SuggestedStandaloneCampaign string  `json:"suggested_standalone_campaign"`
+	ClicksError                 *string `json:"clicks_error"`
+	SignupsError                *string `json:"signups_error"`
 }
 
 type guidePostsOverviewResponse struct {
@@ -286,7 +291,8 @@ func (h *AdminGuidePostsHandler) List(w http.ResponseWriter, r *http.Request) {
 	resp := guidePostsListResponse{
 		Topics: []guideTopicView{}, Posts: []guidePostView{}, Channels: []guideChannelView{},
 		PostHour: h.postHour(), SuggestedCampaign: guideposts.SuggestedCampaign(h.now()),
-		ClicksError: clicksErr, SignupsError: signupsErr,
+		SuggestedStandaloneCampaign: guideposts.SuggestedStandaloneCampaign(h.now()),
+		ClicksError:                 clicksErr, SignupsError: signupsErr,
 	}
 	for _, g := range guides.Topics() {
 		resp.Topics = append(resp.Topics, guideTopicView{Slug: g.Slug, Title: g.Title, Hook: g.Hook, Post: g.Post, URL: h.guideURL(g.Slug), DefaultBody: guideposts.DefaultBody(g)})
@@ -299,7 +305,7 @@ func (h *AdminGuidePostsHandler) List(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if rows != nil {
-			ref := guideposts.PostRef(p.ID)
+			ref := guideposts.Ref(p)
 			v.Signups = sumSignups(rows, func(s subscribers.GuideSignups) bool { return s.UTMContent == ref })
 		}
 		resp.Posts = append(resp.Posts, v)
@@ -426,7 +432,7 @@ func (h *AdminGuidePostsHandler) recordLinkCreated(ctx context.Context, ip strin
 		key = *p.ShortLinkKey
 	}
 	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostLinkCreated, Metadata: map[string]any{
-		"slug": p.GuideSlug, "channel": p.Channel, "campaign": p.CampaignSlug, "short_link_key": key,
+		"kind": p.Kind, "slug": p.GuideSlug, "channel": p.Channel, "campaign": p.CampaignSlug, "short_link_key": key,
 	}})
 }
 
@@ -437,8 +443,37 @@ func (h *AdminGuidePostsHandler) createDraft(ctx context.Context, ip string, act
 	if err != nil {
 		return guidePostLinkResponse{}, err
 	}
-	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostCreated, Metadata: map[string]any{"slug": p.GuideSlug, "channel": p.Channel, "campaign": p.CampaignSlug}})
+	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostCreated, Metadata: map[string]any{"kind": p.Kind, "slug": p.GuideSlug, "channel": p.Channel, "campaign": p.CampaignSlug}})
 	return h.mint(ctx, ip, actorID, p), nil
+}
+
+// createStandaloneDraft makes a standalone draft on channel (#0738), audits
+// it and, when its link is tracked, mints its short link.
+func (h *AdminGuidePostsHandler) createStandaloneDraft(ctx context.Context, ip string, actorID *int64, channel, body, link string, tracked bool, campaign string) (guidePostLinkResponse, error) {
+	p, err := h.store.CreateStandalone(ctx, channel, body, link, tracked, campaign, h.now())
+	if err != nil {
+		return guidePostLinkResponse{}, err
+	}
+	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostCreated, Metadata: map[string]any{
+		"kind": p.Kind, "channel": p.Channel, "campaign": p.CampaignSlug, "tracked": p.Tracked,
+	}})
+	if !p.Tracked {
+		return guidePostLinkResponse{Post: p}, nil
+	}
+	return h.mint(ctx, ip, actorID, p), nil
+}
+
+// requireKind answers ErrWrongKind when post id is not of kind, so a v1
+// operation named for one kind never acts on the other (#0738).
+func (h *AdminGuidePostsHandler) requireKind(ctx context.Context, id int64, kind string) error {
+	p, err := h.store.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	if p.Kind != kind {
+		return guideposts.ErrWrongKind
+	}
+	return nil
 }
 
 // again copies posted post id into a new draft with its own link.
@@ -447,7 +482,7 @@ func (h *AdminGuidePostsHandler) again(ctx context.Context, ip string, actorID *
 	if err != nil {
 		return guidePostLinkResponse{}, err
 	}
-	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostCreated, Metadata: map[string]any{"slug": p.GuideSlug, "channel": p.Channel, "campaign": p.CampaignSlug, "copied_from": id}})
+	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostCreated, Metadata: map[string]any{"kind": p.Kind, "slug": p.GuideSlug, "channel": p.Channel, "campaign": p.CampaignSlug, "copied_from": id}})
 	return h.mint(ctx, ip, actorID, p), nil
 }
 
@@ -457,7 +492,7 @@ func (h *AdminGuidePostsHandler) updateBody(ctx context.Context, ip string, acto
 	if err != nil {
 		return guideposts.Post{}, err
 	}
-	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostUpdated, Metadata: map[string]any{"slug": p.GuideSlug, "channel": p.Channel}})
+	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostUpdated, Metadata: map[string]any{"kind": p.Kind, "slug": p.GuideSlug, "channel": p.Channel}})
 	return p, nil
 }
 
@@ -476,7 +511,7 @@ func (h *AdminGuidePostsHandler) gate(ctx context.Context, ip string, actorID *i
 		}
 		return p, errChannelNotConnected{label: label}
 	}
-	if p.ShortURL != nil || p.Status != "draft" {
+	if p.ShortURL != nil || p.Status != "draft" || !p.Tracked {
 		return p, nil
 	}
 	linked, minted, err := h.linker.Ensure(ctx, id)
@@ -501,7 +536,7 @@ func (h *AdminGuidePostsHandler) schedule(ctx context.Context, ip string, actorI
 	if err != nil {
 		return guideposts.Post{}, err
 	}
-	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostScheduled, Metadata: map[string]any{"slug": p.GuideSlug, "channel": p.Channel, "scheduled_at": at.Format(time.RFC3339)}})
+	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostScheduled, Metadata: map[string]any{"kind": p.Kind, "slug": p.GuideSlug, "channel": p.Channel, "scheduled_at": at.Format(time.RFC3339)}})
 	return p, nil
 }
 
@@ -515,7 +550,7 @@ func (h *AdminGuidePostsHandler) queueNow(ctx context.Context, ip string, actorI
 	if err != nil {
 		return guideposts.Post{}, err
 	}
-	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostQueued, Metadata: map[string]any{"slug": p.GuideSlug, "channel": p.Channel, "retry": prev == "failed"}})
+	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostQueued, Metadata: map[string]any{"kind": p.Kind, "slug": p.GuideSlug, "channel": p.Channel, "retry": prev == "failed"}})
 	return p, nil
 }
 
@@ -525,7 +560,7 @@ func (h *AdminGuidePostsHandler) unschedule(ctx context.Context, ip string, acto
 	if err != nil {
 		return guideposts.Post{}, err
 	}
-	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostUnscheduled, Metadata: map[string]any{"slug": p.GuideSlug, "channel": p.Channel}})
+	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostUnscheduled, Metadata: map[string]any{"kind": p.Kind, "slug": p.GuideSlug, "channel": p.Channel}})
 	return p, nil
 }
 
@@ -554,7 +589,7 @@ func (h *AdminGuidePostsHandler) deletePost(ctx context.Context, ip string, acto
 			return err
 		}
 	}
-	h.recordCtx(ctx, ip, id, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostDeleted, Metadata: map[string]any{"slug": p.GuideSlug, "channel": p.Channel}})
+	h.recordCtx(ctx, ip, id, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostDeleted, Metadata: map[string]any{"kind": p.Kind, "slug": p.GuideSlug, "channel": p.Channel}})
 	return nil
 }
 
@@ -575,6 +610,36 @@ func (h *AdminGuidePostsHandler) Create(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	resp, err := h.createDraft(r.Context(), clientIP(r), &actorID, req.Slug, req.Channel, req.Body, req.Campaign)
+	if err != nil {
+		writeGuidePostError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, resp)
+}
+
+// CreateStandalone handles POST /admin/standalone-posts (#0738). track_link
+// defaults to true when a link is given.
+func (h *AdminGuidePostsHandler) CreateStandalone(w http.ResponseWriter, r *http.Request) {
+	actorID, ok := guideActor(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Channel   string `json:"channel"`
+		Body      string `json:"body"`
+		Link      string `json:"link"`
+		TrackLink *bool  `json:"track_link"`
+		Campaign  string `json:"campaign"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	tracked := strings.TrimSpace(req.Link) != ""
+	if req.TrackLink != nil {
+		tracked = tracked && *req.TrackLink
+	}
+	resp, err := h.createStandaloneDraft(r.Context(), clientIP(r), &actorID, req.Channel, req.Body, req.Link, tracked, req.Campaign)
 	if err != nil {
 		writeGuidePostError(w, err)
 		return
@@ -749,6 +814,12 @@ func guidePostErrInfo(err error) (status int, field, msg string) {
 		return http.StatusBadRequest, "channel", "unknown channel"
 	case errors.Is(err, guideposts.ErrBadCampaignSlug):
 		return http.StatusUnprocessableEntity, "campaign", "campaign may use only lowercase letters, digits and single hyphens"
+	case errors.Is(err, guideposts.ErrWrongKind):
+		return http.StatusNotFound, "", "post not found"
+	case errors.Is(err, guideposts.ErrBadLinkURL):
+		return http.StatusUnprocessableEntity, "link", guideposts.ErrBadLinkURL.Error()
+	case errors.Is(err, guideposts.ErrTokenWithoutLink):
+		return http.StatusUnprocessableEntity, "body", guideposts.ErrTokenWithoutLink.Error()
 	case errors.Is(err, guideposts.ErrLinkRemoved):
 		return http.StatusUnprocessableEntity, "body", "the post must keep its short link"
 	case errors.As(err, &be):

@@ -415,9 +415,10 @@ const (
 	// field keys only, never values.
 	ActionOutreachConnectionsUpdated = "outreach_connections.updated"
 
-	// Guide posts (#0659): topic-guide social posts. Target is
+	// Guide posts (#0659): topic-guide social posts and, since #0738,
+	// standalone social posts (metadata kind says which). Target is
 	// TargetGuidePost, target id the guide_posts id. Metadata never carries
-	// the post body. ActionGuidePostLinkCreated is written only when a call
+	// the post body or a standalone post's link. ActionGuidePostLinkCreated is written only when a call
 	// actually stored the short link.
 	ActionGuidePostCreated     = "guide_post.created"
 	ActionGuidePostUpdated     = "guide_post.updated"

@@ -92,7 +92,9 @@ export const ADMIN_SECTION_LABELS: Readonly<Record<AdminSection, string>> = {
   campaigns: 'Campaigns',
   workshops: 'Events',
   outreach: 'Outreach',
-  'guide-posts': 'Guide outreach',
+  // The tab holds guide and standalone posts since #0738; the route id
+  // stays guide-posts so bookmarks keep working.
+  'guide-posts': 'Social posts',
   'event-types': 'Event types',
   venues: 'Venues',
   crt: 'Home screen',
@@ -307,14 +309,15 @@ export function adminOutreachPrintHash(flyerId: number, layout: FlyerPrintLayout
   return `#/outreach?view=print&flyer=${flyerId}&layout=${layout}`;
 }
 
-/** The Guide outreach tab's sub-views (#0660): the recently-shared table,
- * the posts list with its composer, and clicks and signups. */
-export type GuidePostsView = 'overview' | 'posts' | 'results';
+/** The Social posts tab's sub-views (#0660): the recently-shared table,
+ * the guide posts list with its composer, clicks and signups, and (#0738)
+ * standalone posts. */
+export type GuidePostsView = 'overview' | 'posts' | 'results' | 'standalone';
 
 /** The sub-view named by `?view=`; anything unknown is the overview. */
 export function guidePostsViewFromQuery(query: URLSearchParams): GuidePostsView {
   const v = query.get('view');
-  return v === 'posts' || v === 'results' ? v : 'overview';
+  return v === 'posts' || v === 'results' || v === 'standalone' ? v : 'overview';
 }
 
 const GUIDE_SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -325,10 +328,11 @@ export function guidePostsGuideFromQuery(query: URLSearchParams): string | null 
   return g !== null && GUIDE_SLUG_RE.test(g) ? g : null;
 }
 
-/** The hash for a Guide outreach sub-view, optionally filtered to one guide. */
+/** The hash for a Social posts sub-view, optionally filtered to one guide. */
 export function adminGuidePostsHash(view: GuidePostsView = 'overview', guide?: string): string {
   if (view === 'overview') return '#/guide-posts';
   if (view === 'results') return '#/guide-posts?view=results';
+  if (view === 'standalone') return '#/guide-posts?view=standalone';
   return guide ? `#/guide-posts?view=posts&guide=${encodeURIComponent(guide)}` : '#/guide-posts?view=posts';
 }
 

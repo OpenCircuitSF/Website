@@ -57,6 +57,55 @@ export function isValidCampaign(s: string): boolean {
   return t === '' || (t.length <= 100 && CAMPAIGN_RE.test(t));
 }
 
+// ── Standalone posts (#0738) ──
+
+/** A standalone post's body as the server stores it; mirrors Go's
+ * guideposts.StandaloneBody. Tracked: the `{link}` token stays (appended
+ * after a blank line when missing). Untracked: tokens become the URL, which
+ * is appended when absent. No link: the body as is (a token is an error the
+ * server reports). */
+export function standaloneBody(body: string, link: string, tracked: boolean): string {
+  const url = link.trim();
+  if (url === '') return body;
+  if (tracked) return body.includes(LINK_TOKEN) ? body : `${body.replace(/\n+$/, '')}\n\n${LINK_TOKEN}`;
+  const filled = body.split(LINK_TOKEN).join(url);
+  return filled.includes(url) ? filled : `${filled.replace(/\n+$/, '')}\n\n${url}`;
+}
+
+/** The standalone composer's counter: a tracked link is measured as a short
+ * link, an untracked one at its real length. */
+export function standaloneCounterText(channel: GuidePostChannel, body: string, link: string, tracked: boolean): string {
+  const full = standaloneBody(body, link, tracked && link.trim() !== '');
+  const { count } = countWithLink(channel, full, null);
+  const n = channel.char_limit > 0 ? `${count} / ${channel.char_limit} characters` : `${count} characters`;
+  if (link.trim() === '') return n;
+  return tracked ? `≈ ${n}, including the short link` : `${n}, including the link`;
+}
+
+/** True when a standalone body, link and hashtags included, is over the limit. */
+export function standaloneOverLimit(channel: GuidePostChannel, body: string, link: string, tracked: boolean): boolean {
+  const full = standaloneBody(body, link, tracked && link.trim() !== '');
+  return isOverLimit(channel, countWithLink(channel, full, null).count);
+}
+
+/** A standalone post's name in lists: its first non-empty line, cut to 60
+ * characters plus an ellipsis. Mirrors Go's guideposts.StandaloneTitle. */
+export function standaloneTitle(body: string): string {
+  for (const raw of body.split('\n')) {
+    const line = raw.trim();
+    if (line === '') continue;
+    const chars = Array.from(line);
+    return chars.length > 60 ? `${chars.slice(0, 60).join('')}…` : line;
+  }
+  return '';
+}
+
+/** A post's title: its guide's, or a standalone post's first line. */
+export function postTitle(post: Pick<GuidePost, 'kind' | 'guide_slug' | 'body'>, topics: Pick<GuideTopic, 'slug' | 'title'>[]): string {
+  if (post.kind === 'standalone') return standaloneTitle(post.body);
+  return topics.find((t) => t.slug === post.guide_slug)?.title ?? post.guide_slug;
+}
+
 export const campaignHint = 'Lowercase letters, digits and single hyphens, for example guides-2026-11.';
 
 /** The draft text after the guide changes: replaced only when it was not edited. */
@@ -260,13 +309,12 @@ export function postResultRows(
   topics: Pick<GuideTopic, 'slug' | 'title'>[],
   channels: Pick<GuidePostChannel, 'name' | 'label'>[] = [],
 ): PostResultRow[] {
-  const title = (slug: string) => topics.find((t) => t.slug === slug)?.title ?? slug;
   const label = (name: string) => channels.find((c) => c.name === name)?.label ?? name;
   return posts
     .filter((p) => p.short_url)
     .map((p) => ({
       id: p.id,
-      guide: title(p.guide_slug),
+      guide: postTitle(p, topics),
       channel: label(p.channel),
       campaign: p.campaign_slug,
       status: postStatusWords(p.status),

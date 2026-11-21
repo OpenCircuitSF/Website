@@ -40,6 +40,10 @@ type PostDelta struct {
 	WorkshopTitle string
 	StartsAt      *time.Time
 	Delta         Counts
+	// Kind is event for an Outreach post, guide or standalone for a
+	// guide_posts row (#0738); Title is the workshop's or guide's title, or
+	// a standalone post's first line.
+	Kind, Title string
 }
 
 // EngagementWindow is everything the report needs for (since, until].
@@ -100,6 +104,7 @@ func (s *Store) EngagementWindow(ctx context.Context, since, until time.Time) (E
 			base = &Counts{*bl, *br, *bp, *bq}
 		}
 		p.Delta = EngagementDelta(base, cur)
+		p.Kind, p.Title = "event", p.WorkshopTitle
 		if p.Delta.Total() > 0 {
 			out.Posts = append(out.Posts, p)
 		}
@@ -107,21 +112,7 @@ func (s *Store) EngagementWindow(ctx context.Context, since, until time.Time) (E
 	if err := rows.Err(); err != nil {
 		return out, fmt.Errorf("outreach: engagement window: %w", err)
 	}
-	sort.SliceStable(out.Posts, func(i, j int) bool {
-		a, b := out.Posts[i], out.Posts[j]
-		if a.Delta.Total() != b.Delta.Total() {
-			return a.Delta.Total() > b.Delta.Total()
-		}
-		switch {
-		case a.PostedAt != nil && b.PostedAt != nil && !a.PostedAt.Equal(*b.PostedAt):
-			return a.PostedAt.After(*b.PostedAt)
-		case a.PostedAt != nil && b.PostedAt == nil:
-			return true
-		case a.PostedAt == nil && b.PostedAt != nil:
-			return false
-		}
-		return a.PostID < b.PostID
-	})
+	SortPostDeltas(out.Posts)
 
 	mrows, err := s.pool.Query(ctx, `
 		SELECT m.channel, count(*) FROM outreach_mentions m
@@ -150,6 +141,26 @@ func (s *Store) EngagementWindow(ctx context.Context, since, until time.Time) (E
 		return out, fmt.Errorf("outreach: engagement window: %w", err)
 	}
 	return out, nil
+}
+
+// SortPostDeltas orders posts by delta total desc, posted_at desc (unknown
+// last), then post id, the order EngagementWindow returns.
+func SortPostDeltas(posts []PostDelta) {
+	sort.SliceStable(posts, func(i, j int) bool {
+		a, b := posts[i], posts[j]
+		if a.Delta.Total() != b.Delta.Total() {
+			return a.Delta.Total() > b.Delta.Total()
+		}
+		switch {
+		case a.PostedAt != nil && b.PostedAt != nil && !a.PostedAt.Equal(*b.PostedAt):
+			return a.PostedAt.After(*b.PostedAt)
+		case a.PostedAt != nil && b.PostedAt == nil:
+			return true
+		case a.PostedAt == nil && b.PostedAt != nil:
+			return false
+		}
+		return a.PostID < b.PostID
+	})
 }
 
 // ChannelEngagement is one channel's new interactions in a window.

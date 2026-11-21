@@ -8,6 +8,7 @@ import (
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/api"
 	"github.com/brennanMKE/OpenCircuitSF/internal/apitokens"
+	"github.com/brennanMKE/OpenCircuitSF/internal/guideposts"
 	"github.com/brennanMKE/OpenCircuitSF/internal/outreach"
 )
 
@@ -16,12 +17,31 @@ type engagementWindowStore interface {
 	EngagementWindow(ctx context.Context, since, until time.Time) (outreach.EngagementWindow, error)
 }
 
+// guidePostWindowReader reads guide and standalone posts' engagement over a
+// window (#0738); *guideposts.Store.
+type guidePostWindowReader interface {
+	EngagementWindowPosts(ctx context.Context, since, until time.Time) ([]outreach.PostDelta, *time.Time, error)
+}
+
+var _ guidePostWindowReader = (*guideposts.Store)(nil)
+
+// guidePostWindow is h's store as a guidePostWindowReader, or nil when h is
+// nil or its store cannot read windows (the tests' fakes).
+func guidePostWindow(h *AdminGuidePostsHandler) guidePostWindowReader {
+	if h == nil {
+		return nil
+	}
+	r, _ := h.store.(guidePostWindowReader)
+	return r
+}
+
 // engagementOp runs get_engagement (#0653): Home Assistant's read-only daily
 // check of new Bluesky and Mastodon engagement. now is a field so tests can
 // pin the clock.
 type engagementOp struct {
-	store engagementWindowStore
-	now   func() time.Time
+	store  engagementWindowStore
+	guides guidePostWindowReader // nil leaves guide and standalone posts out
+	now    func() time.Time
 }
 
 // engagementInput is get_engagement's In. Both are strings on purpose, so
@@ -33,18 +53,19 @@ type engagementInput struct {
 
 // EngagementOperation is GET /api/v1/engagement (#0653, moved onto the
 // registry by #0675). The success body is unchanged from #0653; errors are
-// the v1 envelope. Building it never touches store.
-func EngagementOperation(store engagementWindowStore) api.Operation {
-	return engagementOperation(store, time.Now)
+// the v1 envelope. Building it never touches store. guides, when not nil,
+// adds guide and standalone posts (#0738).
+func EngagementOperation(store engagementWindowStore, guides guidePostWindowReader) api.Operation {
+	return engagementOperation(store, guides, time.Now)
 }
 
-func engagementOperation(store engagementWindowStore, now func() time.Time) api.Operation {
-	h := &engagementOp{store: store, now: now}
+func engagementOperation(store engagementWindowStore, guides guidePostWindowReader, now func() time.Time) api.Operation {
+	h := &engagementOp{store: store, guides: guides, now: now}
 	return api.Define(api.Operation{
 		Name: "get_engagement", Method: http.MethodGet, Path: "/api/v1/engagement",
 		Scope:       apitokens.ScopeEngagementRead,
 		Summary:     "New Bluesky and Mastodon engagement in a window (default the last 24 hours).",
-		Description: "Counts likes, reposts, replies, quotes and mentions since the window start, per channel and per post, with a one-sentence summary. Output times are UTC.",
+		Description: "Counts likes, reposts, replies, quotes and mentions since the window start, per channel and per post (event, guide and standalone posts, each row's kind says which), with a one-sentence summary. Output times are UTC.",
 	}, h.run)
 }
 
@@ -58,6 +79,11 @@ type engagementCounts struct {
 }
 
 type engagementPost struct {
+	// Kind is event, guide or standalone (#0738); Title is the workshop's
+	// or guide's title, or a standalone post's first line. Event, EventDate
+	// and Wave are set only for event posts.
+	Kind      string  `json:"kind"`
+	Title     string  `json:"title"`
 	Event     string  `json:"event"`
 	EventDate *string `json:"event_date"`
 	Wave      string  `json:"wave"`
@@ -126,6 +152,17 @@ func (h *engagementOp) run(ctx context.Context, in engagementInput) (engagementR
 	if err != nil {
 		return engagementResponse{}, err
 	}
+	if h.guides != nil {
+		gp, asOf, err := h.guides.EngagementWindowPosts(ctx, since, until)
+		if err != nil {
+			return engagementResponse{}, err
+		}
+		win.Posts = append(win.Posts, gp...)
+		outreach.SortPostDeltas(win.Posts)
+		if asOf != nil && (win.DataAsOf == nil || asOf.After(*win.DataAsOf)) {
+			win.DataAsOf = asOf
+		}
+	}
 	per := map[string]*outreach.ChannelEngagement{"bluesky": {}, "mastodon": {}}
 	posts := []engagementPost{}
 	for _, p := range win.Posts {
@@ -138,6 +175,7 @@ func (h *engagementOp) run(ctx context.Context, in engagementInput) (engagementR
 			date = &d
 		}
 		posts = append(posts, engagementPost{
+			Kind: p.Kind, Title: p.Title,
 			Event: p.WorkshopTitle, EventDate: date, Wave: p.Wave, Channel: p.Channel,
 			URL: p.URL, PostedAt: rfc3339(p.PostedAt),
 			Likes: p.Delta.Likes, Reposts: p.Delta.Reposts, Replies: p.Delta.Replies, Quotes: p.Delta.Quotes,

@@ -291,8 +291,8 @@ describe('guide outreach section', () => {
     expect(events?.sections.indexOf('guide-posts')).toBe((events?.sections.indexOf('outreach') ?? -9) + 1);
   });
 
-  it('labels it Guide outreach', () => {
-    expect(ADMIN_SECTION_LABELS['guide-posts']).toBe('Guide outreach');
+  it('labels it Social posts', () => {
+    expect(ADMIN_SECTION_LABELS['guide-posts']).toBe('Social posts');
   });
 
   it('reads the view and guide from the hash query', () => {
@@ -311,5 +311,12 @@ describe('guide outreach section', () => {
     expect(adminGuidePostsHash('posts')).toBe('#/guide-posts?view=posts');
     expect(adminGuidePostsHash('posts', 'blink-led')).toBe('#/guide-posts?view=posts&guide=blink-led');
     expect(adminGuidePostsHash('results')).toBe('#/guide-posts?view=results');
+  });
+
+  it('parses and builds the standalone view hash', () => {
+    expect(adminGuidePostsHash('standalone')).toBe('#/guide-posts?view=standalone');
+    const r = parseAdminHash('#/guide-posts?view=standalone')!;
+    expect(r.section).toBe('guide-posts');
+    expect(guidePostsViewFromQuery(r.query)).toBe('standalone');
   });
 });

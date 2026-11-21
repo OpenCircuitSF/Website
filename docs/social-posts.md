@@ -1,7 +1,9 @@
 # Social posts: content guide
 
 How to write the Bluesky and Mastodon posts the site sends: event outreach
-(announce, reminder, last call) and guide posts. Read it before drafting or
+(announce, reminder, last call), guide posts, and standalone posts (`#0738`:
+an announcement, a mailing-list plug, a thank-you, a venue or community note,
+anything not about one event or guide). Read it before drafting or
 editing post copy, whether in the admin Outreach screen, the guide-post
 screen, or through the `ocsf` MCP tools ([`mcp.md`](mcp.md)).
 
@@ -55,6 +57,25 @@ Guide posts don't get hashtags automatically: a guide's default copy is its
 `post` text and the link. Add the tag line when creating the post (pass a
 `body` to `create_guide_posts`), or edit it afterwards with
 `update_guide_post`.
+
+### Standalone posts
+
+A standalone post has no event or guide behind it, so pick its tags from what
+it says. Still at most two:
+
+| Tag | When |
+|---|---|
+| `#electronics` | The post is about electronics, making, or a workshop-adjacent topic. |
+| `#sanfrancisco` | The post is about something in the city: a venue, a local event, the mailing list. |
+| `#esp32`, `#raspberrypi` | Only when the post is about that board. |
+
+A thank-you or community note that fits none of these gets `#sanfrancisco`
+alone.
+
+The link is optional. A tracked link (the default, `{link}` in the body) is a
+short link and is counted as one; a link left as written (`track_link: false`)
+counts at its real length on Bluesky. Either way the link and the tag line
+count toward the limit.
 
 ## Shape of a post
 

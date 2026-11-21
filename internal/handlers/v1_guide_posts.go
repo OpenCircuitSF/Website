@@ -32,13 +32,18 @@ var guidePostStatuses = []string{"draft", "scheduled", "queued", "posted", "fail
 // and is audited against the calling token (recordCtx).
 func guideOperations(baseURL string, h *AdminGuidePostsHandler) []api.Operation {
 	ops := guideOps(baseURL, h)
-	return append(ops, guidePostOps(h)...)
+	ops = append(ops, guidePostOps(h)...)
+	return append(ops, standalonePostOps(h)...)
 }
 
 // guidePostAPIError maps a guide-post error to the v1 envelope, from the
 // same table the admin routes use (guidePostErrInfo). An unrecognised error
 // is returned as is, so api.AsError logs it and answers 500.
-func guidePostAPIError(err error) error {
+func guidePostAPIError(err error) error { return postAPIError(err, "guide post") }
+
+// postAPIError is guidePostAPIError with noun naming a missing post (#0738:
+// "guide post" or "standalone post").
+func postAPIError(err error, noun string) error {
 	if err == nil {
 		return nil
 	}
@@ -53,7 +58,7 @@ func guidePostAPIError(err error) error {
 	status, field, msg := guidePostErrInfo(err)
 	switch status {
 	case http.StatusNotFound:
-		return api.NotFound("guide post")
+		return api.NotFound(noun)
 	case http.StatusConflict:
 		return api.Conflict(msg)
 	case http.StatusBadRequest, http.StatusUnprocessableEntity:
@@ -172,7 +177,7 @@ func guidePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			MayBeUnavailable: true,
 			PublicEffect:     "a scheduled_at here makes the post go out publicly at that time",
 		}, func(ctx context.Context, in updateGuidePostIn) (guideposts.Post, error) {
-			p, err := h.updateGuidePostV1(ctx, in)
+			p, err := h.updateGuidePostV1(ctx, guideposts.KindGuide, in)
 			return postInPacific(p), err
 		}),
 		api.Define(api.Operation{
@@ -186,6 +191,9 @@ func guidePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			if reason != "" {
 				return guideposts.Post{}, api.Validation(map[string]string{"scheduled_at": reason})
 			}
+			if err := h.requireKind(ctx, in.ID, guideposts.KindGuide); err != nil {
+				return guideposts.Post{}, guidePostAPIError(err)
+			}
 			p, err := h.schedule(ctx, "", nil, in.ID, at)
 			return postInPacific(p), guidePostAPIError(err)
 		}),
@@ -194,6 +202,9 @@ func guidePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Scope:   apitokens.ScopeGuidePostsWrite,
 			Summary: "Return a scheduled guide post to draft.",
 		}, func(ctx context.Context, in guidePostIDIn) (guideposts.Post, error) {
+			if err := h.requireKind(ctx, in.ID, guideposts.KindGuide); err != nil {
+				return guideposts.Post{}, guidePostAPIError(err)
+			}
 			p, err := h.unschedule(ctx, "", nil, in.ID)
 			return postInPacific(p), guidePostAPIError(err)
 		}),
@@ -205,6 +216,9 @@ func guidePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			MayBeUnavailable: true,
 			PublicEffect:     "posts publicly to Bluesky or Mastodon right away",
 		}, func(ctx context.Context, in guidePostIDIn) (guideposts.Post, error) {
+			if err := h.requireKind(ctx, in.ID, guideposts.KindGuide); err != nil {
+				return guideposts.Post{}, guidePostAPIError(err)
+			}
 			p, err := h.queueNow(ctx, "", nil, in.ID)
 			return postInPacific(p), guidePostAPIError(err)
 		}),
@@ -214,6 +228,9 @@ func guidePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Summary: "Copy a posted guide post into a new draft with its own short link, optionally in a new campaign.",
 			Status:  http.StatusCreated,
 		}, func(ctx context.Context, in againGuidePostIn) (guidePostLinkResponse, error) {
+			if err := h.requireKind(ctx, in.ID, guideposts.KindGuide); err != nil {
+				return guidePostLinkResponse{}, guidePostAPIError(err)
+			}
 			resp, err := h.again(ctx, "", nil, in.ID, in.Campaign)
 			resp.Post = postInPacific(resp.Post)
 			return resp, guidePostAPIError(err)
@@ -225,6 +242,9 @@ func guidePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Description: "Only drafts; unschedule a scheduled post first. Its short link, if any, stays in ShortLinks.",
 			Destructive: true,
 		}, func(ctx context.Context, in guidePostIDIn) (deletedV1, error) {
+			if err := h.requireKind(ctx, in.ID, guideposts.KindGuide); err != nil {
+				return deletedV1{}, guidePostAPIError(err)
+			}
 			if err := h.deletePost(ctx, "", nil, in.ID, true); err != nil {
 				return deletedV1{}, guidePostAPIError(err)
 			}
@@ -245,7 +265,7 @@ func guidePostOps(h *AdminGuidePostsHandler) []api.Operation {
 		api.Define(api.Operation{
 			Name: "list_channels", Method: http.MethodGet, Path: "/api/v1/channels",
 			Scope:   apitokens.ScopeGuidePostsRead,
-			Summary: "The channels guide posts go to: whether each is connected, its character limit and how URLs are counted, so a post can be sized before it is created.",
+			Summary: "The channels guide and standalone posts go to: whether each is connected, its character limit and how URLs are counted, so a post can be sized before it is created.",
 		}, func(_ context.Context, _ struct{}) (channelsV1, error) {
 			return h.channelsV1(), nil
 		}),
@@ -309,7 +329,8 @@ func (h *AdminGuidePostsHandler) listGuidePostsV1(ctx context.Context, in listGu
 	var items []guideposts.Post
 	for _, p := range all {
 		switch {
-		case in.Status != nil && p.Status != *in.Status,
+		case p.Kind != guideposts.KindGuide,
+			in.Status != nil && p.Status != *in.Status,
 			in.Slug != nil && p.GuideSlug != *in.Slug,
 			in.Channel != nil && p.Channel != *in.Channel,
 			in.Campaign != nil && p.CampaignSlug != *in.Campaign,
@@ -446,13 +467,22 @@ func (h *AdminGuidePostsHandler) updateCampaign(ctx context.Context, ip string, 
 	if err != nil {
 		return guideposts.Post{}, err
 	}
-	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostUpdated, Metadata: map[string]any{"slug": p.GuideSlug, "channel": p.Channel, "campaign": p.CampaignSlug}})
+	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostUpdated, Metadata: map[string]any{"kind": p.Kind, "slug": p.GuideSlug, "channel": p.Channel, "campaign": p.CampaignSlug}})
 	return p, nil
 }
 
-func (h *AdminGuidePostsHandler) updateGuidePostV1(ctx context.Context, in updateGuidePostIn) (guideposts.Post, error) {
+// updateGuidePostV1 serves update_guide_post and, with kind standalone,
+// update_standalone_post (#0738); a post of the other kind is not found.
+func (h *AdminGuidePostsHandler) updateGuidePostV1(ctx context.Context, kind string, in updateGuidePostIn) (guideposts.Post, error) {
 	if in.Body == nil && in.Campaign == nil && in.ScheduledAt == nil {
 		return guideposts.Post{}, api.Validation(map[string]string{"body": "send body, campaign or scheduled_at"})
+	}
+	noun := "guide post"
+	if kind == guideposts.KindStandalone {
+		noun = "standalone post"
+	}
+	if err := h.requireKind(ctx, in.ID, kind); err != nil {
+		return guideposts.Post{}, postAPIError(err, noun)
 	}
 	var at time.Time
 	if in.ScheduledAt != nil {
@@ -467,17 +497,17 @@ func (h *AdminGuidePostsHandler) updateGuidePostV1(ctx context.Context, in updat
 	)
 	if in.Campaign != nil {
 		if p, err = h.updateCampaign(ctx, "", nil, in.ID, *in.Campaign); err != nil {
-			return guideposts.Post{}, guidePostAPIError(err)
+			return guideposts.Post{}, postAPIError(err, noun)
 		}
 	}
 	if in.Body != nil {
 		if p, err = h.updateBody(ctx, "", nil, in.ID, *in.Body); err != nil {
-			return guideposts.Post{}, guidePostAPIError(err)
+			return guideposts.Post{}, postAPIError(err, noun)
 		}
 	}
 	if in.ScheduledAt != nil {
 		if p, err = h.schedule(ctx, "", nil, in.ID, at); err != nil {
-			return guideposts.Post{}, guidePostAPIError(err)
+			return guideposts.Post{}, postAPIError(err, noun)
 		}
 	}
 	return p, nil

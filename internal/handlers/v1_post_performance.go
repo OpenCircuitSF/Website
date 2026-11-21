@@ -38,7 +38,7 @@ type postPerformanceOp struct {
 type postPerformanceIn struct {
 	Since *string `json:"since,omitempty" query:"since" jsonschema:"window start, RFC 3339 (default 7 days before until), e.g. 2026-11-10T00:00:00-08:00"`
 	Until *string `json:"until,omitempty" query:"until" jsonschema:"window end, RFC 3339 (default now); the window is at most 90 days"`
-	Kind  *string `json:"kind,omitempty" query:"kind" jsonschema:"event, guide or all (default all)"`
+	Kind  *string `json:"kind,omitempty" query:"kind" jsonschema:"event, guide, standalone or all (default all)"`
 }
 
 type postPerformanceRow struct {
@@ -98,7 +98,7 @@ func postPerformanceOperation(op *postPerformanceOp) api.Operation {
 	return api.Define(api.Operation{
 		Name: "get_post_performance", Method: http.MethodGet, Path: "/api/v1/posts/performance",
 		Scope:   apitokens.ScopeEngagementRead,
-		Summary: "How the event and guide posts made in a window did (default the last 7 days): each post's latest likes, reposts, replies and quotes, and its clicks.",
+		Summary: "How the event, guide and standalone posts made in a window did (default the last 7 days): each post's latest likes, reposts, replies and quotes, and its clicks.",
 		Description: "Unlike get_engagement, which counts new activity in a window, this gives the cumulative results of the posts posted in the window, " +
 			"with totals per channel and per kind and a one-sentence summary. A ShortLinks failure never fails the call: clicks are null and clicks_error " +
 			"names why (not_configured, rejected, unreachable, failed, ...). Times have a Pacific offset.",
@@ -114,8 +114,8 @@ func (op *postPerformanceOp) run(ctx context.Context, in postPerformanceIn) (pos
 	if in.Kind != nil && *in.Kind != "" {
 		kind = strings.ToLower(strings.TrimSpace(*in.Kind))
 	}
-	if kind != "all" && kind != "event" && kind != "guide" {
-		return bad("kind", "kind must be event, guide or all")
+	if kind != "all" && kind != "event" && kind != "guide" && kind != "standalone" {
+		return bad("kind", "kind must be event, guide, standalone or all")
 	}
 	until := op.now()
 	if in.Until != nil {
@@ -159,8 +159,8 @@ func (op *postPerformanceOp) run(ctx context.Context, in postPerformanceIn) (pos
 		setErr(reason)
 		v.Posts = append(v.Posts, rows...)
 	}
-	if (kind == "all" || kind == "guide") && op.guides != nil {
-		rows, reason, err := op.guideRows(ctx, inWindow)
+	if kind != "event" && op.guides != nil {
+		rows, reason, err := op.guideRows(ctx, inWindow, kind)
 		if err != nil {
 			return postPerformanceView{}, err
 		}
@@ -246,9 +246,11 @@ func (op *postPerformanceOp) eventRows(ctx context.Context, inWindow func(*time.
 	return rows, reason, nil
 }
 
-// guideRows lists the guide posts posted in the window, with clicks from the
-// guide-post stats cache and the latest engagement snapshot (#0704).
-func (op *postPerformanceOp) guideRows(ctx context.Context, inWindow func(*time.Time) bool) ([]postPerformanceRow, string, error) {
+// guideRows lists the guide and standalone posts (#0738) posted in the
+// window, with clicks from the guide-post stats cache and the latest
+// engagement snapshot (#0704). kind guide or standalone keeps only that
+// kind; all keeps both.
+func (op *postPerformanceOp) guideRows(ctx context.Context, inWindow func(*time.Time) bool, kind string) ([]postPerformanceRow, string, error) {
 	g := op.guides
 	posts, err := g.store.List(ctx)
 	if err != nil {
@@ -257,15 +259,17 @@ func (op *postPerformanceOp) guideRows(ctx context.Context, inWindow func(*time.
 	var rows []postPerformanceRow
 	var ids []int64
 	for _, p := range posts {
-		if !inWindow(p.PostedAt) {
+		if !inWindow(p.PostedAt) || (kind != "all" && p.Kind != kind) {
 			continue
 		}
 		title := p.GuideSlug
-		if gd, ok := guides.Lookup(p.GuideSlug); ok {
+		if p.Kind == guideposts.KindStandalone {
+			title = guideposts.StandaloneTitle(p.Body)
+		} else if gd, ok := guides.Lookup(p.GuideSlug); ok {
 			title = gd.Title
 		}
 		rows = append(rows, postPerformanceRow{
-			Kind: "guide", Title: title, Slug: p.GuideSlug, Channel: p.Channel,
+			Kind: p.Kind, Title: title, Slug: p.GuideSlug, Channel: p.Channel,
 			RemoteURL: p.RemoteURL, PostedAt: p.PostedAt.UTC().Format(time.RFC3339),
 		})
 		ids = append(ids, p.ID)
@@ -324,6 +328,6 @@ func postPerformanceSummary(v postPerformanceView) string {
 	if v.ClicksError != nil {
 		clicks = "clicks unavailable"
 	}
-	return fmt.Sprintf("%d %s (%d event, %d guide) have %d likes, %d reposts, %d replies, %d quotes and %s.",
-		t.Posts, noun, v.ByKind["event"].Posts, v.ByKind["guide"].Posts, t.Likes, t.Reposts, t.Replies, t.Quotes, clicks)
+	return fmt.Sprintf("%d %s (%d event, %d guide, %d standalone) have %d likes, %d reposts, %d replies, %d quotes and %s.",
+		t.Posts, noun, v.ByKind["event"].Posts, v.ByKind["guide"].Posts, v.ByKind["standalone"].Posts, t.Likes, t.Reposts, t.Replies, t.Quotes, clicks)
 }

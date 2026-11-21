@@ -1345,13 +1345,19 @@ export interface GuideSignupCounts {
 
 export type GuidePostStatus = 'draft' | 'scheduled' | 'queued' | 'posted' | 'failed';
 
-/** One guide post (internal/guideposts.Post). */
+/** One guide post or, since #0738, standalone post (internal/guideposts.Post). */
 export interface GuidePost {
   id: number;
+  /** guide: about a topic guide; standalone: not about an event or a guide (#0738). */
+  kind: 'guide' | 'standalone';
   guide_slug: string;
   channel: string;
   body: string;
-  destination_url: string;
+  /** A standalone post's link as typed; null for a guide post or a post with no link. */
+  link_url: string | null;
+  /** True when the post's link is a tracked short link (always, for a guide post). */
+  tracked: boolean;
+  destination_url: string | null;
   campaign_slug: string;
   short_link_key: string | null;
   short_url: string | null;
@@ -1380,6 +1386,8 @@ export interface GuidePostsList {
   channels: GuidePostChannel[];
   post_hour: number;
   suggested_campaign: string;
+  /** posts-YYYY-MM, a standalone post's default campaign (#0738). */
+  suggested_standalone_campaign: string;
   clicks_error: string | null;
   signups_error: string | null;
 }

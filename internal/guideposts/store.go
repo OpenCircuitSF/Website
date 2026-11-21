@@ -24,12 +24,12 @@ const maxErrorChars = 500
 // longer a topic on the site.
 const HeldUnknownGuideMessage = "Held: this guide no longer exists on the site."
 
-const postColumns = `id, guide_slug, channel, body, destination_url, campaign_slug, short_link_key, short_url,
+const postColumns = `id, kind, guide_slug, channel, body, link_url, tracked, destination_url, campaign_slug, short_link_key, short_url,
 	status, scheduled_at, posted_at, remote_id, remote_url, last_error, attempt_generation, created_at, updated_at`
 
 func scanPost(row pgx.Row) (Post, error) {
 	var p Post
-	err := row.Scan(&p.ID, &p.GuideSlug, &p.Channel, &p.Body, &p.DestinationURL, &p.CampaignSlug, &p.ShortLinkKey, &p.ShortURL,
+	err := row.Scan(&p.ID, &p.Kind, &p.GuideSlug, &p.Channel, &p.Body, &p.LinkURL, &p.Tracked, &p.DestinationURL, &p.CampaignSlug, &p.ShortLinkKey, &p.ShortURL,
 		&p.Status, &p.ScheduledAt, &p.PostedAt, &p.RemoteID, &p.RemoteURL, &p.LastError, &p.AttemptGeneration, &p.CreatedAt, &p.UpdatedAt)
 	return p, err
 }
@@ -38,11 +38,68 @@ func scanPost(row pgx.Row) (Post, error) {
 type Store struct {
 	pool   *pgxpool.Pool
 	outbox *outbox.Store
+	// now is the clock CopyAsDraft uses for a standalone post's default
+	// campaign; time.Now unless a test pins it.
+	now func() time.Time
 }
 
 // NewStore builds a Store.
 func NewStore(pool *pgxpool.Pool, ob *outbox.Store) *Store {
-	return &Store{pool: pool, outbox: ob}
+	return &Store{pool: pool, outbox: ob, now: time.Now}
+}
+
+// CreateStandalone inserts a standalone draft on channel (#0738). linkURL is
+// optional; with none, tracked is forced false. A tracked post gets a short
+// link minted later by Linker.Ensure, pointing at linkURL with UTM tags; an
+// untracked one carries linkURL in its body as written. A blank campaign is
+// SuggestedStandaloneCampaign(now).
+func (s *Store) CreateStandalone(ctx context.Context, channel, body, linkURL string, tracked bool, campaign string, now time.Time) (Post, error) {
+	ch, ok := automaticChannel(channel)
+	if !ok {
+		return Post{}, ErrChannelUnknown
+	}
+	var link *string
+	if strings.TrimSpace(linkURL) == "" {
+		linkURL, tracked = "", false
+	} else {
+		u, err := NormalizeLinkURL(linkURL)
+		if err != nil {
+			return Post{}, err
+		}
+		linkURL, link = u, &u
+	}
+	if strings.TrimSpace(campaign) == "" {
+		campaign = SuggestedStandaloneCampaign(now)
+	} else {
+		var err error
+		if campaign, err = NormalizeCampaignSlug(campaign); err != nil {
+			return Post{}, err
+		}
+	}
+	body, err := StandaloneBody(body, linkURL, tracked)
+	if err != nil {
+		return Post{}, err
+	}
+	if err := ValidateStandalone(ch, body, tracked); err != nil {
+		return Post{}, &BodyError{Err: err}
+	}
+	var id int64
+	if err := s.pool.QueryRow(ctx, `SELECT nextval('guide_posts_id_seq')`).Scan(&id); err != nil {
+		return Post{}, fmt.Errorf("guideposts: create standalone: %w", err)
+	}
+	var dest *string
+	if tracked {
+		d := StandaloneDestinationURL(linkURL, ch, id)
+		dest = &d
+	}
+	p, err := scanPost(s.pool.QueryRow(ctx,
+		`INSERT INTO guide_posts (id, kind, guide_slug, channel, body, link_url, tracked, destination_url, campaign_slug)
+		 VALUES ($1, 'standalone', '', $2, $3, $4, $5, $6, $7) RETURNING `+postColumns,
+		id, ch.Name, body, link, tracked, dest, campaign))
+	if err != nil {
+		return Post{}, fmt.Errorf("guideposts: create standalone: %w", err)
+	}
+	return p, nil
 }
 
 // List returns every post, newest first.
@@ -124,17 +181,28 @@ func (s *Store) UpdateBody(ctx context.Context, id int64, body string) (Post, er
 	if err := lockedStatus(cur.Status); err != nil {
 		return Post{}, err
 	}
-	if cur.ShortURL != nil {
-		body = strings.ReplaceAll(body, outreach.LinkToken, *cur.ShortURL)
-	}
-	if cur.ShortURL != nil && !containsURL(body, *cur.ShortURL) {
-		return Post{}, ErrLinkRemoved
-	}
 	ch, _ := outreach.ChannelByName(cur.Channel)
-	if cur.ShortURL != nil {
+	if !cur.Tracked {
+		// An untracked standalone post (#0738): its link, if any, is free
+		// text, so the token means that URL and removing it is allowed.
+		if cur.LinkURL != nil {
+			body = strings.ReplaceAll(body, outreach.LinkToken, *cur.LinkURL)
+		} else if strings.Contains(body, outreach.LinkToken) {
+			return Post{}, ErrTokenWithoutLink
+		}
 		err = outreach.ValidateForSend(ch, body)
 	} else {
-		err = ValidateDraft(ch, body)
+		if cur.ShortURL != nil {
+			body = strings.ReplaceAll(body, outreach.LinkToken, *cur.ShortURL)
+		}
+		if cur.ShortURL != nil && !containsURL(body, *cur.ShortURL) {
+			return Post{}, ErrLinkRemoved
+		}
+		if cur.ShortURL != nil {
+			err = outreach.ValidateForSend(ch, body)
+		} else {
+			err = ValidateDraft(ch, body)
+		}
 	}
 	if err != nil {
 		return Post{}, &BodyError{Err: err}
@@ -195,6 +263,13 @@ func (s *Store) CopyAsDraft(ctx context.Context, id int64, base, campaign string
 	if src.ShortURL != nil {
 		body = strings.ReplaceAll(body, *src.ShortURL, outreach.LinkToken)
 	}
+	if src.Kind == KindStandalone {
+		link := ""
+		if src.LinkURL != nil {
+			link = *src.LinkURL
+		}
+		return s.CreateStandalone(ctx, src.Channel, body, link, src.Tracked, campaign, s.now())
+	}
 	return s.Create(ctx, src.GuideSlug, src.Channel, body, base, campaign)
 }
 
@@ -239,7 +314,7 @@ func (s *Store) classify(ctx context.Context, id int64) error {
 	if err := lockedStatus(p.Status); err != nil {
 		return err
 	}
-	if p.ShortURL == nil {
+	if p.Tracked && p.ShortURL == nil {
 		return ErrNoLink
 	}
 	return ErrWrongStatus
@@ -250,7 +325,7 @@ func (s *Store) classify(ctx context.Context, id int64) error {
 func (s *Store) Schedule(ctx context.Context, id int64, at time.Time) (Post, error) {
 	p, err := scanPost(s.pool.QueryRow(ctx,
 		`UPDATE guide_posts SET status = 'scheduled', scheduled_at = $2, last_error = NULL, updated_at = now()
-		 WHERE id = $1 AND status IN `+sendableStatuses+` AND short_url IS NOT NULL RETURNING `+postColumns, id, at))
+		 WHERE id = $1 AND status IN `+sendableStatuses+` AND (short_url IS NOT NULL OR NOT tracked) RETURNING `+postColumns, id, at))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Post{}, s.classify(ctx, id)
 	}
@@ -277,7 +352,7 @@ func (s *Store) QueueNow(ctx context.Context, id int64) (post Post, prevStatus s
 	}
 	p, err := scanPost(tx.QueryRow(ctx,
 		`UPDATE guide_posts SET status = 'queued', scheduled_at = now(), last_error = NULL, updated_at = now()
-		 WHERE id = $1 AND status IN `+sendableStatuses+` AND short_url IS NOT NULL RETURNING `+postColumns, id))
+		 WHERE id = $1 AND status IN `+sendableStatuses+` AND (short_url IS NOT NULL OR NOT tracked) RETURNING `+postColumns, id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		_ = tx.Rollback(ctx)
 		return Post{}, "", s.classify(ctx, id)
@@ -358,7 +433,8 @@ func (s *Store) DeleteDraft(ctx context.Context, id int64) (Post, error) {
 
 // PromoteDue queues scheduled posts whose time has come, one outbound_queue
 // row each, in one transaction. A post whose guide is no longer a topic goes
-// back to draft with HeldUnknownGuideMessage.
+// back to draft with HeldUnknownGuideMessage; a standalone post has no guide
+// and always promotes.
 func (s *Store) PromoteDue(ctx context.Context, limit int) (promoted, held int, err error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -366,19 +442,20 @@ func (s *Store) PromoteDue(ctx context.Context, limit int) (promoted, held int, 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	rows, err := tx.Query(ctx,
-		`SELECT id, guide_slug FROM guide_posts WHERE status = 'scheduled' AND scheduled_at <= now()
+		`SELECT id, kind, guide_slug FROM guide_posts WHERE status = 'scheduled' AND scheduled_at <= now()
 		  ORDER BY scheduled_at, id LIMIT $1 FOR UPDATE SKIP LOCKED`, limit)
 	if err != nil {
 		return 0, 0, fmt.Errorf("guideposts: promote due: %w", err)
 	}
 	type due struct {
 		id   int64
+		kind string
 		slug string
 	}
 	var batch []due
 	for rows.Next() {
 		var d due
-		if err := rows.Scan(&d.id, &d.slug); err != nil {
+		if err := rows.Scan(&d.id, &d.kind, &d.slug); err != nil {
 			rows.Close()
 			return 0, 0, fmt.Errorf("guideposts: promote due: %w", err)
 		}
@@ -389,7 +466,7 @@ func (s *Store) PromoteDue(ctx context.Context, limit int) (promoted, held int, 
 		return 0, 0, fmt.Errorf("guideposts: promote due: %w", err)
 	}
 	for _, d := range batch {
-		if _, ok := topic(d.slug); ok {
+		if _, ok := topic(d.slug); ok || d.kind == KindStandalone {
 			if _, err := tx.Exec(ctx, `UPDATE guide_posts SET status = 'queued', last_error = NULL, updated_at = now() WHERE id = $1`, d.id); err != nil {
 				return 0, 0, fmt.Errorf("guideposts: promote due: %w", err)
 			}

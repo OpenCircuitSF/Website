@@ -118,7 +118,7 @@ func TestV1PostPerformance_EventsAndGuides(t *testing.T) {
 		v.ByKind["event"].Posts != 1 || v.ByKind["guide"].Clicks != 6 || v.ByChannel["bluesky"].Likes != 4 {
 		t.Errorf("totals = %+v %+v %+v", v.Total, v.ByKind, v.ByChannel)
 	}
-	if !strings.HasPrefix(v.Summary, "2 posts (1 event, 1 guide) have 14 likes") || !strings.HasSuffix(v.Summary, "13 clicks.") {
+	if !strings.HasPrefix(v.Summary, "2 posts (1 event, 1 guide, 0 standalone) have 14 likes") || !strings.HasSuffix(v.Summary, "13 clicks.") {
 		t.Errorf("summary = %q", v.Summary)
 	}
 
@@ -130,7 +130,7 @@ func TestV1PostPerformance_EventsAndGuides(t *testing.T) {
 	if v, _ := e.get(t, "?kind=guide", http.StatusOK); len(v.Posts) != 1 || v.Posts[0].Kind != "guide" {
 		t.Errorf("kind=guide = %+v", v.Posts)
 	}
-	if _, b := e.get(t, "?kind=newsletter", http.StatusBadRequest); !strings.Contains(string(b), "event, guide or all") {
+	if _, b := e.get(t, "?kind=newsletter", http.StatusBadRequest); !strings.Contains(string(b), "event, guide, standalone or all") {
 		t.Errorf("bad kind = %s", b)
 	}
 	old := time.Now().AddDate(0, 0, -100).Format(time.RFC3339)

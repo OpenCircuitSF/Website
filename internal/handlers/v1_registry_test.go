@@ -19,6 +19,8 @@ func TestBuildV1RegistryListsOperations(t *testing.T) {
 		"list_guides", "get_guide", "list_guide_posts", "create_guide_posts", "update_guide_post",
 		"schedule_guide_post", "unschedule_guide_post", "send_guide_post", "post_guide_again",
 		"delete_guide_post", "guide_posts_overview", "list_channels",
+		"list_standalone_posts", "create_standalone_posts", "update_standalone_post", "schedule_standalone_post",
+		"unschedule_standalone_post", "send_standalone_post", "delete_standalone_post",
 		"list_events", "get_event", "create_event", "update_event", "publish_event", "unpublish_event",
 		"cancel_event", "duplicate_event", "list_venues", "list_event_types", "list_interests",
 		"event_coverage", "list_cadence_rules", "set_cadence_rule",

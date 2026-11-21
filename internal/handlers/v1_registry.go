@@ -41,7 +41,7 @@ type V1Deps struct {
 func BuildV1Registry(cfg api.Config, d V1Deps) *api.Registry {
 	reg := api.NewRegistry(cfg)
 	reg.Add(api.CoreOperations(cfg.Version)...)
-	reg.Add(EngagementOperation(d.Engagement))
+	reg.Add(EngagementOperation(d.Engagement, guidePostWindow(d.GuidePosts)))
 	reg.Add(guideOperations(d.BaseURL, d.GuidePosts)...)
 	reg.Add(eventOperations(d)...)
 	reg.Add(coverageOperations(d.Cadence)...)

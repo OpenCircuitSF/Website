@@ -35,7 +35,7 @@ func TestV1GuidePosts_MCPIdempotencyKey(t *testing.T) {
 		}
 		_ = json.Unmarshal(b, &s)
 		_, has := s.Properties[mcpserver.IdempotencyKeyArg]
-		if has != (tool.Name == "create_guide_posts") {
+		if has != (tool.Name == "create_guide_posts" || tool.Name == "create_standalone_posts") {
 			t.Errorf("%s: %s in schema = %v", tool.Name, mcpserver.IdempotencyKeyArg, has)
 		}
 	}

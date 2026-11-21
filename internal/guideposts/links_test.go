@@ -97,7 +97,7 @@ func TestLinker_RetryAfterLostWriteReusesSameLink(t *testing.T) {
 	fake := newFakeShortLinks()
 	p := create(t, s, "baud-rate", "mastodon", "", "")
 	// The first mint reached ShortLinks but its local write was lost.
-	first, err := fake.CreateLink(ctx, shortlinks.CreateLinkRequest{DestinationURL: p.DestinationURL})
+	first, err := fake.CreateLink(ctx, shortlinks.CreateLinkRequest{DestinationURL: *p.DestinationURL})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,5 +1,5 @@
 <!--
-  One guide post (#0660): its text, status, link, counts and the actions its
+  One guide or standalone (#0738) post (#0660): its text, status, link, counts and the actions its
   status allows (lib/guidePosts.ts postActions). Edit swaps the text for a
   textarea in place; every other action is handed to the shell.
 -->
@@ -93,7 +93,11 @@
     <pre class="post-body">{post.body}</pre>
   {/if}
 
-  <p class="link">{post.short_url ?? 'No short link yet'}</p>
+  {#if post.tracked === false}
+    <p class="link">{post.link_url ?? 'No link'}</p>
+  {:else}
+    <p class="link">{post.short_url ?? 'No short link yet'}</p>
+  {/if}
   {#if post.short_url}
     <p class="counts">{formatClicks(post.clicks)} · {formatSignups(post.signups)}</p>
   {/if}

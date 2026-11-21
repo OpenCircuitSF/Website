@@ -23,8 +23,12 @@ Post copy, hashtags included, follows `docs/social-posts.md`.
    - PUBLIC: `send_guide_post`, `schedule_guide_post`, `create_guide_posts`
      or `update_guide_post` with a schedule time, `publish_event`,
      `cancel_event`, `update_event` on a published event,
-     `schedule_outreach_wave`, `send_outreach_post`.
-   - DESTRUCTIVE: `delete_guide_post`, `delete_outreach_post`,
+     `schedule_outreach_wave`, `send_outreach_post`,
+     `send_standalone_post`, `schedule_standalone_post`,
+     `create_standalone_posts` or `update_standalone_post` with a schedule
+     time.
+   - DESTRUCTIVE: `delete_guide_post`, `delete_standalone_post`,
+     `delete_outreach_post`,
      `reset_event_outreach`, `delete_outreach_location`, `delete_flyer`,
      and `takedown_outreach_post` (also PUBLIC).
 
@@ -41,9 +45,9 @@ Post copy, hashtags included, follows `docs/social-posts.md`.
 3. **Campaign names are `guides-YYYY-MM`**, for the month the posts belong to
    (for example `guides-2026-12`). Use the user's name if they give one.
    Never leave the campaign blank, which would put the posts in the catch-all
-   `guide-posts`.
+   `guide-posts`. Standalone posts use `posts-YYYY-MM`.
 4. **Give every create an `idempotency_key`.** That means `create_guide_posts`,
-   `create_event`, `duplicate_event`, `create_outreach_post`,
+   `create_standalone_posts`, `create_event`, `duplicate_event`, `create_outreach_post`,
    `create_outreach_location` and `create_flyer`. Build the key from the request, so a
    retry rebuilds the same one:
    - `guides-<campaign-month>-<slug>-<date>`;
@@ -81,6 +85,19 @@ channels, campaign guides-2026-12, skip guides posted in the last 30 days."
    once per day. Leaving out `body` uses the guide's default copy.
 7. `list_guide_posts {campaign, status: "scheduled"}` to verify, then summarise
    in Pacific.
+
+### Schedule a standalone post
+
+For a post not about one event or guide (an announcement, a thank-you, a
+link to someone else's page). Hashtags: `docs/social-posts.md` → Standalone
+posts.
+
+1. `list_channels`: both channels `configured`?
+2. Draft the body (put `{link}` where the link goes) and show it with the
+   date in Pacific. A link is optional; it becomes a tracked short link
+   unless `track_link: false`.
+3. **Confirm**, then `create_standalone_posts {channels, body, link, campaign: "posts-YYYY-MM", scheduled_for, idempotency_key: "posts-<month>-<topic>"}`.
+4. `list_standalone_posts {status: "scheduled"}` to verify.
 
 ### Repeat a workshop
 

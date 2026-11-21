@@ -103,8 +103,8 @@ func TestCreate_DestinationCarriesOwnID(t *testing.T) {
 	s := newTestStore(t)
 	p := create(t, s, "baud-rate", "mastodon", "", "")
 	want := DestinationURL(testBase, "baud-rate", mustChannel(t, "mastodon"), p.ID)
-	if p.DestinationURL != want {
-		t.Errorf("destination = %q, want %q", p.DestinationURL, want)
+	if p.DestinationURL == nil || *p.DestinationURL != want {
+		t.Errorf("destination = %v, want %q", p.DestinationURL, want)
 	}
 }
 

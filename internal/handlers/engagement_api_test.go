@@ -37,7 +37,7 @@ var engNow = time.Date(2026, 11, 8, 15, 30, 45, 500_000_000, time.UTC)
 
 func serveEngagement(t *testing.T, f *fakeEngagementStore, query string) (*httptest.ResponseRecorder, map[string]json.RawMessage) {
 	t.Helper()
-	h := api.Serve(engagementOperation(f, func() time.Time { return engNow }))
+	h := api.Serve(engagementOperation(f, nil, func() time.Time { return engNow }))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/engagement"+query, nil))
 	var body map[string]json.RawMessage
@@ -157,8 +157,8 @@ func TestEngagementAPI_MixedResponse(t *testing.T) {
 	asOf := time.Date(2026, 11, 8, 15, 0, 0, 0, time.FixedZone("y", 3600))
 	f := &fakeEngagementStore{win: outreach.EngagementWindow{
 		Posts: []outreach.PostDelta{
-			{PostID: 1, Channel: "bluesky", Wave: "reminder", URL: &u1, PostedAt: &posted, WorkshopTitle: "Hack Night", StartsAt: &starts, Delta: outreach.Counts{Likes: 3, Reposts: 1}},
-			{PostID: 2, Channel: "mastodon", Wave: "announce", URL: &u2, WorkshopTitle: "Solder Night", Delta: outreach.Counts{Likes: 2}},
+			{PostID: 1, Channel: "bluesky", Wave: "reminder", URL: &u1, PostedAt: &posted, WorkshopTitle: "Hack Night", StartsAt: &starts, Delta: outreach.Counts{Likes: 3, Reposts: 1}, Kind: "event", Title: "Hack Night"},
+			{PostID: 2, Channel: "mastodon", Wave: "announce", URL: &u2, WorkshopTitle: "Solder Night", Delta: outreach.Counts{Likes: 2}, Kind: "event", Title: "Solder Night"},
 		},
 		Mentions: map[string]int{"bluesky": 1, "mastodon": 0},
 		DataAsOf: &asOf,
@@ -223,8 +223,9 @@ func decodeAPIError(t *testing.T, b []byte) api.ErrorBody {
 
 // engagementGolden is the #0653 handler's success body for
 // TestEngagementAPI_SuccessBodyUnchanged's fixture, captured from the
-// pre-#0675 ServeHTTP before it moved onto the registry.
-const engagementGolden = `{"since":"2026-11-07T15:30:45Z","until":"2026-11-08T15:30:45Z","data_as_of":"2026-11-08T14:00:00Z","has_engagement":true,"total":7,"bluesky":{"likes":3,"reposts":1,"replies":0,"quotes":0,"mentions":1,"total":5},"mastodon":{"likes":2,"reposts":0,"replies":0,"quotes":0,"mentions":0,"total":2},"posts":[{"event":"Hack Night","event_date":"2026-11-09","wave":"reminder","channel":"bluesky","url":"https://bsky.app/profile/x/post/1","posted_at":"2026-11-07T02:00:00Z","likes":3,"reposts":1,"replies":0,"quotes":0,"total":4},{"event":"Solder Night","event_date":null,"wave":"announce","channel":"mastodon","url":"https://sfba.social/@x/2","posted_at":null,"likes":2,"reposts":0,"replies":0,"quotes":0,"total":2}],"summary":"7 new interactions: Bluesky 5 (3 likes, 1 repost, 1 mention), Mastodon 2 (2 likes)."}` + "\n"
+// pre-#0675 ServeHTTP before it moved onto the registry. #0738 added each
+// post's kind and title ahead of its event fields, additively.
+const engagementGolden = `{"since":"2026-11-07T15:30:45Z","until":"2026-11-08T15:30:45Z","data_as_of":"2026-11-08T14:00:00Z","has_engagement":true,"total":7,"bluesky":{"likes":3,"reposts":1,"replies":0,"quotes":0,"mentions":1,"total":5},"mastodon":{"likes":2,"reposts":0,"replies":0,"quotes":0,"mentions":0,"total":2},"posts":[{"kind":"event","title":"Hack Night","event":"Hack Night","event_date":"2026-11-09","wave":"reminder","channel":"bluesky","url":"https://bsky.app/profile/x/post/1","posted_at":"2026-11-07T02:00:00Z","likes":3,"reposts":1,"replies":0,"quotes":0,"total":4},{"kind":"event","title":"Solder Night","event":"Solder Night","event_date":null,"wave":"announce","channel":"mastodon","url":"https://sfba.social/@x/2","posted_at":null,"likes":2,"reposts":0,"replies":0,"quotes":0,"total":2}],"summary":"7 new interactions: Bluesky 5 (3 likes, 1 repost, 1 mention), Mastodon 2 (2 likes)."}` + "\n"
 
 // engagementGoldenEmpty is the same for an empty window with ?hours=3.
 const engagementGoldenEmpty = `{"since":"2026-11-08T12:30:45Z","until":"2026-11-08T15:30:45Z","data_as_of":null,"has_engagement":false,"total":0,"bluesky":{"likes":0,"reposts":0,"replies":0,"quotes":0,"mentions":0,"total":0},"mastodon":{"likes":0,"reposts":0,"replies":0,"quotes":0,"mentions":0,"total":0},"posts":[],"summary":"No new engagement on Bluesky or Mastodon in the last 3 hours."}` + "\n"
@@ -239,8 +240,8 @@ func TestEngagementAPI_SuccessBodyUnchanged(t *testing.T) {
 	asOf := time.Date(2026, 11, 8, 15, 0, 0, 0, time.FixedZone("y", 3600))
 	f := &fakeEngagementStore{win: outreach.EngagementWindow{
 		Posts: []outreach.PostDelta{
-			{PostID: 1, Channel: "bluesky", Wave: "reminder", URL: &u1, PostedAt: &posted, WorkshopTitle: "Hack Night", StartsAt: &starts, Delta: outreach.Counts{Likes: 3, Reposts: 1}},
-			{PostID: 2, Channel: "mastodon", Wave: "announce", URL: &u2, WorkshopTitle: "Solder Night", Delta: outreach.Counts{Likes: 2}},
+			{PostID: 1, Channel: "bluesky", Wave: "reminder", URL: &u1, PostedAt: &posted, WorkshopTitle: "Hack Night", StartsAt: &starts, Delta: outreach.Counts{Likes: 3, Reposts: 1}, Kind: "event", Title: "Hack Night"},
+			{PostID: 2, Channel: "mastodon", Wave: "announce", URL: &u2, WorkshopTitle: "Solder Night", Delta: outreach.Counts{Likes: 2}, Kind: "event", Title: "Solder Night"},
 		},
 		Mentions: map[string]int{"bluesky": 1, "mastodon": 0},
 		DataAsOf: &asOf,
@@ -269,7 +270,7 @@ func TestEngagementAPI_WithTokenThroughMiddleware(t *testing.T) {
 	}
 	h := NewAPITokensHandler(apitokens.NewStore(pool), audit.New(pool))
 	reg := api.NewRegistry(api.Config{Version: "test"})
-	reg.Add(EngagementOperation(outreach.NewStore(pool)))
+	reg.Add(EngagementOperation(outreach.NewStore(pool), nil))
 	srv := httptest.NewServer(api.NewHTTPRouter(reg, api.RouterDeps{Resolver: h.Resolver(), Limiter: middleware.NewAPITokenRateLimiter()}))
 	t.Cleanup(srv.Close)
 	get := func(bearer string) (int, []byte) {
@@ -324,7 +325,7 @@ func TestEngagementAPI_WrongScope403(t *testing.T) {
 	}
 	f := &fakeEngagementStore{}
 	reg := api.NewRegistry(api.Config{Version: "test"})
-	reg.Add(EngagementOperation(f))
+	reg.Add(EngagementOperation(f, nil))
 	h := api.NewHTTPRouter(reg, api.RouterDeps{Resolver: stubScopeResolver{[]string{apitokens.ScopeGuidesRead}}, Limiter: middleware.NewAPITokenRateLimiter()})
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/engagement", nil)
 	req.Header.Set("Authorization", "Bearer "+secret)

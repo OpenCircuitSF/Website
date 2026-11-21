@@ -13,7 +13,9 @@ const createGuidePost = vi.fn<(req: unknown) => Promise<GuidePostCreated>>();
 const sendGuidePost = vi.fn<(id: number) => Promise<unknown>>();
 const copyGuidePost = vi.fn<(id: number, c: string) => Promise<GuidePostCreated>>();
 const scheduleGuidePost = vi.fn<(id: number, at: string) => Promise<unknown>>();
+const createStandalonePost = vi.fn<(req: unknown) => Promise<GuidePostCreated>>();
 vi.mock('../../lib/api', () => ({
+  createStandalonePost: (req: unknown) => createStandalonePost(req),
   listGuidePosts: () => listGuidePosts(),
   getGuidePostsOverview: () => getGuidePostsOverview(),
   createGuidePost: (req: unknown) => createGuidePost(req),
@@ -29,7 +31,7 @@ const { default: GuidePosts } = await import('./GuidePosts.svelte');
 
 afterEach(() => {
   cleanup();
-  for (const m of [listGuidePosts, getGuidePostsOverview, createGuidePost, sendGuidePost, copyGuidePost, scheduleGuidePost]) m.mockReset();
+  for (const m of [listGuidePosts, getGuidePostsOverview, createGuidePost, sendGuidePost, copyGuidePost, scheduleGuidePost, createStandalonePost]) m.mockReset();
 });
 
 const BODY = 'Make an LED blink. {link}';
@@ -37,9 +39,12 @@ const BODY = 'Make an LED blink. {link}';
 function post(over: Partial<GuidePostRow> = {}): GuidePostRow {
   return {
     id: 1,
+    kind: 'guide',
     guide_slug: 'blink-led',
     channel: 'bluesky',
     body: BODY,
+    link_url: null,
+    tracked: true,
     destination_url: 'https://www.opencircuitsf.com/guides/blink-led',
     campaign_slug: 'guides-2026-11',
     short_link_key: 'k1',
@@ -73,6 +78,7 @@ function list(over: Partial<GuidePostsList> = {}): GuidePostsList {
     ],
     post_hour: 9,
     suggested_campaign: 'guides-2026-11',
+    suggested_standalone_campaign: 'posts-2026-11',
     clicks_error: null,
     signups_error: null,
     ...over,
@@ -354,5 +360,71 @@ describe('GuidePosts', () => {
     await waitFor(() => expect(document.querySelector('[data-post-id="1"]')).not.toBeNull());
     expect(screen.getByRole('status').textContent).toContain('Some click counts are unavailable right now (timed out).');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  // #0738: standalone posts live under Other posts, never under Posts.
+  const standalonePost = (over: Partial<GuidePostRow> = {}) =>
+    post({
+      id: 9,
+      kind: 'standalone',
+      guide_slug: '',
+      body: 'Thanks to everyone who came out! #sanfrancisco',
+      link_url: null,
+      tracked: false,
+      destination_url: null,
+      short_link_key: null,
+      short_url: null,
+      campaign_slug: 'posts-2026-11',
+      clicks: null,
+      signups: null,
+      ...over,
+    });
+
+  it('shows standalone posts under Other posts and not under Posts', async () => {
+    const l = list({ posts: [post(), standalonePost()] });
+    setup('view=posts', l);
+    await waitFor(() => expect(document.querySelector('[data-post-id="1"]')).not.toBeNull());
+    expect(document.querySelector('[data-post-id="9"]')).toBeNull();
+    cleanup();
+    setup('view=standalone', l);
+    await waitFor(() => expect(document.querySelector('[data-post-id="9"]')).not.toBeNull());
+    expect(document.querySelector('[data-post-id="1"]')).toBeNull();
+    const card = document.querySelector('[data-post-id="9"]') as HTMLElement;
+    expect(within(card).getByText('Thanks to everyone who came out! #sanfrancisco', { selector: 'strong' })).toBeTruthy();
+    expect(within(card).getByText('No link')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Other posts' }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('creates a standalone post from the Other posts composer', async () => {
+    setup('view=standalone');
+    createStandalonePost.mockImplementation(async (req) => {
+      const ch = (req as { channel: string }).channel;
+      return { post: standalonePost({ id: ch === 'bluesky' ? 10 : 11, channel: ch }), link_error: null };
+    });
+    await fireEvent.click(await screen.findByRole('button', { name: 'New post' }));
+    expect((screen.getByLabelText('Campaign') as HTMLInputElement).value).toBe('posts-2026-11');
+    const track = screen.getByLabelText('Track clicks with a short link') as HTMLInputElement;
+    expect(track.disabled).toBe(true);
+    await fireEvent.input(screen.getByLabelText('Text'), { target: { value: 'Our newsletter: {link}' } });
+    await fireEvent.input(screen.getByLabelText('Link (optional)'), { target: { value: 'https://example.test/news' } });
+    expect(track.disabled).toBe(false);
+    expect(track.checked).toBe(true);
+    expect(screen.getByTestId('standalone-post-counter-bluesky').textContent).toContain('including the short link');
+    await fireEvent.click(track);
+    expect(screen.getByTestId('standalone-post-counter-bluesky').textContent?.trim()).toBe(
+      `Bluesky: ${'Our newsletter: https://example.test/news'.length} / 300 characters, including the link`,
+    );
+    await fireEvent.click(screen.getByRole('button', { name: 'Drafts only' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Create drafts' }));
+    await waitFor(() => expect(createStandalonePost).toHaveBeenCalledTimes(2));
+    expect(createStandalonePost).toHaveBeenNthCalledWith(1, {
+      channel: 'bluesky',
+      body: 'Our newsletter: {link}',
+      link: 'https://example.test/news',
+      track_link: false,
+      campaign: 'posts-2026-11',
+    });
+    expect(createGuidePost).not.toHaveBeenCalled();
+    expect(scheduleGuidePost).not.toHaveBeenCalled();
   });
 });

@@ -253,16 +253,20 @@ func (p *Publisher) sendOne(parent context.Context, row outbox.Row) {
 		p.fail(row, job, msg, true)
 		return
 	}
-	g, ok := topic(job.GuideSlug)
-	if !ok {
-		p.fail(row, job, HeldUnknownGuideMessage, true)
-		return
+	var title, hook string
+	if job.Kind != KindStandalone {
+		g, ok := topic(job.GuideSlug)
+		if !ok {
+			p.fail(row, job, HeldUnknownGuideMessage, true)
+			return
+		}
+		title, hook = g.Title, g.Hook
 	}
 
 	var remoteID, remoteURL string
 	switch ch.Name {
 	case "bluesky":
-		res, err := p.postBluesky(ctx, bs, job, g.Title, g.Hook)
+		res, err := p.postBluesky(ctx, bs, job, title, hook)
 		if err != nil {
 			p.postFailed(row, job, ch, err, bluesky.IsPermanent(err))
 			return
@@ -302,7 +306,7 @@ func (p *Publisher) sendOne(parent context.Context, row outbox.Row) {
 // (guide_posts_link_check forbids it); it fails permanently, as Outreach's
 // does.
 func sendRefusal(ch outreach.Channel, job Post) string {
-	if job.ShortURL == nil {
+	if job.Tracked && job.ShortURL == nil {
 		return "Cannot post: the post has no short link"
 	}
 	if err := outreach.ValidateForSend(ch, job.Body); err != nil {
@@ -322,7 +326,9 @@ func (p *Publisher) postMastodon(ctx context.Context, masto *mastodon.Client, ro
 			return mastodon.Status{}, false, err
 		}
 	}
-	if prior {
+	// An untracked or link-less post has no unique URL to find, so it
+	// relies on the Idempotency-Key alone (#0738).
+	if prior && job.ShortURL != nil {
 		found, ok, err := masto.FindRecentStatusWithURL(ctx, *job.ShortURL)
 		if err != nil {
 			return mastodon.Status{}, false, err
@@ -340,8 +346,13 @@ func (p *Publisher) postBluesky(ctx context.Context, bsky *bluesky.Client, job P
 		Text:      job.Body,
 		RKey:      outreach.BlueskyRKey(job.CreatedAt, job.ID, job.AttemptGeneration),
 		CreatedAt: time.Now(),
-		Embed:     &bluesky.ExternalCard{URI: *job.ShortURL, Title: title, Description: hook},
 	}
+	// A standalone post has no title or thumbnail for a card, so it posts
+	// with no embed; DetectFacets still makes its URL clickable (#0738).
+	if job.Kind == KindStandalone {
+		return bsky.Post(ctx, in)
+	}
+	in.Embed = &bluesky.ExternalCard{URI: *job.ShortURL, Title: title, Description: hook}
 	if p.cardFn != nil {
 		data, mime, err := p.cardFn(job.GuideSlug)
 		switch {

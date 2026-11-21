@@ -135,6 +135,13 @@ for DESTRUCTIVE, and `readOnlyHint` for every read.
 | | `send_guide_post` | PUBLIC | `guide_posts:write` | |
 | | `post_guide_again` | | `guide_posts:write` | |
 | | `delete_guide_post` | DESTRUCTIVE | `guide_posts:write` | |
+| Standalone posts | `list_standalone_posts` | | `guide_posts:read` | |
+| | `create_standalone_posts` | PUBLIC (when `scheduled_for` is set) | `guide_posts:write` | yes |
+| | `update_standalone_post` | PUBLIC (when `scheduled_at` is set) | `guide_posts:write` | |
+| | `schedule_standalone_post` | PUBLIC | `guide_posts:write` | |
+| | `unschedule_standalone_post` | | `guide_posts:write` | |
+| | `send_standalone_post` | PUBLIC | `guide_posts:write` | |
+| | `delete_standalone_post` | DESTRUCTIVE | `guide_posts:write` | |
 | Events | `list_events` | | `events:read` | |
 | | `get_event` | | `events:read` | |
 | | `create_event` | | `events:write` | yes |
@@ -193,7 +200,8 @@ the field and fix the call.
 
 ### `idempotency_key` on create tools
 
-`create_guide_posts`, `create_event` and `duplicate_event` take an optional
+`create_guide_posts`, `create_standalone_posts`, `create_event` and
+`duplicate_event` (among others) take an optional
 `idempotency_key` argument, 1 to 255 printable ASCII characters. It is MCP's
 version of REST's `Idempotency-Key`.
 
@@ -376,11 +384,25 @@ house rules.
 
 ### G. How did last week's posts do?
 
-`get_post_performance {}` covers the last 7 days of event and guide posts
+`get_post_performance {}` covers the last 7 days of event, guide and standalone posts
 (`since`/`until` for another window, `kind` to narrow it). Report its summary,
 the per-channel totals, and the best posts by clicks and reactions. Clicks are
 `null` with a `clicks_error` when ShortLinks is unreachable. For one event in
 depth, use `get_outreach_results`.
+
+### H. Share a link that isn't ours
+
+> Post about Noisebridge's open house next week, with a link to their page.
+
+1. Draft the text with [`social-posts.md`](social-posts.md)'s standalone-post
+   hashtags, and show it. `{link}` marks where the link goes.
+2. **Ask**, then `create_standalone_posts {"channels": ["bluesky", "mastodon"], "body": "…{link}…", "link": "https://…", "campaign": "posts-2026-12", "scheduled_for": "…", "idempotency_key": "posts-2026-12-noisebridge-open-house"}`.
+   The link becomes a tracked short link; `"track_link": false` posts it as
+   written, and a post needs no link at all. Leave `campaign` blank for
+   `posts-YYYY-MM`.
+3. `list_standalone_posts {"status": "scheduled"}` confirms both are
+   scheduled; `unschedule_standalone_post` and `update_standalone_post` change
+   one before it goes out.
 
 ## 7. More than one agent on one machine
 

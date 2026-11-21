@@ -1679,6 +1679,19 @@ export function createGuidePost(req: { slug: string; channel: string; campaign: 
   return apiPost<GuidePostCreated>('/admin/guide-posts', req);
 }
 
+/** POST /admin/standalone-posts: a standalone draft (#0738); a tracked
+ * link's short link is minted here. Every other action uses the
+ * /admin/guide-posts/{id} helpers. */
+export function createStandalonePost(req: {
+  channel: string;
+  body: string;
+  link: string;
+  track_link: boolean;
+  campaign: string;
+}): Promise<GuidePostCreated> {
+  return apiPost<GuidePostCreated>('/admin/standalone-posts', req);
+}
+
 /** PATCH /admin/guide-posts/{id}: edit the text. */
 export function updateGuidePost(id: number, body: string): Promise<GuidePost> {
   return apiPatch<GuidePost>(`/admin/guide-posts/${id}`, { body });

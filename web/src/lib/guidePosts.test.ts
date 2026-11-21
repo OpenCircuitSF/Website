@@ -27,6 +27,11 @@ import {
   postActions,
   signupsErrorMessage,
   sortShares,
+  standaloneBody,
+  standaloneCounterText,
+  standaloneOverLimit,
+  standaloneTitle,
+  postTitle,
 } from './guidePosts';
 import type { GuidePostChannel, GuidePostCreated, GuidePostRow, GuideShare } from './types';
 
@@ -36,9 +41,12 @@ const mastodon: GuidePostChannel = { name: 'mastodon', label: 'Mastodon', char_l
 function post(over: Partial<GuidePostRow> = {}): GuidePostRow {
   return {
     id: 1,
+    kind: 'guide',
     guide_slug: 'blink-led',
     channel: 'bluesky',
     body: 'Blink an LED {link}',
+    link_url: null,
+    tracked: true,
     destination_url: 'https://www.opencircuitsf.com/guides/blink-led',
     campaign_slug: 'guides-2026-11',
     short_link_key: 'k1',
@@ -340,5 +348,52 @@ describe('postResultRows reactions (#0708)', () => {
     );
     expect(rows.find((r) => r.id === 1)?.reactions).toBe('7 reactions');
     expect(rows.find((r) => r.id === 2)?.reactions).toBe('—');
+  });
+});
+
+// #0738: standalone posts.
+const LINK = 'https://example.test/news';
+
+describe('standaloneBody', () => {
+  it('mirrors the server for each link mode', () => {
+    expect(standaloneBody('Hi {link}', LINK, true)).toBe('Hi {link}');
+    expect(standaloneBody('Hi\n', LINK, true)).toBe('Hi\n\n{link}');
+    expect(standaloneBody('Hi {link}', LINK, false)).toBe(`Hi ${LINK}`);
+    expect(standaloneBody('Hi', LINK, false)).toBe(`Hi\n\n${LINK}`);
+    expect(standaloneBody(`See ${LINK}`, LINK, false)).toBe(`See ${LINK}`);
+    expect(standaloneBody('Thanks', '', false)).toBe('Thanks');
+  });
+});
+
+describe('standaloneCounterText', () => {
+  it('measures a tracked link as a short link', () => {
+    const n = 'Hi '.length + GUIDE_LINK_SAMPLE.length;
+    expect(standaloneCounterText(bluesky, 'Hi {link}', LINK, true)).toBe(`≈ ${n} / 300 characters, including the short link`);
+  });
+
+  it('counts an untracked link at its real length', () => {
+    expect(standaloneCounterText(bluesky, 'Hi {link}', LINK, false)).toBe(`${('Hi ' + LINK).length} / 300 characters, including the link`);
+    // Mastodon counts any URL as 23.
+    expect(standaloneCounterText(mastodon, 'Hi {link}', LINK, false)).toBe(`${3 + 23} / 500 characters, including the link`);
+  });
+
+  it('counts a post with no link as plain text, and flags one over the limit', () => {
+    expect(standaloneCounterText(bluesky, 'Thanks #sanfrancisco', '', false)).toBe('20 / 300 characters');
+    expect(standaloneOverLimit(bluesky, 'x'.repeat(290), LINK, false)).toBe(true);
+    expect(standaloneOverLimit(mastodon, 'x'.repeat(290), LINK, false)).toBe(false);
+  });
+});
+
+describe('standaloneTitle', () => {
+  it('takes the first non-empty line, cut to 60 characters', () => {
+    expect(standaloneTitle('\n  First line  \nsecond')).toBe('First line');
+    expect(standaloneTitle('é'.repeat(70))).toBe(`${'é'.repeat(60)}…`);
+    expect(standaloneTitle('')).toBe('');
+  });
+
+  it('postTitle uses the guide title or the standalone first line', () => {
+    const topics = [{ slug: 'blink-led', title: 'Blink an LED' }];
+    expect(postTitle({ kind: 'guide', guide_slug: 'blink-led', body: 'x' }, topics)).toBe('Blink an LED');
+    expect(postTitle({ kind: 'standalone', guide_slug: '', body: 'Hello there' }, topics)).toBe('Hello there');
   });
 });

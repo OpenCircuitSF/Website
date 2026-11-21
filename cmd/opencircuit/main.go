@@ -1761,6 +1761,7 @@ func adminRoutes(
 				// #0659: guide posts (topic-guide social posts), hyphenated like Outreach's.
 				adminRoute{http.MethodGet, "/admin/guide-posts", http.HandlerFunc(g.List)},
 				adminRoute{http.MethodPost, "/admin/guide-posts", http.HandlerFunc(g.Create)},
+				adminRoute{http.MethodPost, "/admin/standalone-posts", http.HandlerFunc(g.CreateStandalone)},
 				adminRoute{http.MethodPatch, "/admin/guide-posts/{id}", http.HandlerFunc(g.Patch)},
 				adminRoute{http.MethodDelete, "/admin/guide-posts/{id}", http.HandlerFunc(g.Delete)},
 				adminRoute{http.MethodPost, "/admin/guide-posts/{id}/schedule", http.HandlerFunc(g.Schedule)},

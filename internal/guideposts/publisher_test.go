@@ -320,7 +320,7 @@ func TestPublisher_NoShortLinkFailsPermanently(t *testing.T) {
 	}
 	// ...and the publisher's own guard refuses one anyway.
 	ch := mustChannel(t, "mastodon")
-	if msg := sendRefusal(ch, Post{Body: "text"}); msg != "Cannot post: the post has no short link" {
+	if msg := sendRefusal(ch, Post{Body: "text", Tracked: true}); msg != "Cannot post: the post has no short link" {
 		t.Errorf("refusal = %q", msg)
 	}
 	url := "https://go.example.test/u/abc"
