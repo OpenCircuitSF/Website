@@ -32,6 +32,9 @@ type V1Deps struct {
 	// Media backs the #0705 media operations; its Upload route is mounted
 	// by cmd/opencircuit outside the registry.
 	Media *MediaV1
+	// Subscribers backs #0741's aggregate list counts; never a
+	// per-subscriber row.
+	Subscribers subscriberStatsStore
 }
 
 // BuildV1Registry is the one place the v1 operations are listed (#0675).
@@ -52,6 +55,7 @@ func BuildV1Registry(cfg api.Config, d V1Deps) *api.Registry {
 	reg.Add(outreachResultsOperations(d.Outreach)...)
 	reg.Add(outreachLocationOperations(d.Outreach)...)
 	reg.Add(postPerformanceOperations(d)...)
+	reg.Add(subscriberOperations(d)...)
 	reg.Add(outreachFlyerOperations(d.Outreach)...)
 	reg.Add(mediaOperations(d.Media)...)
 	return reg

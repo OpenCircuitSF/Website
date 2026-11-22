@@ -58,7 +58,7 @@ B=https://www.opencircuitsf.com/api/v1
 
 | Scope | Allows |
 |---|---|
-| `engagement:read` | `GET /engagement` (the Home Assistant check, [`home-assistant.md`](home-assistant.md)) |
+| `engagement:read` | `GET /engagement` (the Home Assistant check, [`home-assistant.md`](home-assistant.md)), post performance, and the mailing-list counts |
 | `guides:read` | the guide catalog |
 | `guide_posts:read` | reading guide and standalone posts, the overview and the channel list |
 | `guide_posts:write` | creating, scheduling, sending and deleting guide and standalone posts |
@@ -70,7 +70,8 @@ B=https://www.opencircuitsf.com/api/v1
 | `media:read` | the media directory listing |
 | `media:write` | upload tickets for images |
 
-`engagement:read` also covers `get_post_performance`. A `:write` scope also
+`engagement:read` also covers `get_post_performance`, `get_subscriber_summary`
+and `get_subscriber_growth`. A `:write` scope also
 grants the `:read` scope of the same resource. The Agent preset is every scope
 above, `engagement:read` included; the Read-only preset is every `:read`
 scope.
@@ -679,6 +680,42 @@ and `title`; `event`, `event_date` and `wave` are set only for event posts. It
 is documented in [`home-assistant.md`](home-assistant.md).
 
 - **`get_post_performance`**, `GET /posts/performance`: the cumulative results of the event, guide and standalone posts posted in a window (`since`/`until`, default the last 7 days, at most 90; `kind` `event`, `guide`, `standalone` or `all`): each post's latest likes/reposts/replies/quotes and clicks, totals per channel and per kind, and a one-sentence summary. Times are Pacific. A ShortLinks failure still answers `200`, with clicks `null` and `clicks_error` set.
+
+### Mailing list (`engagement:read`)
+
+Counts only (`#0741`): no operation here returns an address, name, subscriber
+id or any per-person row.
+
+- **`get_subscriber_summary`**, `GET /subscribers/summary`, no parameters: the
+  list as of now — `active`, `pending`, `unsubscribed`, `bounced`,
+  `complained`; `last_30_days` (`since`, `confirmed`, `imported`,
+  `unsubscribed`, `net`); `interests`, every active topic with its
+  `active_subscribers` (zeros included, highest first); and a one-sentence
+  `summary`.
+- **`get_subscriber_growth`**, `GET /subscribers/growth`: counts per Pacific
+  bucket. `bucket` is `day` (default), `week` (Monday start) or `month`;
+  `since` is floored to its bucket's start and `until` (default now) rounded
+  up to the next boundary. The default range is 30 days, 12 weeks or 12
+  months before `until`; at most 366 buckets. Each bucket has `start`, `end`,
+  `complete` (false while its end is in the future), `confirmed`,
+  `imported`, `new`, `unsubscribed`, `bounced`, `complained`, `lost`, `net`,
+  `active_at_end` and `new_by_source` (`signup_form`, `import`,
+  `admin_manual`, `api`, always all four). Every bucket is present, with
+  zeros when nothing happened. The response adds `active_at_start`,
+  `active_at_end`, a `total` and a `summary`.
+
+**Definitions.** A subscriber *joined* when they confirmed double opt-in, or,
+for an import with a recorded prior consent, when the import created them; an
+unconfirmed signup never joined and is not counted. A joined subscriber *left*
+when they unsubscribed, or, for a bounced or complained subscriber, at their
+latest bounce or complaint, never before they joined. `active_at_end` counts
+those joined before the bucket's end and not left by then. Synthetic test
+recipients are excluded. The history is rebuilt from current rows, so an
+erased subscriber disappears from every past bucket and a restarted signup
+counts only its latest cycle. `last_30_days` equals the admin overview's
+30-day figures. A topic's `active_subscribers` counts active subscribers only;
+the overview's interest distribution counts every status, so it can be
+higher.
 
 ## Public API (/api/public/v1/), no key
 

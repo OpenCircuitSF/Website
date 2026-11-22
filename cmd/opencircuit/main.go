@@ -490,6 +490,7 @@ func servePostgres(cfg *config.Config) error {
 			Engagement: outreachStore, BaseURL: cfg.BaseURL, GuidePosts: adminGuidePostsH,
 			Workshops: adminWorkshopsH, Venues: venuesStore, EventTypes: eventTypesStore, Interests: interestsStore,
 			Cadence: eventCadenceH, Outreach: adminOutreachH, Media: mediaV1,
+			Subscribers: subscribersStore,
 		},
 	))
 

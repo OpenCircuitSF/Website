@@ -193,6 +193,8 @@ for DESTRUCTIVE, and `readOnlyHint` for every read.
 | | `list_media` | | `media:read` | |
 | Engagement | `get_engagement` | | `engagement:read` | |
 | | `get_post_performance` | | `engagement:read` | |
+| Mailing list | `get_subscriber_summary` | | `engagement:read` | |
+| | `get_subscriber_growth` | | `engagement:read` | |
 
 A failed tool call is a tool error (`isError`) whose text is the v1 error
 envelope, `{"error":{"code":…,"message":…,"fields":…}}`, so the model can read
@@ -403,6 +405,14 @@ depth, use `get_outreach_results`.
 3. `list_standalone_posts {"status": "scheduled"}` confirms both are
    scheduled; `unschedule_standalone_post` and `update_standalone_post` change
    one before it goes out.
+
+### I. How is the list growing?
+
+`get_subscriber_summary {}` gives the list now; `get_subscriber_growth
+{"bucket": "week"}` gives the trend. To judge an outreach wave, take its send
+dates from `outreach_timeline`, call `get_subscriber_growth {"bucket": "day",
+"since": …}` around them, and compare `new` in the days after against the
+days before. Never ask for addresses: the tools have none.
 
 ## 7. More than one agent on one machine
 

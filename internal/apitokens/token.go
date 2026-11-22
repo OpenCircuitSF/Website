@@ -32,7 +32,8 @@ const (
 // Scopes (#0674). Each names one resource and one access level; a write
 // scope also satisfies the read scope of the same resource (ScopeSatisfies).
 const (
-	// ScopeEngagementRead lets a token read the engagement endpoint (#0653).
+	// ScopeEngagementRead lets a token read the engagement endpoint (#0653),
+	// post performance (#0706) and the mailing-list counts (#0741).
 	ScopeEngagementRead = "engagement:read"
 	// ScopeGuidesRead lets a token read guides.
 	ScopeGuidesRead = "guides:read"

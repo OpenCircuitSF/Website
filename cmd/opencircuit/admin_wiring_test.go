@@ -238,7 +238,7 @@ func TestMountAndServe_AdminRoutesRequireSessionAndAdmin(t *testing.T) {
 		handlers.V1Deps{
 			Engagement: outreach.NewStore(pool), BaseURL: cfg.BaseURL, GuidePosts: adminGuidePostsH,
 			Workshops: adminWorkshopsH, Venues: venuesStore, EventTypes: eventTypesStore, Interests: interestsStore,
-			Cadence: eventCadenceH,
+			Cadence: eventCadenceH, Subscribers: subscribersStore,
 		},
 	))
 	// #0433: exercised the same way as adminWorkshopsH above — a real

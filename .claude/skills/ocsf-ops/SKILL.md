@@ -161,3 +161,10 @@ tool.
 summary, then the best posts by clicks and reactions. `clicks: null` with
 `clicks_error` means ShortLinks was down, not zero clicks. One event in depth:
 `get_outreach_results`.
+
+### How is the list growing?
+
+`get_subscriber_summary {}` for now; `get_subscriber_growth {"bucket": "week"}`
+for the trend; around an outreach wave, `get_subscriber_growth {"bucket": "day",
+"since": …}` and compare `new` before and after. Counts only; report net and
+`active_at_end`, not percentages of tiny numbers.

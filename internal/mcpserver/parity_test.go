@@ -88,6 +88,8 @@ var specTools = map[string]string{
 	"update_outreach_location":    "#0702",
 	"delete_outreach_location":    "#0702",
 	"get_post_performance":        "#0706",
+	"get_subscriber_summary":      "#0741",
+	"get_subscriber_growth":       "#0741",
 	"list_flyers":                 "#0703",
 	"get_flyer":                   "#0703",
 	"create_flyer":                "#0703",
