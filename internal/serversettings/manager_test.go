@@ -232,13 +232,21 @@ func TestConcurrentApplyAndRead(t *testing.T) {
 	wg.Wait()
 }
 
-func TestOutreachChannelsDefaultIsEveryChannel(t *testing.T) {
+// The default is every channel except Discord, which starts off so an
+// unconfigured webhook is not switched on at deploy (#0739 decision 8).
+func TestOutreachChannelsDefaultIsEveryChannelButDiscord(t *testing.T) {
 	m := load(t, newFake(), nil, nil, nil)
 	got := m.OutreachChannels()
-	if len(got) != len(OutreachChannelNames) {
-		t.Fatalf("channels = %v, want %v", got, OutreachChannelNames)
+	var want []string
+	for _, n := range OutreachChannelNames {
+		if n != "discord" {
+			want = append(want, n)
+		}
 	}
-	for i, n := range OutreachChannelNames {
+	if len(got) != len(want) {
+		t.Fatalf("channels = %v, want %v", got, want)
+	}
+	for i, n := range want {
 		if got[i] != n {
 			t.Errorf("channels[%d] = %q, want %q", i, got[i], n)
 		}

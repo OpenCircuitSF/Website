@@ -350,8 +350,8 @@ func servePostgres(cfg *config.Config) error {
 	adminCrtCommandsH := handlers.NewAdminCrtCommandsHandler(crtStore, auditLogger)
 	publicCrtSessionH := handlers.NewPublicCrtSessionHandler(crtStore)
 
-	// Outreach connections (#0564): the ShortLinks client and the Bluesky and
-	// Mastodon posters are built from values saved in admin Settings, with the
+	// Outreach connections (#0564): the ShortLinks client and the Bluesky,
+	// Mastodon and Discord (#0739) posters are built from values saved in admin Settings, with the
 	// environment variables as a per-field fallback, and rebuilt in place when
 	// a value is saved. A group whose credentials are incomplete stays
 	// unconfigured (the panel reports itself unavailable, and posting falls
@@ -367,6 +367,7 @@ func servePostgres(cfg *config.Config) error {
 		outreachconn.KeyBlueskyPDSURL:      cfg.BlueskyPDSURL,
 		outreachconn.KeyMastodonBaseURL:    cfg.MastodonBaseURL,
 		outreachconn.KeyMastodonToken:      cfg.MastodonToken,
+		outreachconn.KeyDiscordWebhookURL:  cfg.DiscordWebhookURL,
 	}, slog.Default())
 	if err := conns.Reload(ctx); err != nil {
 		return fmt.Errorf("outreach connections: %w", err)
@@ -1754,6 +1755,7 @@ func adminRoutes(
 				adminRoute{http.MethodPost, "/admin/outreach-connections/shortlinks/test", http.HandlerFunc(c.TestShortLinks)},
 				adminRoute{http.MethodPost, "/admin/outreach-connections/bluesky/test", http.HandlerFunc(c.TestBluesky)},
 				adminRoute{http.MethodPost, "/admin/outreach-connections/mastodon/test", http.HandlerFunc(c.TestMastodon)},
+				adminRoute{http.MethodPost, "/admin/outreach-connections/discord/test", http.HandlerFunc(c.TestDiscord)},
 			)
 		}
 		if g := adminOutreachH.GuidePosts(); g != nil {

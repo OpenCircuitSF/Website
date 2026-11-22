@@ -53,6 +53,17 @@ describe('countCharacters', () => {
   });
 });
 
+describe('countCharacters on Discord (#0739)', () => {
+  const discord: OutreachChannel = { name: 'discord', label: 'Discord', utm_source: 'discord', utm_medium: 'social', char_limit: 2000, automatic: true, configured: true, account: '' };
+  it('counts a Discord post in UTF-16 units with URLs at real length', () => {
+    const url = 'https://go.opencircuitsf.com/' + 'a'.repeat(80);
+    expect(countCharacters(discord, `hi ${url}`, true)).toEqual({ count: 3 + url.length, exact: true });
+    // One astral emoji is two UTF-16 units, where Bluesky counts one grapheme.
+    expect(countCharacters(discord, '\u{1F600}', true).count).toBe(2);
+    expect(countCharacters(discord, 'go {link}', false)).toEqual({ count: 3 + LINK_ESTIMATE, exact: false });
+  });
+});
+
 describe('isOverLimit', () => {
   it('compares against the limit', () => {
     expect(isOverLimit(bluesky, 300)).toBe(false);

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/bluesky"
+	"github.com/brennanMKE/OpenCircuitSF/internal/discord"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mastodon"
 	"github.com/brennanMKE/OpenCircuitSF/internal/outbox"
 	"github.com/brennanMKE/OpenCircuitSF/internal/outreach"
@@ -42,7 +43,7 @@ type PublisherDeps struct {
 	Store    *Store
 	Outbox   *outbox.Store
 	Settings outreach.Settings
-	// Clients yields the current Bluesky and Mastodon clients, the same
+	// Clients yields the current Bluesky, Mastodon and Discord clients, the same
 	// accounts Outreach posts as.
 	Clients outreach.ClientSource
 	// CardFn returns a guide's Open Graph card for the Bluesky thumbnail
@@ -85,37 +86,13 @@ func NewPublisher(d PublisherDeps) *Publisher {
 	}
 }
 
-func (p *Publisher) bluesky() *bluesky.Client {
-	if p.clients == nil {
-		return nil
-	}
-	return p.clients.Bluesky()
-}
-
-func (p *Publisher) mastodon() *mastodon.Client {
-	if p.clients == nil {
-		return nil
-	}
-	return p.clients.Mastodon()
-}
-
 // ChannelConfigured reports whether the named channel has a working client.
 // Safe on a nil receiver.
 func (p *Publisher) ChannelConfigured(name string) bool {
 	if p == nil {
 		return false
 	}
-	return channelEnabled(name, p.bluesky(), p.mastodon())
-}
-
-func channelEnabled(name string, bs *bluesky.Client, ma *mastodon.Client) bool {
-	switch name {
-	case "bluesky":
-		return bs.Enabled()
-	case "mastodon":
-		return ma.Enabled()
-	}
-	return false
+	return outreach.CaptureClients(p.clients).Enabled(name)
 }
 
 // Run blocks, passing every poll interval, until Stop is called or ctx is
@@ -239,9 +216,10 @@ func (p *Publisher) sendOne(parent context.Context, row outbox.Row) {
 		return
 	}
 	// Captured once, so a Settings save mid-send cannot hand Post a nil client.
-	bs, ma := p.bluesky(), p.mastodon()
+	cl := outreach.CaptureClients(p.clients)
+	bs, ma := cl.Bluesky, cl.Mastodon
 	ch, ok := outreach.ChannelByName(job.Channel)
-	if !ok || !channelEnabled(ch.Name, bs, ma) {
+	if !ok || !cl.Enabled(ch.Name) {
 		name := ch.Label
 		if name == "" {
 			name = job.Channel
@@ -285,6 +263,15 @@ func (p *Publisher) sendOne(parent context.Context, row outbox.Row) {
 		if adopted {
 			p.log.Info("guideposts: adopted an existing Mastodon status instead of posting again", "post_id", job.ID)
 		}
+	case "discord":
+		// No idempotency on a webhook: a retry after an unknown outcome may
+		// duplicate (#0739 decision 6).
+		m, err := cl.Discord.Execute(ctx, job.Body)
+		if err != nil {
+			p.postFailed(row, job, ch, err, discord.IsPermanent(err))
+			return
+		}
+		remoteID, remoteURL = m.ID, m.URL
 	}
 
 	wctx, wcancel := context.WithTimeout(context.WithoutCancel(parent), writeBudget)

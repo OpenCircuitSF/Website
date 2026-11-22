@@ -68,7 +68,8 @@ export function restoredTail(view: View, post: OutreachPost): string[] {
   let tags = own.filter(isHashtagParagraph);
   let links = own.filter((p) => !isHashtagParagraph(p));
   const siblings = view.posts.filter((p) => p.id !== post.id && p.wave === post.wave && !p.customized);
-  if (tags.length === 0) {
+  // Discord drafts carry no hashtag line (#0739): never borrow one.
+  if (tags.length === 0 && post.channel !== 'discord') {
     for (const s of siblings) {
       const t = splitBody(s.body, s.short_url).tail.filter(isHashtagParagraph);
       if (t.length > 0) {

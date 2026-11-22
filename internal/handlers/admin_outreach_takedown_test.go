@@ -11,6 +11,7 @@ import (
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/audit"
 	"github.com/brennanMKE/OpenCircuitSF/internal/bluesky"
+	"github.com/brennanMKE/OpenCircuitSF/internal/discord"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mastodon"
 	"github.com/brennanMKE/OpenCircuitSF/internal/outreach"
 )
@@ -241,6 +242,9 @@ func TestTakedownFailureReason(t *testing.T) {
 		{fmt.Errorf("x: %w", context.DeadlineExceeded), "timeout"},
 		{fmt.Errorf("x: %w", bluesky.ErrServer), "network_error"},
 		{fmt.Errorf("x: %w", mastodon.ErrServer), "network_error"},
+		{fmt.Errorf("x: %w", discord.ErrRateLimited), "rate_limited"},
+		{fmt.Errorf("x: %w", discord.ErrAuth), "rejected"},
+		{fmt.Errorf("x: %w", discord.ErrServer), "network_error"},
 		{errors.New("something else"), "failed"},
 	} {
 		if got := takedownFailureReason(c.err); got != c.want {

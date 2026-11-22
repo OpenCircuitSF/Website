@@ -421,7 +421,7 @@ func TestAdminOutreach_GetWhenNotConfigured(t *testing.T) {
 		t.Fatalf("status = %d", code)
 	}
 	p := decodeOutreach[testPanel](t, b)
-	if p.Available || p.UnavailableReason != "shortlinks_not_configured" || p.Outreach != nil || len(p.Channels) != 5 {
+	if p.Available || p.UnavailableReason != "shortlinks_not_configured" || p.Outreach != nil || len(p.Channels) != 6 {
 		t.Errorf("panel = %+v", p)
 	}
 	if code, _ := e.do(t, http.MethodGet, "/admin/workshops/999999999/outreach", ""); code != http.StatusNotFound {

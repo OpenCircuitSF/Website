@@ -182,7 +182,7 @@ func TestAdminGuidePosts_ListIncludesTopicsChannelsAndSuggestedCampaign(t *testi
 		l.Topics[0].URL != "https://site.example.test/guides/"+e.slug {
 		t.Errorf("topics = %+v", l.Topics)
 	}
-	if len(l.Channels) != 2 || l.Channels[0].Name != "bluesky" || !l.Channels[0].Configured || l.Channels[1].Configured || l.Channels[1].CharLimit == 0 {
+	if len(l.Channels) != 3 || l.Channels[0].Name != "bluesky" || !l.Channels[0].Configured || l.Channels[1].Configured || l.Channels[1].CharLimit == 0 {
 		t.Errorf("channels = %+v", l.Channels)
 	}
 	if l.SuggestedCampaign != guideposts.SuggestedCampaign(time.Now()) || l.PostHour == 0 || len(l.Posts) != 0 {

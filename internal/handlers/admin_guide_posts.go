@@ -314,7 +314,7 @@ func (h *AdminGuidePostsHandler) List(w http.ResponseWriter, r *http.Request) {
 		writeGuidePostError(w, err)
 		return
 	}
-	for _, name := range []string{"bluesky", "mastodon"} {
+	for _, name := range outreach.AutomaticChannelNames() {
 		ch, _ := outreach.ChannelByName(name)
 		resp.Channels = append(resp.Channels, guideChannelView{Name: ch.Name, Label: ch.Label, CharLimit: ch.CharLimit, Configured: h.configured(ch.Name)})
 	}

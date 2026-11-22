@@ -17,6 +17,7 @@ func TestChannelTable(t *testing.T) {
 	want := []Channel{
 		{"bluesky", "Bluesky", "bluesky", "social", 300, true},
 		{"mastodon", "Mastodon", "mastodon", "social", 500, true},
+		{"discord", "Discord", "discord", "social", 2000, true},
 		{"instagram", "Instagram", "instagram", "social", 0, false},
 		{"tiktok", "TikTok", "tiktok", "video", 0, false},
 		{"youtube", "YouTube Shorts", "youtube", "video", 0, false},
@@ -281,7 +282,7 @@ func TestDraftBlueskyAndMastodonDiffer(t *testing.T) {
 func TestDraftTruncatesSummaryToFit(t *testing.T) {
 	f := ledsFacts()
 	f.Summary = strings.Repeat("A sentence that fills the space. ", 20)
-	for _, name := range []string{"bluesky", "mastodon"} {
+	for _, name := range []string{"bluesky", "mastodon", "discord"} {
 		ch, _ := ChannelByName(name)
 		for _, w := range Waves() {
 			d := Draft(ch, w, f)

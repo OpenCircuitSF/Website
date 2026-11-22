@@ -183,8 +183,8 @@ func TestV1GuidePosts_CreateReportsEveryBadChannel(t *testing.T) {
 	body := fmt.Sprintf(`{"slug":%q,"channels":["myspace","bluesky","friendster","bluesky"]}`, e.slug)
 	d := e.wantFieldError(t, e.call(t, http.MethodPost, "/api/v1/guide-posts", e.write, body), "channels.0")
 	want := map[string]string{
-		"channels.0": `"myspace" is not a channel; use bluesky or mastodon`,
-		"channels.2": `"friendster" is not a channel; use bluesky or mastodon`,
+		"channels.0": `"myspace" is not a channel; use bluesky, mastodon or discord`,
+		"channels.2": `"friendster" is not a channel; use bluesky, mastodon or discord`,
 		"channels.3": "bluesky is listed twice",
 	}
 	for k, msg := range want {
@@ -567,7 +567,7 @@ func TestV1GuidePosts_ChannelsReportLimits(t *testing.T) {
 	e := newV1GuidePostsEnv(t, fakePosting{"mastodon": true})
 	rec := e.call(t, http.MethodGet, "/api/v1/channels", e.read, "")
 	got := v1Decode[channelsV1](t, rec)
-	if rec.Code != http.StatusOK || len(got.Channels) != 2 || got.LinkToken != outreach.LinkToken || got.LinkMeasuredAs != guideposts.LinkMeasuredAs {
+	if rec.Code != http.StatusOK || len(got.Channels) != 3 || got.LinkToken != outreach.LinkToken || got.LinkMeasuredAs != guideposts.LinkMeasuredAs {
 		t.Fatalf("channels = %d %+v", rec.Code, got)
 	}
 	bs, md := got.Channels[0], got.Channels[1]

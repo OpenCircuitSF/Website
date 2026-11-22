@@ -93,7 +93,7 @@ func NewTracker(d TrackerDeps) *Tracker {
 		d.Log = slog.Default()
 	}
 	if d.Clients == nil {
-		d.Clients = staticClients{d.Bluesky, d.Mastodon}
+		d.Clients = staticClients{bs: d.Bluesky, ma: d.Mastodon}
 	}
 	return &Tracker{
 		store: d.Store, guides: d.Guides, clients: d.Clients, bsky: d.Clients.Bluesky(), masto: d.Clients.Mastodon(), interval: d.Interval, now: d.Now, log: d.Log,

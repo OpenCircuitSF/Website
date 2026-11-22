@@ -14,6 +14,7 @@ import (
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/audit"
 	"github.com/brennanMKE/OpenCircuitSF/internal/bluesky"
+	"github.com/brennanMKE/OpenCircuitSF/internal/discord"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mastodon"
 	"github.com/brennanMKE/OpenCircuitSF/internal/middleware"
 	"github.com/brennanMKE/OpenCircuitSF/internal/outreach"
@@ -1422,13 +1423,13 @@ func takedownRefusal(err error) error {
 // the v1 API (#0708), the way linkFailureReason does for ShortLinks.
 func takedownFailureReason(err error) string {
 	switch {
-	case errors.Is(err, bluesky.ErrRateLimited), errors.Is(err, mastodon.ErrRateLimited):
+	case errors.Is(err, bluesky.ErrRateLimited), errors.Is(err, mastodon.ErrRateLimited), errors.Is(err, discord.ErrRateLimited):
 		return "rate_limited"
-	case errors.Is(err, bluesky.ErrAuth), errors.Is(err, mastodon.ErrAuth):
+	case errors.Is(err, bluesky.ErrAuth), errors.Is(err, mastodon.ErrAuth), errors.Is(err, discord.ErrAuth):
 		return "rejected"
 	case errors.Is(err, context.DeadlineExceeded):
 		return "timeout"
-	case errors.Is(err, bluesky.ErrServer), errors.Is(err, mastodon.ErrServer):
+	case errors.Is(err, bluesky.ErrServer), errors.Is(err, mastodon.ErrServer), errors.Is(err, discord.ErrServer):
 		return "network_error"
 	default:
 		return "failed"

@@ -134,6 +134,12 @@ describe('restoredTail (#0593)', () => {
     const sibling = { ...mPost, id: 3, channel: 'mastodon', body: mast.split(MURL).join('{link}'), short_url: null };
     expect(restoredTail(view([bPost, lost, sibling]), lost)).toEqual(['Spots are limited, so you can sign up here: https://go.example/m2', '#soldering #sf']);
   });
+  it('does not give a Discord post a sibling\'s hashtag line', () => {
+    const dch = ch('discord', true, true, 2000);
+    const dPost = post({ id: 4, channel: 'discord', customized: true, body: 'Only my words.', short_url: 'https://go.example/d' });
+    const v = { channels: [...channels, dch], waves, posts: [bPost, mPost, dPost] };
+    expect(restoredTail(v, dPost)).toEqual(['Spots are limited, so you can sign up here: https://go.example/d']);
+  });
   it('makes a plain link line when no sibling carries one', () => {
     const lost = { ...mPost, customized: true, body: 'Only my words.' };
     expect(restoredTail(view([bPost, lost]), lost)).toEqual([`Sign up here: ${MURL}`, '#soldering #sf']);

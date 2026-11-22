@@ -7,7 +7,11 @@
 // the admin GET response, so there is no second copy to keep in step.
 package outreach
 
-import "time"
+import (
+	"time"
+
+	"github.com/brennanMKE/OpenCircuitSF/internal/discord"
+)
 
 // LinkToken is the placeholder a draft carries until Prepare substitutes the
 // real short URL for it.
@@ -38,6 +42,7 @@ type Wave struct {
 var channels = []Channel{
 	{Name: "bluesky", Label: "Bluesky", UTMSource: "bluesky", UTMMedium: "social", CharLimit: 300, Automatic: true},
 	{Name: "mastodon", Label: "Mastodon", UTMSource: "mastodon", UTMMedium: "social", CharLimit: 500, Automatic: true},
+	{Name: "discord", Label: "Discord", UTMSource: "discord", UTMMedium: "social", CharLimit: discord.MaxContent, Automatic: true},
 	{Name: "instagram", Label: "Instagram", UTMSource: "instagram", UTMMedium: "social"},
 	{Name: "tiktok", Label: "TikTok", UTMSource: "tiktok", UTMMedium: "video"},
 	{Name: "youtube", Label: "YouTube Shorts", UTMSource: "youtube", UTMMedium: "video"},
@@ -51,6 +56,18 @@ var waves = []Wave{
 
 // Channels returns a copy of the channel list in display order.
 func Channels() []Channel { return append([]Channel(nil), channels...) }
+
+// AutomaticChannelNames returns the names of the channels the site posts
+// itself, in display order (#0739).
+func AutomaticChannelNames() []string {
+	var out []string
+	for _, c := range channels {
+		if c.Automatic {
+			out = append(out, c.Name)
+		}
+	}
+	return out
+}
 
 // Waves returns a copy of the wave list in display order.
 func Waves() []Wave { return append([]Wave(nil), waves...) }

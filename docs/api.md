@@ -1,7 +1,7 @@
 # Agent API (`/api/v1`)
 
 The site has a small REST API for scripts and agents. With it they can read the
-guide catalog, create and schedule guide posts on Bluesky and Mastodon, and
+guide catalog, create and schedule guide posts on Bluesky, Mastodon and Discord, and
 manage events. The same operations are also served as MCP tools at `/admin/mcp`. To
 connect Claude Code or Claude Desktop, see [`mcp.md`](mcp.md).
 
@@ -243,14 +243,15 @@ curl -s -H "Authorization: Bearer $OCSF_API_KEY" $B/guides/esp32-c3-wont-upload
 
 ### Guide posts (`guide_posts:read`, `guide_posts:write`)
 
-A guide post is one post on one channel (`bluesky` or `mastodon`) for one
+A guide post is one post on one channel (`bluesky`, `mastodon` or `discord`) for one
 topic guide. It has its own tracked short link in a ShortLinks campaign. Its
 status is `draft`, `scheduled`, `queued`, `posted` or `failed`.
 
 **`list_channels`**, `GET /channels`, shows whether each channel is connected,
 its character limit, and how URLs are counted. Bluesky counts 300 graphemes
 with a URL at its real length. Mastodon counts 500 code points with every URL
-as 23. In a draft, the `{link}` token is measured as
+as 23. Discord (`#0739`) counts 2000 UTF-16 code units with a URL at its real
+length (`url_weight` 0). In a draft, the `{link}` token is measured as
 `https://go.opencircuitsf.com/u/XXXXXXXXXXXX`.
 
 ```sh
@@ -280,7 +281,8 @@ channel, each with its own short link. With `scheduled_for`, it schedules them
 all.
 
 - `slug` (required): a topic guide.
-- `channels` (required): `["bluesky"]`, `["mastodon"]` or both.
+- `channels` (required): any of `bluesky`, `mastodon` and `discord`, e.g.
+  `["bluesky","mastodon"]`. A channel that is not connected is refused.
 - `body`: the text, with `{link}` where the short link goes. Leave it blank to
   use the guide's `default_body`.
 - `campaign`: a ShortLinks campaign slug (lowercase, digits, single hyphens).
@@ -320,7 +322,7 @@ A channel that isn't connected fails validation before anything is written:
 An unknown or repeated entry is reported under its position in `channels`,
 counting from 0, so every bad entry is named. For example,
 `"channels":["myspace","bluesky","bluesky"]` gives the fields
-`channels.0` (`"myspace" is not a channel; use bluesky or mastodon`) and
+`channels.0` (`"myspace" is not a channel; use bluesky, mastodon or discord`) and
 `channels.2` (`bluesky is listed twice`).
 
 **`schedule_guide_post`**, `POST /guide-posts/{id}/schedule`, is **PUBLIC**. It
@@ -369,7 +371,7 @@ curl -s -X DELETE -H "Authorization: Bearer $OCSF_API_KEY" $B/guide-posts/42
 
 A standalone post (`#0738`) is a post that is not about an event or a guide:
 a general announcement, a mailing-list plug, a thank-you, a venue or community
-note. It is one post on one channel with free text and an optional `link`,
+note. It is one post on one channel (`bluesky`, `mastodon` or `discord`) with free text and an optional `link`,
 and shares guide posts' scopes, lifecycle, publisher and length checks (the
 link and hashtags count toward the limit). Its `kind` is `standalone`. The
 guide-post operations never see it, and these never see a guide post: an id of
@@ -667,7 +669,9 @@ only when it has alt text, and post text-only without it.
 ### Engagement (`engagement:read`)
 
 `get_engagement`, `GET /engagement`, returns new Bluesky and Mastodon
-engagement in a window. Its times are UTC, unlike the rest of v1: Home
+engagement in a window. Discord gives a webhook no counts, so Discord posts
+have no engagement here; their reporting is short-link clicks only
+(`get_post_performance`'s `by_channel.discord`). Its times are UTC, unlike the rest of v1: Home
 Assistant's sensor reads this response as it shipped, so its fields only ever
 grow. Since `#0738` it counts guide and standalone posts as well as event
 posts, and each row in `posts` has `kind` (`event`, `guide` or `standalone`)

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/bluesky"
+	"github.com/brennanMKE/OpenCircuitSF/internal/discord"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mastodon"
 	"github.com/brennanMKE/OpenCircuitSF/internal/outbox"
 )
@@ -842,6 +843,8 @@ func (m *mutableClients) Mastodon() *mastodon.Client {
 	defer m.mu.Unlock()
 	return m.ma
 }
+
+func (m *mutableClients) Discord() *discord.Client { return nil }
 
 func TestPublisher_ChannelConfiguredFollowsClientSource(t *testing.T) {
 	src := &mutableClients{}

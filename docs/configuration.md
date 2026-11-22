@@ -49,13 +49,14 @@ each row below that `#0423` touched.
 | `BLUESKY_PDS_URL` | Settings → Outreach connections (live) | no | `https://bsky.social` | Base URL of the PDS to log in to and post through. Only change it for a self-hosted PDS. Fallback when no value is saved in admin Settings → Outreach connections. |
 | `MASTODON_BASE_URL` | Settings → Outreach connections (live) | no | *(unset → Mastodon falls back to manual)* | Base URL of the Mastodon instance Outreach posts to (`https` required; `http` only for `localhost`). Fallback when no value is saved in admin Settings → Outreach connections. |
 | `MASTODON_TOKEN` | Settings → Outreach connections (live) | no | *(unset → Mastodon falls back to manual)* | Access token for the posting account (Preferences → Development, scopes `write:statuses read:statuses read:notifications profile` — the two read scopes are for the engagement tracker, `#0547`, and `profile` (or `read:accounts` on instances older than 4.3) is for Test connection in Settings; without a read scope every read is a 403, which the tracker logs naming the scope), sent only as `Authorization: Bearer`. A secret, handled as the Bluesky password is. Fallback when no value is saved in admin Settings → Outreach connections. |
+| `DISCORD_WEBHOOK_URL` | Settings → Outreach connections (live) | no | *(unset → Discord is not connected)* | The Discord channel webhook (`#0739`), `https://discord.com/api/webhooks/{id}/{token}`. Its path carries the token, so the **whole URL is a secret**: it is never shown, logged or audited. Fallback when no value is saved in admin Settings → Outreach connections. |
 | `ADMIN_EMAIL` | config.env | yes | — | Pre-authorized as admin on first registration when no users exist yet |
 | `MEDIA_DIR` | Settings → Server settings (live) | no | `/var/www/media`, except when `BASE_URL` is `localhost`/`127.0.0.1` (then unset) | Directory `POST /admin/media/upload` (`#0433`) writes EXIF-stripped image uploads to. The default applies in production and is a fallback for the value saved under Settings → Server settings (`#0566`). The service must also be able to write to it: run `scripts/enable-media-upload.sh` (`#0465`). Left unset (a loopback `BASE_URL`, with nothing saved), the endpoint refuses with a named 503 that points at Settings; the `scp` workflow (`docs/media.md`) is unaffected either way. Every test in `internal/media`/`internal/handlers` points this at a `t.TempDir()`. |
 | `SES_INBOUND_OBSERVATION_LOG` | config.env (local development only) | no | — | Not read by `internal/config`: `internal/handlers/ses_inbound.go` reads it directly. A temporary diagnostic that logs a redacted view of each inbound notification. Never in Settings. |
 | `TEST_DATABASE_URL` | config.env (tests only) | no | — | Not read by `internal/config`: `internal/testdb` reads it. Names the database DB-backed tests run against; see `AGENTS.md` §5. |
 
-**Outreach connections in Settings (`#0564`).** The seven outreach variables
-above (ShortLinks, Bluesky, Mastodon) can also be saved in admin Settings →
+**Outreach connections in Settings (`#0564`).** The eight outreach variables
+above (ShortLinks, Bluesky, Mastodon, Discord) can also be saved in admin Settings →
 Outreach connections, which stores them in the `outreach_connection_values`
 table and applies them immediately, with no restart. Precedence is per field:
 a value saved in Settings wins; otherwise the environment variable is used
@@ -64,8 +65,8 @@ when it is non-blank; otherwise the built-in default (only
 value in Settings deletes it, so the field falls back to its environment
 variable. There is no override that turns off a channel configured through
 the environment: to disable it, remove the variable from `config.env`.
-Secrets (the ShortLinks token, the Bluesky app password, the Mastodon token)
-are write-only: Settings shows only "Set" or "Not set" and where the value
+Secrets (the ShortLinks token, the Bluesky app password, the Mastodon token,
+the Discord webhook URL) are write-only: Settings shows only "Set" or "Not set" and where the value
 comes from, and no API response, log line, or audit entry carries one. They
 are stored in plaintext, protected like the rest of the database and its
 backups, because the only available encryption key would be an environment
@@ -75,8 +76,29 @@ A malformed value no longer stops the service from booting: it leaves only
 its own group unconfigured, logs one warning naming the group (never a
 value), and Settings shows the group's error. Test connection checks the
 saved values with a harmless read (ShortLinks `GET /api/me`, a Bluesky
-sign-in, Mastodon `verify_credentials`), and the Mastodon token needs the
-`profile` scope (or `read:accounts` on instances older than 4.3) for it.
+sign-in, Mastodon `verify_credentials`, a `GET` of the Discord webhook), and
+the Mastodon token needs the `profile` scope (or `read:accounts` on instances
+older than 4.3) for it.
+
+### Discord (`#0739`)
+
+The site posts to one Discord channel through a channel webhook. To connect
+it:
+
+1. In Discord, Server Settings → Integrations → Webhooks → **New Webhook**.
+   Name it "Open Circuit SF", set its avatar to the mark, choose the **Feed**
+   channel, and **Copy Webhook URL**.
+2. On the site, Admin → Settings → Outreach connections → Discord: paste it
+   into **Webhook URL** and Save. Then **Test connection**, which should read
+   "Connected to the Discord webhook …".
+3. For event outreach, tick Discord under Settings → Outreach channels (it
+   starts off). Guide and standalone posts offer Discord once it is connected.
+
+The URL is a secret: anyone holding it can post as the webhook. Revoke it by
+deleting the webhook in Discord. A webhook has no idempotency key, so a retry
+after a timeout in which Discord did accept the message posts it again; delete
+the duplicate in Discord. A takedown after the webhook has been replaced
+reports "already gone" while the old message stays; delete that one by hand.
 
 ## Server settings in admin Settings (`#0566`)
 

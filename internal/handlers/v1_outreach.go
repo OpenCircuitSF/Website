@@ -67,7 +67,7 @@ func outreachOperations(h *AdminOutreachHandler) []api.Operation {
 		api.Define(api.Operation{
 			Name: "outreach_connections_status", Method: http.MethodGet, Path: "/api/v1/outreach/connections",
 			Scope:       apitokens.ScopeOutreachRead,
-			Summary:     "Whether ShortLinks, Bluesky and Mastodon are connected, and which channels are switched on.",
+			Summary:     "Whether ShortLinks, Bluesky, Mastodon and Discord are connected, and which channels are switched on.",
 			Description: "Status only: whether each setting is set and where it comes from (env or saved). No value is ever returned.",
 		}, func(ctx context.Context, _ struct{}) (outreachConnectionsV1, error) {
 			return h.connectionsStatusV1(), nil

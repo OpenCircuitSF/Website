@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/bluesky"
+	"github.com/brennanMKE/OpenCircuitSF/internal/discord"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mastodon"
 	"github.com/brennanMKE/OpenCircuitSF/internal/shortlinks"
 )
@@ -70,6 +72,20 @@ func (m *Manager) Test(ctx context.Context, group string) TestResult {
 			m.rememberMastodonAccount(v, acct.Acct)
 		}
 		return TestResult{OK: true, Detail: "Signed in to Mastodon as @" + acct.Acct}
+	case GroupDiscord:
+		c, err := discord.New(v[KeyDiscordWebhookURL])
+		if err != nil {
+			return TestResult{Error: errDiscord}
+		}
+		if c == nil {
+			return TestResult{Error: "Not configured: paste the webhook URL first."}
+		}
+		w, err := c.Info(ctx)
+		if err != nil {
+			m.log.Warn("outreach: connection test failed", "group", group, "err", err)
+			return TestResult{Error: discordTestError(err)}
+		}
+		return TestResult{OK: true, Detail: "Connected to the Discord webhook " + strconv.Quote(w.Name)}
 	}
 	return TestResult{Error: "unknown connection"}
 }
@@ -98,6 +114,21 @@ func blueskyTestError(err error) string {
 		return fmt.Sprintf("Bluesky answered HTTP %d.", ae.Status)
 	}
 	return "Could not reach the Bluesky PDS."
+}
+
+func discordTestError(err error) string {
+	var ae *discord.APIError
+	switch {
+	case errors.Is(err, discord.ErrAuth):
+		return "Discord rejected the webhook token."
+	case errors.Is(err, discord.ErrNotFound):
+		return "Discord has no such webhook; it may have been deleted."
+	case errors.Is(err, discord.ErrRateLimited):
+		return "Discord is rate limiting requests; try again shortly."
+	case errors.As(err, &ae):
+		return fmt.Sprintf("Discord answered HTTP %d.", ae.Status)
+	}
+	return "Could not reach Discord."
 }
 
 func mastodonTestError(err error) string {

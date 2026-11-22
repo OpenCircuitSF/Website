@@ -49,7 +49,10 @@ const (
 	DefaultOutreachPostHour = "10"
 	// DefaultOutreachChannels is the set of channels outreach drafts, counts
 	// and shows until Settings says otherwise (#0588, #0623): every channel
-	// starts on. The last three are posted by hand.
+	// starts on. The last three are posted by hand. Discord (#0739) is left
+	// out on purpose: production runs on this default, so adding it would
+	// switch an unconfigured Discord on everywhere at deploy; the admin ticks
+	// it on once the webhook exists.
 	DefaultOutreachChannels = "bluesky,mastodon,instagram,tiktok,youtube"
 	// MaxOutreachHashtags bounds the site-wide set.
 	MaxOutreachHashtags = 6
@@ -62,7 +65,7 @@ const (
 // It mirrors internal/outreach's channel list (a test in that package keeps
 // the two equal); it is spelled out here because this package must not import
 // outreach.
-var OutreachChannelNames = []string{"bluesky", "mastodon", "instagram", "tiktok", "youtube"}
+var OutreachChannelNames = []string{"bluesky", "mastodon", "discord", "instagram", "tiktok", "youtube"}
 
 // DefaultMediaDir is the production media directory.
 const DefaultMediaDir = "/var/www/media"

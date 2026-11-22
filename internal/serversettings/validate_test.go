@@ -79,6 +79,8 @@ func TestNormalizeOutreachChannels(t *testing.T) {
 		"bluesky,mastodon,instagram":  "bluesky,mastodon,instagram",
 		" YouTube , bluesky ,bluesky": "bluesky,youtube",
 		"tiktok":                      "tiktok",
+		"bluesky,discord":             "bluesky,discord",
+		"instagram,discord,bluesky":   "bluesky,discord,instagram",
 	}
 	for in, want := range ok {
 		if got, err := Normalize(KeyOutreachChannels, in); err != nil || got != want {

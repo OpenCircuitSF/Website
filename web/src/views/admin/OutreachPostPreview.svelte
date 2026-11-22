@@ -1,6 +1,7 @@
 <!--
   Chooses the preview for a post's channel (#0583): Bluesky and Mastodon get
-  their platform-faithful mock, any other channel the plain text and count.
+  their platform-faithful mock, any other channel (Discord included, #0739)
+  the plain text and count.
 -->
 <script lang="ts">
   import { countCharacters, isOverLimit } from '../../lib/outreach';

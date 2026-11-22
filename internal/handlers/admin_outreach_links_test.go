@@ -79,12 +79,12 @@ func TestAdminOutreachLinks_StartCreatesEveryLink(t *testing.T) {
 		t.Fatalf("start = %d (%s)", code, b)
 	}
 	p := decodeOutreach[testStartPanel](t, b)
-	if p.LinkReport == nil || len(p.LinkReport.Failed) != 0 || p.LinkReport.Created < 17 {
+	if p.LinkReport == nil || len(p.LinkReport.Failed) != 0 || p.LinkReport.Created < 20 {
 		t.Fatalf("link_report = %+v", p.LinkReport)
 	}
 	oid := p.Outreach.ID
-	if n := e.linkRowCount(t, oid); n != 15 {
-		t.Errorf("outreach_links rows = %d, want 15", n)
+	if n := e.linkRowCount(t, oid); n != 18 {
+		t.Errorf("outreach_links rows = %d, want 18", n)
 	}
 	if e.flyerLinkCount(t, oid, locA.ID) != 1 || e.flyerLinkCount(t, oid, locB.ID) != 1 || e.flyerLinkCount(t, oid, locOff.ID) != 0 {
 		t.Error("flyer links: want one per active location and none for the inactive one")
@@ -118,7 +118,7 @@ func TestAdminOutreachLinks_StartCreatesEveryLink(t *testing.T) {
 			}
 		}
 	}
-	if posts != 15 || flyers < 2 || !sawPost || !sawFlyer {
+	if posts != 18 || flyers < 2 || !sawPost || !sawFlyer {
 		t.Errorf("CreateLink calls: posts=%d flyers=%d sawPost=%v sawFlyer=%v", posts, flyers, sawPost, sawFlyer)
 	}
 	// #0603: every stored short URL is the redirect form host/u/KEY, never host/KEY.
@@ -134,8 +134,8 @@ func TestAdminOutreachLinks_StartCreatesEveryLink(t *testing.T) {
 	}
 	var n int
 	_ = e.pool.QueryRow(context.Background(), `SELECT count(*) FROM audit_log WHERE action = $1`, audit.ActionOutreachLinkCreated).Scan(&n)
-	if n != 15 {
-		t.Errorf("outreach_link.created audit rows = %d, want 15", n)
+	if n != 18 {
+		t.Errorf("outreach_link.created audit rows = %d, want 18", n)
 	}
 	// Start on an existing outreach makes no further ShortLinks call.
 	before := len(e.links.links)
@@ -152,8 +152,8 @@ func TestAdminOutreachLinks_StartSkipsHandChannelsOnceStarted(t *testing.T) {
 	w := seedOutreachWorkshop(t, e.pool, e.ws, "published")
 	e.h.now = func() time.Time { return w.StartsAt.Add(time.Hour) }
 	p := e.startHTTP(t, w)
-	if n := e.linkRowCount(t, p.Outreach.ID); n != 6 {
-		t.Errorf("outreach_links rows = %d, want 6 (automatic channels only)", n)
+	if n := e.linkRowCount(t, p.Outreach.ID); n != 9 {
+		t.Errorf("outreach_links rows = %d, want 9 (automatic channels only)", n)
 	}
 	for _, req := range e.links.links {
 		switch req.UTMSource {
@@ -392,7 +392,7 @@ func TestAdminOutreachLinks_DraftAll(t *testing.T) {
 		t.Fatalf("draft-all = %d (%s)", code, b)
 	}
 	d := decodeOutreach[testDraftAll](t, b)
-	if len(d.Created) != 4 || d.Skipped != 1 || d.WithoutLink != 0 { // Announce only by default (#0574)
+	if len(d.Created) != 5 || d.Skipped != 1 || d.WithoutLink != 0 { // Announce only by default (#0574)
 		t.Fatalf("draft-all = %+v", d)
 	}
 	for _, c := range d.Created {
@@ -418,13 +418,13 @@ func TestAdminOutreachLinks_DraftAll(t *testing.T) {
 	}
 	_, b = e.do(t, http.MethodPost, e.linksPath(w, "draft-all"), "")
 	d = decodeOutreach[testDraftAll](t, b)
-	if len(d.Created) != 0 || d.Skipped != 5 {
-		t.Errorf("second run = %+v, want 0 created and 5 skipped", d)
+	if len(d.Created) != 0 || d.Skipped != 6 {
+		t.Errorf("second run = %+v, want 0 created and 6 skipped", d)
 	}
 	_, b = e.do(t, http.MethodPost, e.linksPath(w, "draft-all"), `{"waves":["reminder","last-call"]}`)
 	d = decodeOutreach[testDraftAll](t, b)
-	if len(d.Created) != 10 || d.Skipped != 5 {
-		t.Errorf("with the optional waves = %+v, want 10 created and 5 skipped", d)
+	if len(d.Created) != 12 || d.Skipped != 6 {
+		t.Errorf("with the optional waves = %+v, want 12 created and 6 skipped", d)
 	}
 
 	// Without links: drafted with the placeholder, counted.
@@ -432,12 +432,12 @@ func TestAdminOutreachLinks_DraftAll(t *testing.T) {
 	o2 := e.start(t, w2).Outreach
 	_, b = e.do(t, http.MethodPost, e.linksPath(w2, "draft-all"), `{"waves":["reminder","last-call"]}`)
 	d = decodeOutreach[testDraftAll](t, b)
-	if len(d.Created) != 15 || d.WithoutLink != 15 {
+	if len(d.Created) != 18 || d.WithoutLink != 18 {
 		t.Fatalf("bare draft-all = %+v", d)
 	}
 	var withToken int
 	_ = e.pool.QueryRow(context.Background(), `SELECT count(*) FROM outreach_posts WHERE outreach_id = $1 AND position('{link}' in body) > 0`, o2.ID).Scan(&withToken)
-	if withToken != 9 { // Bluesky and Instagram drafts carry no link (#0570)
-		t.Errorf("bodies carrying {link} = %d, want 9", withToken)
+	if withToken != 12 { // Bluesky and Instagram drafts carry no link (#0570)
+		t.Errorf("bodies carrying {link} = %d, want 12", withToken)
 	}
 }

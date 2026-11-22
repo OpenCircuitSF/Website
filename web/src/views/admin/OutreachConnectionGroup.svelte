@@ -1,5 +1,5 @@
 <!--
-  One group (ShortLinks, Bluesky or Mastodon) of the Outreach connections
+  One group (ShortLinks, Bluesky, Mastodon or Discord) of the Outreach connections
   area (#0564). Owns its own draft, so saving one group never discards edits
   in another, and keeps its status line at the component's top level so the
   live region persists for the life of the group.

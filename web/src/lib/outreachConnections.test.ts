@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildPatch,
+  FIELD_LABELS,
+  GROUP_LABELS,
   initialDraft,
   secretStatus,
   sourceLabel,
@@ -64,6 +66,14 @@ describe('labels', () => {
     expect(secretStatus(mastodon({ token: 'database' }).fields[1])).toBe('Set — saved in Settings');
     expect(secretStatus(mastodon({ token: 'unset' }).fields[1])).toBe('Not set');
     expect(sourceLabel(mastodon({ url: 'unset' }).fields[0])).toBe('Not set');
+  });
+});
+
+describe('Discord (#0739)', () => {
+  it('labels the Discord group and webhook field', () => {
+    expect(GROUP_LABELS.discord).toBe('Discord');
+    expect(FIELD_LABELS.discord_webhook_url.label).toBe('Webhook URL');
+    expect(FIELD_LABELS.discord_webhook_url.placeholder).toMatch(/^https:\/\/discord\.com\/api\/webhooks\//);
   });
 });
 

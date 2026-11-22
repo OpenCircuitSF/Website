@@ -173,6 +173,9 @@ type Config struct {
 	BlueskyPDSURL      string
 	MastodonBaseURL    string
 	MastodonToken      string
+	// DiscordWebhookURL is the Discord channel webhook (#0739). Its path
+	// carries the token, so the whole URL is a secret: never log it.
+	DiscordWebhookURL string
 }
 
 // DevMode reports whether the dev store should be used instead of Postgres.
@@ -239,6 +242,7 @@ func loadFromFile(path string) (*Config, error) {
 		BlueskyPDSURL:       os.Getenv("BLUESKY_PDS_URL"),
 		MastodonBaseURL:     os.Getenv("MASTODON_BASE_URL"),
 		MastodonToken:       os.Getenv("MASTODON_TOKEN"),
+		DiscordWebhookURL:   os.Getenv("DISCORD_WEBHOOK_URL"),
 	}
 	if strings.TrimSpace(cfg.BlueskyPDSURL) == "" {
 		cfg.BlueskyPDSURL = defaultBlueskyPDSURL

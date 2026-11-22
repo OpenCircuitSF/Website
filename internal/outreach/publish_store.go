@@ -350,7 +350,7 @@ func (s *Store) LoadForSend(ctx context.Context, postID int64) (SendJob, error) 
 // Mastodon post went out without its image (#0572); "" clears it.
 func (s *Store) MarkRemotePosted(ctx context.Context, id int64, remoteID, remoteURL, notice string, now time.Time) (bool, error) {
 	tag, err := s.pool.Exec(ctx,
-		`UPDATE outreach_posts SET status = 'posted', posted_at = $5, remote_id = $2, remote_url = $3, last_error = NULLIF($4, ''), updated_at = now()
+		`UPDATE outreach_posts SET status = 'posted', posted_at = $5, remote_id = $2, remote_url = NULLIF($3, ''), last_error = NULLIF($4, ''), updated_at = now()
 		 WHERE id = $1 AND status = 'queued'`, id, remoteID, remoteURL, notice, now)
 	if err != nil {
 		return false, fmt.Errorf("outreach: mark remote posted: %w", err)

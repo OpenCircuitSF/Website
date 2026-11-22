@@ -30,7 +30,9 @@ function graphemes(s: string): number {
 
 /**
  * The post's length as the channel counts it. Bluesky and the manual channels
- * count graphemes; Mastodon counts code points with every URL as 23.
+ * count graphemes; Mastodon counts code points with every URL as 23; Discord
+ * counts UTF-16 code units (String length) with URLs at their real length
+ * (#0739).
  * Before Prepare, each LINK_TOKEN is estimated and `exact` is false so the
  * UI can prefix the number with an approximation sign.
  */
@@ -51,6 +53,9 @@ export function countCharacters(
     return { count, exact };
   }
   const withoutTokens = body.split(LINK_TOKEN).join('');
+  if (channel.name === 'discord') {
+    return { count: withoutTokens.length + tokens * LINK_ESTIMATE, exact };
+  }
   return { count: graphemes(withoutTokens) + tokens * LINK_ESTIMATE, exact };
 }
 

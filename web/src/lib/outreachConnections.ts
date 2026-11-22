@@ -7,6 +7,7 @@ export const GROUP_LABELS: Record<ConnectionGroup['name'], string> = {
   shortlinks: 'ShortLinks',
   bluesky: 'Bluesky',
   mastodon: 'Mastodon',
+  discord: 'Discord',
 };
 
 export const FIELD_LABELS: Record<string, { label: string; placeholder: string }> = {
@@ -17,6 +18,7 @@ export const FIELD_LABELS: Record<string, { label: string; placeholder: string }
   bluesky_pds_url: { label: 'Bluesky server', placeholder: 'https://bsky.social' },
   mastodon_base_url: { label: 'Instance URL', placeholder: 'https://mastodon.social' },
   mastodon_token: { label: 'Access token', placeholder: '' },
+  discord_webhook_url: { label: 'Webhook URL', placeholder: 'https://discord.com/api/webhooks/…' },
 };
 
 export const PRECEDENCE_NOTE =

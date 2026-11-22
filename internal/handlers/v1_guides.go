@@ -11,6 +11,7 @@ import (
 	"github.com/brennanMKE/OpenCircuitSF/internal/apitokens"
 	"github.com/brennanMKE/OpenCircuitSF/internal/guideposts"
 	"github.com/brennanMKE/OpenCircuitSF/internal/guides"
+	"github.com/brennanMKE/OpenCircuitSF/internal/outreach"
 	"github.com/brennanMKE/OpenCircuitSF/internal/subscribers"
 )
 
@@ -173,7 +174,10 @@ func (h *AdminGuidePostsHandler) getGuideV1(ctx context.Context, baseURL, slug s
 		return guideDetailV1{}, err
 	}
 	var posts []guideposts.Post
-	byChannel := map[string]guideStatusCounts{"bluesky": {}, "mastodon": {}}
+	byChannel := map[string]guideStatusCounts{}
+	for _, name := range outreach.AutomaticChannelNames() {
+		byChannel[name] = guideStatusCounts{}
+	}
 	for _, p := range all {
 		if p.GuideSlug != slug {
 			continue

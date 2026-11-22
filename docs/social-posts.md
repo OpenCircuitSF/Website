@@ -1,6 +1,6 @@
 # Social posts: content guide
 
-How to write the Bluesky and Mastodon posts the site sends: event outreach
+How to write the Bluesky, Mastodon and Discord (`#0739`) posts the site sends: event outreach
 (announce, reminder, last call), guide posts, and standalone posts (`#0738`:
 an announcement, a mailing-list plug, a thank-you, a venue or community note,
 anything not about one event or guide). Read it before drafting or
@@ -21,6 +21,11 @@ On Mastodon, hashtags are how people who don't follow the account find a
 post: there is no algorithmic feed, so following a tag is the main way new
 readers arrive. On Bluesky they matter less but are still clickable and
 searchable.
+
+### Discord
+
+None. Discord does not index hashtags, so they do nothing there; event
+outreach drafts for Discord leave the tag line out.
 
 ### Event posts
 
@@ -87,9 +92,11 @@ count toward the limit.
 #esp32 #electronics
 ```
 
-- Bluesky allows 300 characters and Mastodon 500, counting the link and the
-  hashtags. The server rejects a body that is too long, so check the copy fits
+- Bluesky allows 300 characters, Mastodon 500 and Discord 2000, counting the
+  link and the hashtags. The server rejects a body that is too long, so check the copy fits
   with the tag line included.
+- On Discord the link unfurls into the page's card, as on Mastodon. Discord
+  renders markdown, so `*`, `_` and `` ` `` in the text change its formatting.
 - Keep the guide's own copy as the hook. It is written to stand alone.
 - One link per post: the post's own short link (`{link}` in a draft), so the
   click is attributed to that post and channel.

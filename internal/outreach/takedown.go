@@ -138,6 +138,12 @@ func (p *Publisher) DeleteRemote(ctx context.Context, post Post) (bool, error) {
 			return false, errors.New("Mastodon is not configured on this server")
 		}
 		return c.DeleteStatus(ctx, *post.RemoteID)
+	case "discord":
+		c := p.clients.Discord()
+		if !c.Enabled() {
+			return false, errors.New("Discord is not configured on this server")
+		}
+		return c.DeleteMessage(ctx, *post.RemoteID)
 	}
 	return false, errors.New("this channel is not posted by the site")
 }

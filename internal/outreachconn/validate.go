@@ -5,6 +5,8 @@ import (
 	"net/url"
 	"strings"
 	"unicode"
+
+	"github.com/brennanMKE/OpenCircuitSF/internal/discord"
 )
 
 const (
@@ -63,6 +65,15 @@ func Normalize(key, value string) (string, error) {
 	}
 	value = strings.TrimSpace(value)
 	switch {
+	case key == KeyDiscordWebhookURL:
+		bad := &ValidationError{Key: key, Msg: "must be a Discord webhook URL (https://discord.com/api/webhooks/…)"}
+		if value == "" || len(value) > maxURLLen || hasSpaceOrControl(value) {
+			return "", bad
+		}
+		if _, _, _, err := discord.ParseWebhookURL(value); err != nil {
+			return "", bad
+		}
+		return strings.TrimRight(value, "/"), nil
 	case f.Secret:
 		if value == "" || len(value) > maxSecretLen || hasSpaceOrControl(value) {
 			return "", &ValidationError{Key: key, Msg: "must be 1 to 1024 characters with no whitespace"}

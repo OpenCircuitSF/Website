@@ -213,8 +213,8 @@ func TestAdminOutreachHandLinks_ExistingVideoLinksAndDraftsUnchanged(t *testing.
 		t.Fatalf("draft-all = %d (%s)", code, b)
 	}
 	before := e.postRows(t, oid)
-	if len(before) != 15 {
-		t.Fatalf("posts = %d, want 15", len(before))
+	if len(before) != 18 {
+		t.Fatalf("posts = %d, want 18", len(before))
 	}
 	linkRows, calls := e.linkRowCount(t, oid), len(e.links.links)
 

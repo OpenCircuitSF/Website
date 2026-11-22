@@ -78,6 +78,7 @@ export const FIELD_LABELS: Record<string, { label: string; placeholder: string; 
 export const OUTREACH_CHANNEL_CHOICES: readonly { name: string; label: string }[] = [
   { name: 'bluesky', label: 'Bluesky' },
   { name: 'mastodon', label: 'Mastodon' },
+  { name: 'discord', label: 'Discord' },
   { name: 'instagram', label: 'Instagram' },
   { name: 'tiktok', label: 'TikTok' },
   { name: 'youtube', label: 'YouTube Shorts' },

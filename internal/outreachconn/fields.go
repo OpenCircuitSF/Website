@@ -1,5 +1,5 @@
 // Package outreachconn owns the outreach connection credentials (ShortLinks,
-// Bluesky, Mastodon): their saved values, their precedence over environment
+// Bluesky, Mastodon, Discord): their saved values, their precedence over environment
 // variables, and the live clients built from them (#0564).
 //
 // A value saved here takes precedence over the matching environment variable,
@@ -14,6 +14,7 @@ const (
 	GroupShortLinks = "shortlinks"
 	GroupBluesky    = "bluesky"
 	GroupMastodon   = "mastodon"
+	GroupDiscord    = "discord"
 )
 
 // Field keys, as stored in outreach_connection_values.key.
@@ -25,6 +26,7 @@ const (
 	KeyBlueskyPDSURL      = "bluesky_pds_url"
 	KeyMastodonBaseURL    = "mastodon_base_url"
 	KeyMastodonToken      = "mastodon_token"
+	KeyDiscordWebhookURL  = "discord_webhook_url"
 )
 
 // Field describes one configurable value.
@@ -34,7 +36,8 @@ type Field struct {
 	Default            string
 }
 
-// Fields is in display order; the migration's CHECK list must match it.
+// Fields is in display order; the CHECK list in migration 000060 (which
+// widened 000037's) must match it.
 var Fields = []Field{
 	{Key: KeyShortLinksBaseURL, Group: GroupShortLinks, EnvVar: "SHORTLINKS_BASE_URL"},
 	{Key: KeyShortLinksAPIToken, Group: GroupShortLinks, EnvVar: "SHORTLINKS_API_TOKEN", Secret: true},
@@ -43,10 +46,13 @@ var Fields = []Field{
 	{Key: KeyBlueskyPDSURL, Group: GroupBluesky, EnvVar: "BLUESKY_PDS_URL", Default: bluesky.DefaultPDSURL},
 	{Key: KeyMastodonBaseURL, Group: GroupMastodon, EnvVar: "MASTODON_BASE_URL"},
 	{Key: KeyMastodonToken, Group: GroupMastodon, EnvVar: "MASTODON_TOKEN", Secret: true},
+	// The webhook URL carries its token in the path, so the whole URL is a
+	// secret (#0739).
+	{Key: KeyDiscordWebhookURL, Group: GroupDiscord, EnvVar: "DISCORD_WEBHOOK_URL", Secret: true},
 }
 
 // Groups lists the group names in display order.
-var Groups = []string{GroupShortLinks, GroupBluesky, GroupMastodon}
+var Groups = []string{GroupShortLinks, GroupBluesky, GroupMastodon, GroupDiscord}
 
 // FieldByKey returns the field with the given key.
 func FieldByKey(key string) (Field, bool) {

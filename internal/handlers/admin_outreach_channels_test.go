@@ -309,11 +309,11 @@ func TestAdminOutreach_PanelListsOffChannels(t *testing.T) {
 	}
 	e.h.SetEnabledChannels(func() []string { return []string{"bluesky", "mastodon", "instagram"} })
 
-	if got := offNames(e.offPanel(t, notStarted.ID)); got != "[tiktok youtube]" {
+	if got := offNames(e.offPanel(t, notStarted.ID)); got != "[discord tiktok youtube]" {
 		t.Errorf("before Start: off_channels = %s", got)
 	}
 	p := e.offPanel(t, w.ID)
-	if got := offNames(p); got != "[tiktok youtube]" {
+	if got := offNames(p); got != "[discord tiktok youtube]" {
 		t.Errorf("after Start: off_channels = %s", got)
 	}
 	shown := map[string]bool{}

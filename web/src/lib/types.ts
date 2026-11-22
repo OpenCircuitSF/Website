@@ -1228,7 +1228,7 @@ export type ConnectionField =
   | { key: string; env_var: string; secret: true; source: ConnectionSource; set: boolean };
 
 export interface ConnectionGroup {
-  name: 'shortlinks' | 'bluesky' | 'mastodon';
+  name: 'shortlinks' | 'bluesky' | 'mastodon' | 'discord';
   configured: boolean;
   error: string;
   fields: ConnectionField[];

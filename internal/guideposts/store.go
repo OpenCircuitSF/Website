@@ -498,7 +498,7 @@ func (s *Store) LoadForSend(ctx context.Context, id int64) (Post, error) {
 // queued.
 func (s *Store) MarkRemotePosted(ctx context.Context, id int64, remoteID, remoteURL string, now time.Time) (bool, error) {
 	tag, err := s.pool.Exec(ctx,
-		`UPDATE guide_posts SET status = 'posted', posted_at = $4, remote_id = $2, remote_url = $3, last_error = NULL, updated_at = now()
+		`UPDATE guide_posts SET status = 'posted', posted_at = $4, remote_id = $2, remote_url = NULLIF($3, ''), last_error = NULL, updated_at = now()
 		 WHERE id = $1 AND status = 'queued'`, id, remoteID, remoteURL, now)
 	if err != nil {
 		return false, fmt.Errorf("guideposts: mark remote posted: %w", err)

@@ -1,7 +1,7 @@
 // Package devmocks is a development-only stand-in for the three services the
 // outreach feature talks to: Bluesky (atproto XRPC), Mastodon and ShortLinks
-// (#0580). One handler serves all three under path prefixes (/bluesky,
-// /mastodon, /shortlinks) so a local dev server can run every outreach screen
+// (#0580), plus a Discord webhook (#0739). One handler serves them under path
+// prefixes (/bluesky, /mastodon, /discord, /shortlinks) so a local dev server can run every outreach screen
 // end to end with no network and no real accounts.
 //
 // Only cmd/devmocks imports this package. It is not part of the production
@@ -64,6 +64,8 @@ type Server struct {
 	maByKey    map[string]*maStatus
 	maNotes    []maNote // newest first
 	maSeq      int64
+	// Discord (#0739): a message counter.
+	dcSeq int64
 	// ShortLinks.
 	slCampaigns map[string]*slCampaign
 	slLinks     map[string]*slLink
@@ -124,6 +126,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]string{"status": "ok"}) })
 	s.routeBluesky(mux)
 	s.routeMastodon(mux)
+	s.routeDiscord(mux)
 	s.routeShortLinks(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rec := &statusRecorder{ResponseWriter: w, code: 200}
@@ -305,6 +308,27 @@ func (s *Server) postPage(w http.ResponseWriter, svc string, found bool, text fu
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	fmt.Fprintf(w, "<!doctype html><title>Mock %s post</title><body style=\"font-family:sans-serif;max-width:40em;margin:2em auto\"><p><small>Mock %s post (development only)</small></p><p style=\"white-space:pre-wrap\">%s</p>", svc, svc, html.EscapeString(text()))
+}
+
+// --------------------------------------------------------------- Discord
+
+// routeDiscord serves one channel webhook (#0739): execute, the webhook
+// object, and message delete. Any id and token are accepted.
+func (s *Server) routeDiscord(mux *http.ServeMux) {
+	p := "/discord/api/webhooks/{id}/{token}"
+	mux.HandleFunc("GET "+p, func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, 200, map[string]string{"id": r.PathValue("id"), "name": "Open Circuit SF", "channel_id": "100", "guild_id": "200"})
+	})
+	mux.HandleFunc("POST "+p, func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		s.dcSeq++
+		id := strconv.FormatInt(1000+s.dcSeq, 10)
+		s.mu.Unlock()
+		writeJSON(w, 200, map[string]string{"id": id, "channel_id": "100"})
+	})
+	mux.HandleFunc("DELETE "+p+"/messages/{mid}", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
 }
 
 // --------------------------------------------------------------- Mastodon

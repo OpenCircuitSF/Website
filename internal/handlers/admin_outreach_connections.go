@@ -183,3 +183,9 @@ func (h *AdminOutreachConnectionsHandler) TestBluesky(w http.ResponseWriter, r *
 func (h *AdminOutreachConnectionsHandler) TestMastodon(w http.ResponseWriter, r *http.Request) {
 	h.test(w, r, outreachconn.GroupMastodon)
 }
+
+// Handles POST /admin/outreach-connections/discord/test (#0739):
+// it reads the webhook object, which proves the saved URL without posting.
+func (h *AdminOutreachConnectionsHandler) TestDiscord(w http.ResponseWriter, r *http.Request) {
+	h.test(w, r, outreachconn.GroupDiscord)
+}

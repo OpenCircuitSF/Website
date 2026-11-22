@@ -245,7 +245,7 @@ house rules.
 > the last 30 days.
 
 1. `list_channels {}` checks that both `bluesky` and `mastodon` are
-   `configured`. If either isn't, stop and say so; `create_guide_posts` would
+   `configured` (it lists `discord` too, `#0739`; tick it only when asked). If either isn't, stop and say so; `create_guide_posts` would
    refuse anyway.
 2. `list_guides {"set": "esp32", "kind": "topic", "limit": 200}` lists the
    ESP32-C3 topic guides (17 today).
@@ -495,3 +495,7 @@ characters) and its latency; no IP is logged.
 `TestMountAndServe_PublicCacheInvalidatedBySite`):
 
     ISSUE=NNNN scripts/check.sh go ./internal/publicapi/... ./internal/publicmcp/... ./internal/seo/... ./internal/middleware/... ./internal/handlers/... ./cmd/opencircuit/...
+
+Discord (`#0739`) is a third channel for guide and standalone posts. Its copy
+drops the hashtag line (Discord does not index hashtags); when a Discord post's
+words should differ from the Bluesky and Mastodon ones, create it separately.

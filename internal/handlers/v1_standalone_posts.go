@@ -22,14 +22,14 @@ func standalonePostAPIError(err error) error { return postAPIError(err, "standal
 type listStandalonePostsIn struct {
 	api.Page
 	Status   *string    `json:"status,omitempty" query:"status" jsonschema:"draft, scheduled, queued, posted or failed"`
-	Channel  *string    `json:"channel,omitempty" query:"channel" jsonschema:"bluesky or mastodon"`
+	Channel  *string    `json:"channel,omitempty" query:"channel" jsonschema:"bluesky, mastodon or discord"`
 	Campaign *string    `json:"campaign,omitempty" query:"campaign" jsonschema:"only posts in this campaign"`
 	From     *time.Time `json:"from,omitempty" query:"from" jsonschema:"only posts whose time (posted, else scheduled, else created) is at or after this"`
 	To       *time.Time `json:"to,omitempty" query:"to" jsonschema:"only posts whose time is before this"`
 }
 
 type createStandalonePostsIn struct {
-	Channels     []string `json:"channels" jsonschema:"bluesky, mastodon or both; one post is made per channel"`
+	Channels     []string `json:"channels" jsonschema:"any of bluesky, mastodon, discord; one post is made per channel"`
 	Body         string   `json:"body" jsonschema:"post text, hashtags included; put {link} where the link goes (without it the link is added after a blank line)"`
 	Link         string   `json:"link,omitempty" jsonschema:"optional full http or https URL the post shares"`
 	TrackLink    *bool    `json:"track_link,omitempty" jsonschema:"true (the default when link is set) posts a tracked short link to it; false posts the URL as written"`
@@ -58,7 +58,7 @@ func standalonePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Idempotency:      true,
 			Status:           http.StatusCreated,
 			MayBeUnavailable: true,
-			PublicEffect:     "with scheduled_for, the posts go out publicly on Bluesky and Mastodon at that time",
+			PublicEffect:     "with scheduled_for, the posts go out publicly on Bluesky, Mastodon or Discord at that time",
 		}, func(ctx context.Context, in createStandalonePostsIn) (createGuidePostsOut, error) {
 			return h.createStandalonePostsV1(ctx, "create_standalone_posts", in)
 		}),
@@ -78,7 +78,7 @@ func standalonePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Scope:            apitokens.ScopeGuidePostsWrite,
 			Summary:          "Schedule a standalone post to go out at a time; a tracked draft gets its short link first.",
 			MayBeUnavailable: true,
-			PublicEffect:     "posts publicly to Bluesky or Mastodon at scheduled_at",
+			PublicEffect:     "posts publicly to Bluesky, Mastodon or Discord at scheduled_at",
 		}, func(ctx context.Context, in scheduleGuidePostIn) (guideposts.Post, error) {
 			at, reason := parseScheduleAt(in.ScheduledAt, h.now())
 			if reason != "" {
@@ -107,7 +107,7 @@ func standalonePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Summary:          "Send a standalone post now, or retry a failed one; the publisher posts it shortly.",
 			Status:           http.StatusAccepted,
 			MayBeUnavailable: true,
-			PublicEffect:     "posts publicly to Bluesky or Mastodon right away",
+			PublicEffect:     "posts publicly to Bluesky, Mastodon or Discord right away",
 		}, func(ctx context.Context, in guidePostIDIn) (guideposts.Post, error) {
 			if err := h.requireKind(ctx, in.ID, guideposts.KindStandalone); err != nil {
 				return guideposts.Post{}, standalonePostAPIError(err)
@@ -138,8 +138,8 @@ func (h *AdminGuidePostsHandler) listStandalonePostsV1(ctx context.Context, in l
 	if in.Status != nil && !slices.Contains(guidePostStatuses, *in.Status) {
 		bad["status"] = "must be one of " + strings.Join(guidePostStatuses, ", ")
 	}
-	if in.Channel != nil && !slices.Contains(guidePostChannelNames, *in.Channel) {
-		bad["channel"] = "must be one of " + strings.Join(guidePostChannelNames, ", ")
+	if in.Channel != nil && !slices.Contains(outreach.AutomaticChannelNames(), *in.Channel) {
+		bad["channel"] = "must be one of " + strings.Join(outreach.AutomaticChannelNames(), ", ")
 	}
 	if in.From != nil && in.To != nil && !in.From.Before(*in.To) {
 		bad["to"] = "must be after from"
@@ -201,14 +201,14 @@ func (h *AdminGuidePostsHandler) createStandalonePostsV1(ctx context.Context, op
 	var channels []string
 	switch {
 	case len(in.Channels) == 0:
-		bad["channels"] = "must list bluesky, mastodon or both"
+		bad["channels"] = "must list any of bluesky, mastodon, discord"
 	default:
 		seen := map[string]bool{}
 		for i, c := range in.Channels {
 			key := "channels." + strconv.Itoa(i)
 			switch {
-			case !slices.Contains(guidePostChannelNames, c):
-				bad[key] = fmt.Sprintf("%q is not a channel; use bluesky or mastodon", c)
+			case !slices.Contains(outreach.AutomaticChannelNames(), c):
+				bad[key] = fmt.Sprintf("%q is not a channel; use bluesky, mastodon or discord", c)
 			case seen[c]:
 				bad[key] = c + " is listed twice"
 			default:

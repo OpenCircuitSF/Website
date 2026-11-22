@@ -62,7 +62,9 @@ const manualCaptionLimit = 2200
 
 // Draft generates the post text (#0570): a sentence that carries the date and
 // venue (never the clock time, #0579), the workshop summary cut at a sentence boundary to fit the channel,
-// the channel's call to action, then the hashtag line. Bluesky and Instagram
+// the channel's call to action, then the hashtag line (except on Discord,
+// which does not index hashtags; its lead and call to action are Mastodon's,
+// #0739). Bluesky and Instagram
 // drafts carry no link (the Bluesky card holds it; Instagram links the bio);
 // the rest carry LinkToken, which Prepare replaces with the real short URL.
 // Only workshop fields are used, so a draft never claims anything the
@@ -82,7 +84,7 @@ func Draft(ch Channel, w Wave, f Facts) string {
 		if cta != "" {
 			parts = append(parts, cta)
 		}
-		if tags := strings.TrimSpace(f.Hashtags); tags != "" {
+		if tags := strings.TrimSpace(f.Hashtags); tags != "" && ch.Name != "discord" {
 			parts = append(parts, tags)
 		}
 		return strings.Join(parts, "\n\n")
@@ -174,7 +176,7 @@ func draftParts(ch Channel, w Wave, f Facts) (lead, cta string, keepSummary bool
 		default:
 			lead = sentence("We're running " + title)
 		}
-	case "mastodon":
+	case "mastodon", "discord":
 		keepSummary = w.Name != "last-call"
 		switch w.Name {
 		case "reminder":

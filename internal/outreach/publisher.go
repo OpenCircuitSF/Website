@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/bluesky"
+	"github.com/brennanMKE/OpenCircuitSF/internal/discord"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mastodon"
 	"github.com/brennanMKE/OpenCircuitSF/internal/outbox"
 )
@@ -46,32 +47,66 @@ type Settings interface {
 	GetSetting(ctx context.Context, key string) (string, error)
 }
 
-// ClientSource yields the current Bluesky and Mastodon clients; either may be
-// nil. Admin Settings can replace a client at runtime (#0564), so consumers
+// ClientSource yields the current Bluesky, Mastodon and Discord clients; any
+// may be nil. Admin Settings can replace a client at runtime (#0564), so consumers
 // ask the source each time instead of holding a client from boot.
 type ClientSource interface {
 	Bluesky() *bluesky.Client
 	Mastodon() *mastodon.Client
+	Discord() *discord.Client
 }
 
-// staticClients is a ClientSource over two fixed clients.
+// staticClients is a ClientSource over fixed clients.
 type staticClients struct {
 	bs *bluesky.Client
 	ma *mastodon.Client
+	dc *discord.Client
 }
 
 func (s staticClients) Bluesky() *bluesky.Client   { return s.bs }
 func (s staticClients) Mastodon() *mastodon.Client { return s.ma }
+func (s staticClients) Discord() *discord.Client   { return s.dc }
 
-// PublisherDeps are the Publisher's collaborators. A nil Bluesky or Mastodon
-// client means that channel is not configured. Clients, when set, supersedes
-// the two fixed clients so the connection can change at runtime.
+// Clients is one capture of a ClientSource: a Settings save in the middle of
+// a send must not hand a nil client to the post.
+type Clients struct {
+	Bluesky  *bluesky.Client
+	Mastodon *mastodon.Client
+	Discord  *discord.Client
+}
+
+// CaptureClients reads every client from src once; a nil src is the zero
+// value (nothing configured).
+func CaptureClients(src ClientSource) Clients {
+	if src == nil {
+		return Clients{}
+	}
+	return Clients{Bluesky: src.Bluesky(), Mastodon: src.Mastodon(), Discord: src.Discord()}
+}
+
+// Enabled reports whether the named automatic channel has a client.
+func (c Clients) Enabled(name string) bool {
+	switch name {
+	case "bluesky":
+		return c.Bluesky.Enabled()
+	case "mastodon":
+		return c.Mastodon.Enabled()
+	case "discord":
+		return c.Discord.Enabled()
+	}
+	return false
+}
+
+// PublisherDeps are the Publisher's collaborators. A nil Bluesky, Mastodon or
+// Discord client means that channel is not configured. Clients, when set,
+// supersedes the fixed clients so the connection can change at runtime.
 type PublisherDeps struct {
 	Store    *Store
 	Outbox   *outbox.Store
 	Settings Settings
 	Bluesky  *bluesky.Client
 	Mastodon *mastodon.Client
+	Discord  *discord.Client
 	Clients  ClientSource
 	// MediaDir is where /media/ cover images live on disk; empty disables
 	// thumbnails.
@@ -136,7 +171,7 @@ func NewPublisher(d PublisherDeps) *Publisher {
 		d.Log = slog.Default()
 	}
 	if d.Clients == nil {
-		d.Clients = staticClients{d.Bluesky, d.Mastodon}
+		d.Clients = staticClients{d.Bluesky, d.Mastodon, d.Discord}
 	}
 	mediaDirFn := d.MediaDirFn
 	if mediaDirFn == nil {
@@ -156,25 +191,7 @@ func (p *Publisher) ChannelConfigured(name string) bool {
 	if p == nil {
 		return false
 	}
-	switch name {
-	case "bluesky":
-		return p.clients.Bluesky().Enabled()
-	case "mastodon":
-		return p.clients.Mastodon().Enabled()
-	}
-	return false
-}
-
-// channelEnabled reports whether the named automatic channel has a client in
-// the captured pair.
-func channelEnabled(name string, bs *bluesky.Client, ma *mastodon.Client) bool {
-	switch name {
-	case "bluesky":
-		return bs.Enabled()
-	case "mastodon":
-		return ma.Enabled()
-	}
-	return false
+	return CaptureClients(p.clients).Enabled(name)
 }
 
 // Run blocks, passing every poll interval, until Stop is called or ctx is
@@ -332,9 +349,10 @@ func (p *Publisher) sendOne(parent context.Context, row outbox.Row) {
 	}
 	// Captured once: a Settings save in the middle of a send must not hand a
 	// nil client to Post.
-	bs, ma := p.clients.Bluesky(), p.clients.Mastodon()
+	cl := CaptureClients(p.clients)
+	bs, ma := cl.Bluesky, cl.Mastodon
 	ch, ok := ChannelByName(job.Channel)
-	if !ok || !channelEnabled(ch.Name, bs, ma) {
+	if !ok || !cl.Enabled(ch.Name) {
 		p.fail(row, job, label(ch, job.Channel)+" is not configured on this server", true)
 		return
 	}
@@ -371,6 +389,16 @@ func (p *Publisher) sendOne(parent context.Context, row outbox.Row) {
 		if adopted {
 			p.log.Info("outreach: adopted an existing Mastodon status instead of posting again", "post_id", job.ID)
 		}
+	case "discord":
+		// A webhook has no idempotency key and cannot list its messages, so
+		// a retry after an unknown outcome may post a duplicate (#0739
+		// decision 6); the operator deletes it in Discord.
+		m, err := cl.Discord.Execute(ctx, job.Body)
+		if err != nil {
+			p.postFailed(row, job, ch, err, discord.IsPermanent(err))
+			return
+		}
+		remoteID, remoteURL = m.ID, m.URL
 	}
 
 	wctx, wcancel := context.WithTimeout(context.WithoutCancel(parent), writeBudget)

@@ -99,7 +99,7 @@ func TestBuildResultsNoFold(t *testing.T) {
 	if res.UnmatchedClicks != 6 {
 		t.Fatalf("unmatched %d", res.UnmatchedClicks)
 	}
-	if res.Channels[0].Clicks != 7 || !res.Channels[0].HasDailySeries || res.Channels[2].HasDailySeries || res.Channels[2].Prepared != 0 || res.Channels[3].Prepared != 1 {
+	if res.Channels[0].Clicks != 7 || !res.Channels[0].HasDailySeries || res.Channels[3].HasDailySeries || res.Channels[3].Prepared != 0 || res.Channels[4].Prepared != 1 {
 		t.Fatalf("channels %+v", res.Channels)
 	}
 	ids := []string{}

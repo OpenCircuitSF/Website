@@ -12,8 +12,8 @@
     message).
     Below it, ServerSettings.svelte (#0566) holds the operational settings saved
     in the database (media directory, email identity, SES flags, batch size).
-    Then OutreachConnections.svelte (#0564) holds the ShortLinks, Bluesky
-    and Mastodon credentials, saved in the database.
+    Then OutreachConnections.svelte (#0564) holds the ShortLinks, Bluesky,
+    Mastodon and Discord credentials, saved in the database.
     Last, ApiTokens.svelte (#0652) lists, creates and revokes API tokens.
   - Users      — GET /admin/users plus POST .../{id}/deactivate|reactivate:
     list with status, deactivate a non-admin (reason dropdown + note, note

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/bluesky"
+	"github.com/brennanMKE/OpenCircuitSF/internal/discord"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mastodon"
 	"github.com/brennanMKE/OpenCircuitSF/internal/outbox"
 )
@@ -149,10 +150,12 @@ func (fakeSettings) GetSetting(context.Context, string) (string, error) {
 type clients struct {
 	bs *bluesky.Client
 	ma *mastodon.Client
+	dc *discord.Client
 }
 
 func (c clients) Bluesky() *bluesky.Client   { return c.bs }
 func (c clients) Mastodon() *mastodon.Client { return c.ma }
+func (c clients) Discord() *discord.Client   { return c.dc }
 
 var tinyPNG = []byte("\x89PNG\r\n\x1a\nfake")
 

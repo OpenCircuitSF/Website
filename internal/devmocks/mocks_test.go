@@ -11,6 +11,7 @@ import (
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/bluesky"
 	"github.com/brennanMKE/OpenCircuitSF/internal/devmocks"
+	"github.com/brennanMKE/OpenCircuitSF/internal/discord"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mastodon"
 	"github.com/brennanMKE/OpenCircuitSF/internal/outreach"
 	"github.com/brennanMKE/OpenCircuitSF/internal/shortlinks"
@@ -107,6 +108,25 @@ func TestMastodonRoundTrip(t *testing.T) {
 	bad, _ := mastodon.New(base+"/mastodon", devmocks.BadToken)
 	if _, err := bad.VerifyCredentials(ctx); !errors.Is(err, mastodon.ErrAuth) {
 		t.Fatalf("bad token err = %v, want ErrAuth", err)
+	}
+}
+
+func TestDiscordRoundTrip(t *testing.T) {
+	base := newMock(t)
+	ctx := context.Background()
+	c, err := discord.New(base + "/discord/api/webhooks/1/demo-discord-token")
+	if err != nil || c == nil {
+		t.Fatalf("New: %v", err)
+	}
+	if w, err := c.Info(ctx); err != nil || w.Name != "Open Circuit SF" || w.GuildID != "200" {
+		t.Fatalf("Info = %+v, %v", w, err)
+	}
+	m, err := c.Execute(ctx, "LED workshop")
+	if err != nil || m.ID == "" || m.URL != "https://discord.com/channels/200/100/"+m.ID {
+		t.Fatalf("Execute = %+v, %v", m, err)
+	}
+	if ok, err := c.DeleteMessage(ctx, m.ID); !ok || err != nil {
+		t.Fatalf("DeleteMessage = %v, %v", ok, err)
 	}
 }
 

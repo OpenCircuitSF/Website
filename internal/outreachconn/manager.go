@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/bluesky"
+	"github.com/brennanMKE/OpenCircuitSF/internal/discord"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mastodon"
 	"github.com/brennanMKE/OpenCircuitSF/internal/shortlinks"
 )
@@ -46,7 +47,7 @@ type GroupState struct {
 type Snapshot struct{ Groups []GroupState }
 
 // Changed flags the groups whose effective configuration changed.
-type Changed struct{ ShortLinks, Bluesky, Mastodon bool }
+type Changed struct{ ShortLinks, Bluesky, Mastodon, Discord bool }
 
 // Applied lists the sorted keys that really changed.
 type Applied struct{ Set, Cleared []string }
@@ -69,6 +70,7 @@ const (
 	errShortLinks = "The ShortLinks base URL is not a valid URL."
 	errBluesky    = "The Bluesky PDS URL is not a valid URL."
 	errMastodon   = "The Mastodon instance URL must be an https URL."
+	errDiscord    = "The Discord webhook URL is not a valid Discord webhook URL."
 )
 
 // Manager holds the live clients, rebuilt when the effective configuration
@@ -113,7 +115,9 @@ type state struct {
 	sl                  *shortlinks.Client
 	bs                  *bluesky.Client
 	ma                  *mastodon.Client
+	dc                  *discord.Client
 	slKey, bsKey, maKey string            // effective config joined with NUL; compared to decide a rebuild
+	dcKey               string            // the Discord webhook URL, compared the same way
 	errs                map[string]string // group -> fixed error text
 	values              map[string]string // effective values (secrets included; never exported)
 	sources             map[string]Source
@@ -223,6 +227,19 @@ func (m *Manager) reloadLocked(ctx context.Context) error {
 		m.log.Info("outreach: connection reloaded", "group", GroupMastodon, "configured", c != nil)
 		lookup = c != nil && !reservedHost(v[KeyMastodonBaseURL])
 	}
+	next.dcKey = v[KeyDiscordWebhookURL]
+	if next.dcKey == prev.dcKey && prev.dcKey != "" {
+		next.dc, next.errs[GroupDiscord] = prev.dc, prev.errs[GroupDiscord]
+	} else {
+		ch.Discord = next.dcKey != prev.dcKey
+		c, err := discord.New(v[KeyDiscordWebhookURL])
+		if err != nil {
+			next.errs[GroupDiscord] = errDiscord
+			m.log.Warn("outreach: connection misconfigured", "group", GroupDiscord)
+		}
+		next.dc = c
+		m.log.Info("outreach: connection reloaded", "group", GroupDiscord, "configured", c != nil)
+	}
 	m.cur.Store(next)
 	if lookup {
 		// Started only once next is current, so a fast answer is compared
@@ -330,6 +347,7 @@ func (m *Manager) Account(channel string) string {
 		}
 		return u.Host
 	}
+	// Discord has no account concept: a webhook posts as itself (#0739).
 	return ""
 }
 
@@ -346,6 +364,8 @@ func (m *Manager) Snapshot() Snapshot {
 			gs.Configured = s.bs != nil
 		case GroupMastodon:
 			gs.Configured = s.ma != nil
+		case GroupDiscord:
+			gs.Configured = s.dc != nil
 		}
 		for _, f := range Fields {
 			if f.Group != g {
@@ -373,6 +393,9 @@ func (m *Manager) Bluesky() *bluesky.Client { return m.cur.Load().bs }
 
 // Mastodon returns the current client; nil when not configured.
 func (m *Manager) Mastodon() *mastodon.Client { return m.cur.Load().ma }
+
+// Discord returns the current client; nil when not configured.
+func (m *Manager) Discord() *discord.Client { return m.cur.Load().dc }
 
 // HasDatabaseValues reports whether any field has a saved value.
 func (m *Manager) HasDatabaseValues() bool { return m.cur.Load().anyDB }

@@ -1,5 +1,5 @@
 <!--
-  Outreach connections: the ShortLinks, Bluesky and Mastodon credentials,
+  Outreach connections: the ShortLinks, Bluesky, Mastodon and Discord credentials,
   saved in the database from admin Settings (#0564). Rendered by Admin.svelte
   as its own panel under the Settings section. Each group lives in
   OutreachConnectionGroup.svelte; this component loads the state and shows

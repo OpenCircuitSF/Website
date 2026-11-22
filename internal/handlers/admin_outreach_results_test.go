@@ -122,7 +122,7 @@ func TestAdminOutreachResults_UnknownAndNotStarted(t *testing.T) {
 	}
 	w := seedOutreachWorkshop(t, e.pool, e.ws, "published")
 	r := e.results(t, w)
-	if r.Status != "not_started" || r.Window != nil || r.Totals != nil || len(r.Posts) != 0 || r.Series == nil || len(r.Channels) != 5 {
+	if r.Status != "not_started" || r.Window != nil || r.Totals != nil || len(r.Posts) != 0 || r.Series == nil || len(r.Channels) != 6 {
 		t.Errorf("not started = %+v", r)
 	}
 	if len(e.links.statsCalls) != 0 {

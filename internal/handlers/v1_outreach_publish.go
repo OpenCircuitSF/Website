@@ -40,7 +40,7 @@ func outreachPublishOperations(h *AdminOutreachHandler) []api.Operation {
 		api.Define(api.Operation{
 			Name: "schedule_outreach_wave", Method: http.MethodPost, Path: "/api/v1/events/{id}/outreach/schedule",
 			Scope:        apitokens.ScopeOutreachWrite,
-			PublicEffect: "the wave's posts go out publicly on Bluesky and Mastodon at scheduled_at",
+			PublicEffect: "the wave's posts go out publicly on Bluesky, Mastodon or Discord at scheduled_at",
 			Summary:      "Schedule every automatic post of one wave for the same time, all or nothing.",
 			Description:  "Posts already posted or posting now, and channels not connected, are left alone and listed in left_alone. Every post scheduled needs its link. Times have a Pacific offset.",
 		}, func(ctx context.Context, in scheduleOutreachWaveIn) (sectionResponse, error) {
@@ -65,7 +65,7 @@ func outreachPublishOperations(h *AdminOutreachHandler) []api.Operation {
 		api.Define(api.Operation{
 			Name: "send_outreach_post", Method: http.MethodPost, Path: "/api/v1/outreach-posts/{id}/send",
 			Scope:            apitokens.ScopeOutreachWrite,
-			PublicEffect:     "posts publicly to Bluesky or Mastodon right away",
+			PublicEffect:     "posts publicly to Bluesky, Mastodon or Discord right away",
 			Summary:          "Post a prepared automatic outreach post now, or retry a failed one.",
 			Description:      "The post is queued for the publisher, so it reads queued until the network answers. 503 when the channel is not configured. Times have a Pacific offset.",
 			Status:           http.StatusAccepted,
@@ -105,7 +105,7 @@ func outreachPublishOperations(h *AdminOutreachHandler) []api.Operation {
 			Name: "takedown_outreach_post", Method: http.MethodPost, Path: "/api/v1/outreach-posts/{id}/takedown",
 			Scope:            apitokens.ScopeOutreachWrite,
 			Destructive:      true,
-			PublicEffect:     "deletes the post from Bluesky or Mastodon right away",
+			PublicEffect:     "deletes the post from Bluesky, Mastodon or Discord right away",
 			Summary:          "Delete a post the site sent from its network and put it back to draft.",
 			Description:      "A post already gone from the network counts as deleted. If the network refuses, the post stays posted and the call fails. Safe to retry. Times have a Pacific offset.",
 			MayBeUnavailable: true,

@@ -5,6 +5,7 @@ import {
   fieldHint,
   initialDraft,
   LIVE_NOTE,
+  OUTREACH_CHANNEL_CHOICES,
   PENDING_NOTE,
   PRECEDENCE_NOTE,
   RESTART_NOTE,
@@ -106,5 +107,12 @@ describe('outreach channel list (#0588)', () => {
     expect(fieldHint('luma_calendar_id', 'https://api.luma.com/ics/get?entity=calendar&id=cal-UIMZwzLquNDI2DB')).toBeNull();
     expect(fieldHint('luma_calendar_id', 'luma.com/opencircuitsf')).not.toBeNull();
     expect(fieldHint('luma_calendar_id', 'cal-x')).not.toBeNull();
+  });
+});
+
+describe('OUTREACH_CHANNEL_CHOICES (#0739)', () => {
+  it('orders discord after mastodon', () => {
+    const names = OUTREACH_CHANNEL_CHOICES.map((c) => c.name);
+    expect(names.indexOf('discord')).toBe(names.indexOf('mastodon') + 1);
   });
 });

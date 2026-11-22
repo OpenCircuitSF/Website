@@ -64,6 +64,7 @@ func newConnEnv(t *testing.T, env map[string]string) *connEnv {
 	mux.Handle("POST /admin/outreach-connections/shortlinks/test", requireAdmin(http.HandlerFunc(ch.TestShortLinks)))
 	mux.Handle("POST /admin/outreach-connections/bluesky/test", requireAdmin(http.HandlerFunc(ch.TestBluesky)))
 	mux.Handle("POST /admin/outreach-connections/mastodon/test", requireAdmin(http.HandlerFunc(ch.TestMastodon)))
+	mux.Handle("POST /admin/outreach-connections/discord/test", requireAdmin(http.HandlerFunc(ch.TestDiscord)))
 	mux.Handle("GET /admin/workshops/{id}/outreach", requireAdmin(http.HandlerFunc(oh.Get)))
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)

@@ -120,6 +120,7 @@ func ConnectionValues(mockURL string) map[string]string {
 		outreachconn.KeyBlueskyAppPassword: "demo-app-password",
 		outreachconn.KeyMastodonBaseURL:    mockURL + "/mastodon",
 		outreachconn.KeyMastodonToken:      "demo-mastodon-token",
+		outreachconn.KeyDiscordWebhookURL:  mockURL + "/discord/api/webhooks/1/demo-discord-token",
 	}
 }
 
