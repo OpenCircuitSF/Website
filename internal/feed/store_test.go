@@ -470,11 +470,30 @@ func TestListLeaksNoPrivateData(t *testing.T) {
 			t.Errorf("JSON contains %q: %s", bad, js)
 		}
 	}
-	for _, id := range []int64{id1, id2} {
-		if strings.Contains(it.ID, fmt.Sprint(id)) {
-			t.Errorf("id %q contains row id %d", it.ID, id)
+	if want := g.Slug + "-" + at.Format("2006-01-02"); it.ID != want {
+		t.Errorf("id %q, want %q", it.ID, want)
+	}
+	var walk func(v any)
+	walk = func(v any) {
+		switch x := v.(type) {
+		case float64:
+			t.Errorf("JSON carries a number %v: %s", x, js)
+		case map[string]any:
+			for _, e := range x {
+				walk(e)
+			}
+		case []any:
+			for _, e := range x {
+				walk(e)
+			}
 		}
 	}
+	var decoded any
+	if err := json.Unmarshal(b, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	walk(decoded)
+	_, _ = id1, id2
 	for typ, want := range map[reflect.Type][]string{
 		reflect.TypeOf(Item{}):    {"channels", "hashtags", "id", "kind", "link", "posted_at", "text"},
 		reflect.TypeOf(Link{}):    {"image_alt", "image_url", "title", "url"},
