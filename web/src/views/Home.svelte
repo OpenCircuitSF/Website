@@ -65,7 +65,7 @@
   import Panel from '../lib/Panel.svelte';
   import WorkshopCard from '../lib/WorkshopCard.svelte';
   import SubscribeForm from '../lib/SubscribeForm.svelte';
-  import ChannelIcons from '../lib/ChannelIcons.svelte';
+  import type ChannelIconsT from '../lib/ChannelIcons.svelte';
   import { apiGet, listPublicWorkshops } from '../lib/api';
   import type { FeedPage, FeedPost } from '../lib/feedPage';
   import { homeFeedPath, homeStripPosts, shortDayLabel } from '../lib/homeFeed';
@@ -80,6 +80,9 @@
 
   let feedStatus = $state<'loading' | 'loaded' | 'error'>('loading');
   let feedPosts = $state<FeedPost[]>([]);
+  // #0748: ChannelIcons is ~2.9 KB gzip of SVG; loaded with the feed request
+  // so it stays out of the entry chunk (PRD §7.6 budget).
+  let ChannelIcons = $state<typeof ChannelIconsT | null>(null);
   const stripPosts = $derived(homeStripPosts(feedPosts, upcoming.map((w) => w.slug)));
   const showStrip = $derived(feedStatus === 'loaded' && upcomingStatus !== 'loading' && stripPosts.length > 0);
 
@@ -277,8 +280,9 @@
   // #0748: the feed strip. Its own request, in parallel with Next up; any
   // failure (including the 404 under STORAGE=json) just leaves it out.
   onMount(() => {
-    apiGet<FeedPage>(homeFeedPath())
-      .then((res) => {
+    Promise.all([apiGet<FeedPage>(homeFeedPath()), import('../lib/ChannelIcons.svelte')])
+      .then(([res, mod]) => {
+        ChannelIcons = mod.default;
         feedPosts = res.posts;
         feedStatus = 'loaded';
       })
@@ -378,7 +382,7 @@
               <time datetime={post.posted_at}>{shortDayLabel(post.posted_at)}</time>
             </p>
             <p class="strip-text">{post.text}</p>
-            <ChannelIcons channels={post.channels} />
+            {#if ChannelIcons}<ChannelIcons channels={post.channels} />{/if}
           </li>
         {/each}
       </ul>
@@ -636,10 +640,6 @@
     min-height: 44px;
     display: inline-flex;
     align-items: center;
-  }
-  .strip-more:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
   }
   @media (max-width: 640px) {
     .feed-strip {

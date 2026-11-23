@@ -143,3 +143,13 @@ describe('Home feed strip (#0748)', () => {
     expect(heading()).toBeNull();
   });
 });
+
+// #0748 review (#0535): link focus comes from app.css's global rule. A
+// component :focus-visible rule here would paint a green outline on a link.
+import homeSource from './Home.svelte?raw';
+
+describe('Home focus styling', () => {
+  it('declares no :focus-visible rule of its own (#0535)', () => {
+    expect(homeSource).not.toContain(':focus-visible');
+  });
+});

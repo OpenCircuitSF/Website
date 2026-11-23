@@ -142,8 +142,8 @@ func TestHomeFeedCopyMatchesSvelteView(t *testing.T) {
 	if !regexp.MustCompile(`<h2[^>]*>\s*` + regexp.QuoteMeta(homeFeedH2) + `\s*<`).MatchString(src) {
 		t.Errorf("Home.svelte has no <h2> reading %q -- the home strip's server fallback has drifted from the SPA view", homeFeedH2)
 	}
-	if !strings.Contains(src, homeFeedAll) {
-		t.Errorf("Home.svelte no longer contains %q -- the home strip's server fallback has drifted from the SPA view", homeFeedAll)
+	if !regexp.MustCompile(`<a[^>]*href="/feed"[^>]*>\s*` + regexp.QuoteMeta(homeFeedAll) + `\s*<`).MatchString(src) {
+		t.Errorf("Home.svelte has no <a href=\"/feed\"> reading %q -- the home strip's server fallback has drifted from the SPA view", homeFeedAll)
 	}
 }
 
