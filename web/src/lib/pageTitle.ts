@@ -90,6 +90,8 @@ const STATIC_HEADING: Record<RouteName, string> = {
   'workshop-guide': 'Programming LEDs',
   // guarded — web/src/views/GuidesIndex.svelte
   guides: 'Guides',
+  // guarded — web/src/views/FeedIndex.svelte
+  feed: 'The Feed',
   // fallback — web/src/views/TopicGuide.svelte's <h1> is the topic's own
   // catalog title; titleForRoute uses it when the slug is known.
   'topic-guide': 'Guide',

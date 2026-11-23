@@ -312,3 +312,18 @@ func TestHeadAdvertisesPostsFeed(t *testing.T) {
 		}
 	}
 }
+
+// TestPostsFeedLinksToFeedPage: the Atom feed links back to the /feed page (#0747).
+func TestPostsFeedLinksToFeedPage(t *testing.T) {
+	b, err := NewPostsFeed(testBaseURL, &fakePostsSource{items: []feed.Item{eventItem()}}).Build(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := atomLink{Rel: "alternate", Href: testBaseURL + "/feed", Type: "text/html"}
+	for _, l := range parsePosts(t, b).Links {
+		if l == want {
+			return
+		}
+	}
+	t.Errorf("feed links lack %+v:\n%s", want, b)
+}

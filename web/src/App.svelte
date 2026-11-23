@@ -197,6 +197,8 @@
     <GuidesIndex />
   {:else if $currentRoute.name === 'topic-guide'}
     <LazyView key="topic-guide" />
+  {:else if $currentRoute.name === 'feed'}
+    <LazyView key="feed" />
   {:else if $currentRoute.name === 'archive'}
     <ArchiveIndex />
   {:else if $currentRoute.name === 'archive-detail'}

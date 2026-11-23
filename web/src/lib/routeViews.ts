@@ -44,6 +44,7 @@ export const LAZY_ROUTE_LOADERS: Readonly<Partial<Record<RouteName, Loader>>> = 
   unsubscribe: () => import('../views/Unsubscribe.svelte'),
   docs: () => import('../views/Docs.svelte'),
   about: () => import('../views/About.svelte'),
+  feed: () => import('../views/FeedIndex.svelte'),
   privacy: () => import('../views/PrivacyPolicy.svelte'),
 };
 

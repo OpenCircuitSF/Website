@@ -204,6 +204,7 @@ type Renderer struct {
 	fallback RouteMeta
 	workshop WorkshopSource // nilable -- see WorkshopSource doc
 	archive  ArchiveSource  // nilable -- see ArchiveSource doc (#0123)
+	posts    PostsSource    // nilable; guarded by mu (#0747)
 
 	ttl time.Duration
 	now func() time.Time // injectable for deterministic tests
@@ -211,6 +212,16 @@ type Renderer struct {
 	mu    sync.RWMutex
 	cache map[string]cacheEntry
 	build string // guarded by mu; see SetBuildID (#0715)
+}
+
+// setPostsSource gives the /feed fallback its source and clears the render
+// cache (#0747). Unexported, like the other invalidation-shaped methods
+// (invalidator_satisfier_guard_test.go).
+func (r *Renderer) setPostsSource(src PostsSource) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.posts = src
+	r.cache = make(map[string]cacheEntry)
 }
 
 // SetBuildID sets the build identity substituted for tokenBuild and clears
@@ -366,6 +377,19 @@ func defaultStaticRouteMeta(baseURL string, art map[string]guideArt) map[string]
 			OGType:        "website",
 			TwitterCard:   "summary_large_image",
 			page:          pageContent{kind: pageGuidesIndex},
+		},
+		// #0747: the posts feed page. Default card; items have anchors, not pages.
+		"/feed": {
+			Title:         "The Feed — Open Circuit SF",
+			Description:   "What Open Circuit SF has posted lately on Bluesky and Mastodon: event announcements, guides and notes, in one place.",
+			OGTitle:       "The Feed — Open Circuit SF",
+			OGDescription: "What Open Circuit SF has posted lately.",
+			OGImage:       image,
+			OGURL:         baseURL + "/feed",
+			Canonical:     baseURL + "/feed",
+			OGType:        "website",
+			TwitterCard:   "summary_large_image",
+			page:          pageContent{kind: pageFeedIndex},
 		},
 	}
 	// #0656: every guide in the embedded catalog gets its own title,

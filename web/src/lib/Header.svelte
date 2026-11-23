@@ -2,7 +2,7 @@
   // The persistent header shell for every public marketing page (#0017):
   // a `>` prompt + wordmark (#0751: the prompt replaces the logo mark; the
   // logo stays on the favicon, OG card and touch icon; design from
-  // issues/0743/the-feed-proposal.html), primary nav (Events / About / Subscribe, plus
+  // issues/0743/the-feed-proposal.html), primary nav (Events / Guides / Feed / About / Subscribe, plus
   // Admin for signed-in staff), and the theme toggle. Staff sign-in is
   // deliberately NOT here -- it lives in Footer.svelte as an unobtrusive
   // link, per the acceptance criteria ("reachable but unobtrusive").
@@ -32,6 +32,7 @@
   const NAV_LINKS: readonly NavLink[] = [
     { href: '/events', label: 'Events', routes: ['workshops', 'workshop-detail'] },
     { href: '/guides', label: 'Guides', routes: ['guides', 'topic-guide', 'workshop-guide'] },
+    { href: '/feed', label: 'Feed', routes: ['feed'] },
     { href: '/about', label: 'About', routes: ['about'] },
     { href: '/subscribe', label: 'Subscribe', routes: ['subscribe', 'subscribe-thanks'] },
   ];

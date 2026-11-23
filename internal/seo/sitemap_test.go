@@ -61,7 +61,7 @@ func TestSitemap_StaticRoutesPresentWithLastmodPolicy(t *testing.T) {
 			t.Errorf("%s: <lastmod> = %q, want it omitted (#0533: static copy has no truthful date to state)", path, got)
 		}
 	}
-	for _, path := range []string{"/", "/events", "/archive"} {
+	for _, path := range []string{"/", "/events", "/archive", "/feed"} {
 		if got := lastmods[testBaseURL+path]; got != "" {
 			t.Errorf("%s: <lastmod> = %q, want it omitted when the data source is nil (no data, no date)", path, got)
 		}

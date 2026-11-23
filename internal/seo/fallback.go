@@ -16,6 +16,7 @@ package seo
 
 import (
 	"bytes"
+	"context"
 	"html/template"
 	"sort"
 	"strings"
@@ -32,6 +33,7 @@ import (
 	"github.com/brennanMKE/OpenCircuitSF/internal/handlers"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mailing"
 
+	"github.com/brennanMKE/OpenCircuitSF/internal/feed"
 	"github.com/brennanMKE/OpenCircuitSF/internal/guides"
 )
 
@@ -51,6 +53,7 @@ const (
 	pageArchiveEntry
 	pageGuidesIndex
 	pageGuide
+	pageFeedIndex
 )
 
 // pageContent is what renderPage needs to build one route's fallback body.
@@ -87,8 +90,9 @@ type staticCopy struct {
 // way before comparing. (The /about and /privacy pages left this table at
 // #0520 -- see the note inside the map below.)
 //
-// /events and /archive are NOT pageStatic routes (they're
-// pageWorkshopsIndex/pageArchiveIndex, built from live store data below),
+// /events, /archive and /feed (#0747) are NOT pageStatic routes (they're
+// pageWorkshopsIndex/pageArchiveIndex/pageFeedIndex, built from live store
+// data below),
 // but their static headings/ledes/empty-state strings are entered here too
 // so the same drift guard covers them -- renderWorkshopsIndexPage and
 // renderArchiveIndexPage reference these same map entries directly rather
@@ -135,6 +139,14 @@ var staticPageCopy = map[string]staticCopy{
 			{Text: guidesWorkshopLede},
 		},
 	},
+	"/feed": {
+		Source: "web/src/views/FeedIndex.svelte",
+		H1:     feedH1,
+		Blocks: []copyBlock{
+			{Text: feedLede},
+			{Text: feedEmpty},
+		},
+	},
 	"/archive": {
 		Source: "web/src/views/ArchiveIndex.svelte",
 		H1:     archiveH1,
@@ -167,6 +179,16 @@ const (
 	archiveH1    = "Archive"
 	archiveLede  = `Past emails from Open Circuit SF.`
 	archiveEmpty = `Nothing archived yet — subscribe and we'll email you the moment there's something to read.`
+
+	// #0747: web/src/views/FeedIndex.svelte's own copy.
+	feedH1       = "The Feed"
+	feedLede     = `What we've posted lately. The same posts go out on Bluesky and Mastodon; follow there, or read here.`
+	feedEmpty    = `Nothing posted yet. New event announcements, guides and notes will show up here.`
+	feedXMLLabel = "feed.xml"
+
+	// feedPageSize is FeedIndex.svelte's first page (web/src/lib/feedPage.ts's
+	// FEED_PAGE_SIZE): the server HTML lists the same first page.
+	feedPageSize = 20
 
 	// #0656: web/src/views/GuidesIndex.svelte's own copy.
 	guidesH1           = "Guides"
@@ -214,6 +236,7 @@ var fallbackNav = []navLink{
 	{"/", "Home"},
 	{"/events", "Events"},
 	{"/guides", "Guides"},
+	{"/feed", "Feed"},
 	{"/about", "About"},
 	{"/subscribe", "Subscribe"},
 	{"/archive", "Archive"},
@@ -235,6 +258,18 @@ type guideListItem struct {
 	Href  string
 	Title string
 	Hook  string
+}
+
+// feedListItem is one post on the /feed fallback page (#0747).
+type feedListItem struct {
+	ID        string // the post's public id, also its anchor
+	Kind      string // event, guide or note
+	DateAttr  string // RFC 3339, for <time datetime>
+	DateLabel string // "Mon, Jan 2, 2006, 3:04 PM" in America/Los_Angeles
+	Text      string
+	LinkURL   string // "" when the post has no link
+	LinkTitle string
+	Channels  []navLink // only channels with a public URL, in order
 }
 
 // archiveListItem is one row of the /archive index.
@@ -301,6 +336,12 @@ type pageTemplateData struct {
 	ArchiveEmpty string
 	ArchiveItems []archiveListItem
 
+	// pageFeedIndex (#0747)
+	FeedLede     string
+	FeedEmpty    string
+	FeedXMLLabel string
+	FeedItems    []feedListItem
+
 	// pageWorkshop
 	TypeName      string // the listing's type name (#0614); "" renders no line
 	Canceled      bool
@@ -358,6 +399,7 @@ const pageTemplateSource = `
 {{else if eq .Kind "workshopsIndex"}}<h2>{{.UpcomingHeading}}</h2>{{if .UpcomingItems}}<ul>{{range .UpcomingItems}}<li><a href="/events/{{.Slug}}">{{.Title}}</a><br>{{.Meta}}{{if .Summary}}<p>{{.Summary}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.UpcomingEmpty}}</p>{{end}}
 <h2>{{.PastHeading}}</h2>{{if .PastItems}}<ul>{{range .PastItems}}<li><a href="/events/{{.Slug}}">{{.Title}}</a><br>{{.Meta}}{{if .Summary}}<p>{{.Summary}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.PastEmpty}}</p>{{end}}
 {{else if eq .Kind "archiveIndex"}}<p>{{.ArchiveLede}}</p>{{if .ArchiveItems}}<ul>{{range .ArchiveItems}}<li><a href="/archive/{{.Slug}}">{{.Subject}}</a> <time datetime="{{.DateAttr}}">{{.DateLabel}}</time>{{if .Preheader}}<p>{{.Preheader}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.ArchiveEmpty}}</p>{{end}}
+{{else if eq .Kind "feedIndex"}}<p>{{.FeedLede}}</p><p><a href="/feed.xml">{{.FeedXMLLabel}}</a></p>{{if .FeedItems}}<ul>{{range .FeedItems}}<li id="{{.ID}}"><p>[{{.Kind}}] <time datetime="{{.DateAttr}}">{{.DateLabel}}</time></p><p>{{.Text}}</p>{{if .LinkURL}}<p><a href="{{.LinkURL}}">{{.LinkTitle}}</a></p>{{end}}{{if .Channels}}<p>{{range $i, $c := .Channels}}{{if $i}} · {{end}}<a href="{{$c.Href}}" rel="noopener noreferrer">{{$c.Label}}</a>{{end}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.FeedEmpty}}</p>{{end}}
 {{else if eq .Kind "workshop"}}{{if .TypeName}}<p>{{.TypeName}}</p>{{end}}{{if .Canceled}}<p>This event has been canceled.</p>{{end}}<dl><dt>When</dt><dd><time datetime="{{.StartsAt}}">{{.DateLabel}}</time></dd><dt>Where</dt><dd>{{if .LocationLines}}{{range .LocationLines}}{{.}}<br>{{end}}{{else}}Location TBA{{end}}</dd></dl>{{if .SignupHref}}<p><a href="{{.SignupHref}}" target="_blank" rel="noopener noreferrer">Register for this event</a></p>{{end}}{{if .BodyHTML}}<div class="workshop-body">{{.BodyHTML}}</div>{{end}}<p><a href="/events">See all events</a></p>
 {{else if eq .Kind "guidesIndex"}}<p>{{.GuidesLede}}</p><ul>{{range .GuideItems}}<li><a href="{{.Href}}">{{.Title}}</a><p>{{.Hook}}</p></li>{{end}}</ul><section><h2>{{.GuidesHeading}}</h2><p class="text-muted">{{.GuidesWorkshopLede}}</p><ul>{{range .WorkshopGuideItems}}<li><a href="{{.Href}}">{{.Title}}</a><p>{{.Hook}}</p></li>{{end}}</ul></section>
 {{else if eq .Kind "guide"}}<p>{{.GuideHook}}</p><section><h2>{{.GuideEventsHeading}}</h2><p><a href="/events">{{.GuideEventsLink}}</a></p></section><section><h2>{{.GuideSignupHeading}}</h2><p>{{.GuideSignupLede}}</p><p><a href="/subscribe">{{.GuideSignupHeading}}</a></p></section><p><a href="/guides">{{.SeeAllGuidesLabel}}</a></p>
@@ -434,6 +476,13 @@ func (r *Renderer) renderPage(p pageContent) (pageHTML string, cacheable bool) {
 		return r.execTemplate(pageTemplateData{
 			Kind: "archiveIndex", H1: archiveH1,
 			ArchiveLede: archiveLede, ArchiveEmpty: archiveEmpty, ArchiveItems: items,
+		}), err == nil
+	case pageFeedIndex:
+		items, err := r.firstFeedPage()
+		return r.execTemplate(pageTemplateData{
+			Kind: "feedIndex", H1: feedH1,
+			FeedLede: feedLede, FeedEmpty: feedEmpty, FeedXMLLabel: feedXMLLabel,
+			FeedItems: buildFeedIndexItems(items),
 		}), err == nil
 	case pageWorkshop:
 		w := p.workshop
@@ -771,4 +820,48 @@ func workshopDateLabel(startsAt, endsAt string) string {
 		}
 	}
 	return label + " " + startLocal.Format("MST")
+}
+
+// firstFeedPage reads the /feed fallback's first page (#0747). renderPage
+// runs outside r.mu, so the source is read under the read lock. No source
+// (STORAGE=json) is an empty page; a source error renders the empty state
+// and is not cached, like pageArchiveIndex.
+func (r *Renderer) firstFeedPage() ([]feed.Item, error) {
+	r.mu.RLock()
+	src := r.posts
+	r.mu.RUnlock()
+	if src == nil {
+		return nil, nil
+	}
+	return src.List(context.Background(), nil, feedPageSize, "")
+}
+
+// buildFeedIndexItems turns feed items into the /feed fallback's rows
+// (#0747): Pacific date labels, the direct link (never a short link, #0743)
+// and only the channels with a public URL, as text links.
+func buildFeedIndexItems(items []feed.Item) []feedListItem {
+	out := make([]feedListItem, 0, len(items))
+	for _, it := range items {
+		row := feedListItem{
+			ID:        it.ID,
+			Kind:      string(it.Kind),
+			DateAttr:  it.PostedAt.Format(time.RFC3339),
+			DateLabel: it.PostedAt.In(losAngelesLocation()).Format("Mon, Jan 2, 2006, 3:04 PM"),
+			Text:      it.Text,
+		}
+		if it.Link != nil && it.Link.URL != "" {
+			row.LinkURL = it.Link.URL
+			row.LinkTitle = it.Link.Title
+			if strings.TrimSpace(row.LinkTitle) == "" {
+				row.LinkTitle = it.Link.URL
+			}
+		}
+		for _, c := range it.Channels {
+			if c.URL != nil {
+				row.Channels = append(row.Channels, navLink{Href: *c.URL, Label: c.Label})
+			}
+		}
+		out = append(out, row)
+	}
+	return out
 }

@@ -67,6 +67,7 @@ const URLS: [string, string, Marker?][] = [
   ['/', 'Hands-on electronics workshops'],
   ['/about', about.h1],
   ['/guides', 'Guides'],
+  ['/feed', 'The Feed'],
   [`/guides/${TOPIC_GUIDES[0].slug}`, TOPIC_GUIDES[0].title],
   [`/guides/${TOPIC_GUIDES[TOPIC_GUIDES.length - 1].slug}`, TOPIC_GUIDES[TOPIC_GUIDES.length - 1].title],
   [`/workshops/${WORKSHOP_GUIDES[0].slug}`, WORKSHOP_GUIDES[0].title],

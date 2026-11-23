@@ -1,6 +1,7 @@
 package seo
 
 import (
+	"context"
 	"encoding/xml"
 	"strings"
 	"sync"
@@ -38,8 +39,9 @@ import (
 // dates. When a data source is absent (STORAGE=json) or has no published
 // rows, its derived entries are omitted too. No entry's date is ever taken
 // from the clock: #0533 removed the construction-time stamp that made every
-// deploy claim every static page changed.
-var marketingRoutes = []string{"/", "/about", "/privacy", "/events", "/subscribe", "/archive", "/guides"}
+// deploy claim every static page changed. "/feed"'s lastmod is the newest
+// post's date (#0747), omitted when there is no posts source or no post.
+var marketingRoutes = []string{"/", "/about", "/privacy", "/events", "/subscribe", "/archive", "/guides", "/feed"}
 
 // urlset / sitemapURL model the sitemaps.org XML schema (only the two
 // elements #0020 requires: loc and lastmod).
@@ -59,6 +61,7 @@ type Sitemap struct {
 	baseURL string
 	source  WorkshopSource // nilable, see WorkshopSource doc
 	archive ArchiveSource  // nilable, see ArchiveSource doc (#0123)
+	posts   PostsSource    // nilable; guarded by mu (#0747)
 
 	ttl time.Duration
 	now func() time.Time
@@ -140,6 +143,22 @@ func (s *Sitemap) Build() ([]byte, error) {
 		archiveMax = laterRFC3339Date(archiveMax, e.UpdatedAt)
 	}
 
+	// #0747: "/feed"'s lastmod is the newest post's UTC date. Build is
+	// never called with s.mu held, so the read lock is safe here.
+	s.mu.RLock()
+	posts := s.posts
+	s.mu.RUnlock()
+	feedMax := ""
+	if posts != nil {
+		items, err := posts.List(context.Background(), nil, 1, "")
+		if err != nil {
+			return nil, err
+		}
+		if len(items) > 0 {
+			feedMax = items[0].PostedAt.UTC().Format("2006-01-02")
+		}
+	}
+
 	staticLastMod := map[string]string{
 		"/":          laterRFC3339Date(workshopsMax, archiveMax),
 		"/about":     "",
@@ -148,6 +167,7 @@ func (s *Sitemap) Build() ([]byte, error) {
 		"/subscribe": "",
 		"/archive":   archiveMax,
 		"/guides":    "",
+		"/feed":      feedMax,
 	}
 	for _, path := range marketingRoutes {
 		set.URLs = append(set.URLs, sitemapURL{
@@ -277,6 +297,15 @@ func (s *Sitemap) Render() ([]byte, error) {
 // nothing in this codebase ever passes a bare *Renderer to either seam.
 func (s *Sitemap) invalidate() {
 	s.mu.Lock()
+	s.cached = nil
+	s.mu.Unlock()
+}
+
+// setPostsSource gives the sitemap the posts source behind "/feed"'s
+// lastmod and clears the cache (#0747). Unexported, like invalidate.
+func (s *Sitemap) setPostsSource(src PostsSource) {
+	s.mu.Lock()
+	s.posts = src
 	s.cached = nil
 	s.mu.Unlock()
 }

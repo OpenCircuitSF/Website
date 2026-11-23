@@ -20,6 +20,18 @@ describe('Header (#0614)', () => {
     render(Header);
     expect(screen.getAllByRole('link', { name: 'Guides' })[0].getAttribute('href')).toBe('/guides');
   });
+
+  it('links Feed to /feed, between Guides and About', () => {
+    currentRoute.set(parsePath('/feed', ''));
+    const { container } = render(Header);
+    const labels = Array.from(container.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
+    const at = labels.indexOf('Events');
+    expect(labels.slice(at, at + 5)).toEqual(['Events', 'Guides', 'Feed', 'About', 'Subscribe']);
+    const feed = screen.getByRole('link', { name: 'Feed' });
+    expect(feed.getAttribute('href')).toBe('/feed');
+    expect(feed.getAttribute('aria-current')).toBe('page');
+    currentRoute.set(parsePath('/', ''));
+  });
 });
 
 describe('Header (#0751)', () => {

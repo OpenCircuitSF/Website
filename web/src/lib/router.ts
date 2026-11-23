@@ -31,6 +31,7 @@ export type RouteName =
   | 'archive-detail'
   | 'workshop-guide'
   | 'guides'
+  | 'feed'
   | 'topic-guide'
   | 'about'
   | 'privacy'
@@ -76,6 +77,7 @@ export const STATIC_ROUTES: Readonly<Record<string, RouteName>> = {
   '/events': 'workshops',
   '/archive': 'archive',
   '/guides': 'guides',
+  '/feed': 'feed',
   '/about': 'about',
   '/privacy': 'privacy',
   '/docs': 'docs',

@@ -42,6 +42,7 @@ var knownStaticRoutes = map[string]bool{
 	"/account":          true,
 	"/admin":            true,
 	"/guides":           true,
+	"/feed":             true,
 	// #0735: the website Docs section.
 	"/docs":                true,
 	"/docs/using-the-site": true,

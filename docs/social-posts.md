@@ -92,6 +92,11 @@ count toward the limit.
 #esp32 #electronics
 ```
 
+- Sent posts also appear on the website's Feed (`/feed`), on its Atom feed
+  and through the public API, read by people who never saw the network's
+  thread. Write copy that makes sense on its own there: no "see above", no
+  reply-only context. The trailing short link is replaced there by a direct
+  link card.
 - Bluesky allows 300 characters, Mastodon 500 and Discord 2000, counting the
   link and the hashtags. The server rejects a body that is too long, so check the copy fits
   with the tag line included.

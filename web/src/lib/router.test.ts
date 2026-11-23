@@ -36,6 +36,7 @@ const staticRouteCases: [string, string][] = [
   ['/events', 'workshops'],
   ['/archive', 'archive'],
   ['/guides', 'guides'],
+  ['/feed', 'feed'],
   ['/about', 'about'],
   ['/privacy', 'privacy'],
   ['/docs', 'docs'],

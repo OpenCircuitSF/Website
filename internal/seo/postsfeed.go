@@ -66,10 +66,13 @@ func (p *PostsFeed) setSource(src PostsSource) {
 // Build generates the feed XML. A source error aborts the build.
 func (p *PostsFeed) Build(ctx context.Context) ([]byte, error) {
 	out := atomFeed{
-		Xmlns:   "http://www.w3.org/2005/Atom",
-		Title:   "Open Circuit SF posts",
-		ID:      p.baseURL + "/feed.xml",
-		Links:   []atomLink{{Rel: "self", Href: p.baseURL + "/feed.xml", Type: "application/atom+xml"}},
+		Xmlns: "http://www.w3.org/2005/Atom",
+		Title: "Open Circuit SF posts",
+		ID:    p.baseURL + "/feed.xml",
+		Links: []atomLink{
+			{Rel: "self", Href: p.baseURL + "/feed.xml", Type: "application/atom+xml"},
+			{Rel: "alternate", Href: p.baseURL + "/feed", Type: "text/html"},
+		},
 		Author:  atomAuthor{Name: "Open Circuit SF"},
 		Entries: []atomEntry{},
 	}
@@ -186,11 +189,14 @@ func (p *PostsFeed) invalidate() {
 	p.mu.Unlock()
 }
 
-// SetPostsFeed gives the posts feed its source. cmd/opencircuit's
-// servePostgres calls it; under STORAGE=json it is never called and the feed
-// stays empty.
+// SetPostsFeed gives the posts feed its source. The same source also feeds
+// the /feed fallback HTML and the sitemap's "/feed" lastmod (#0747).
+// cmd/opencircuit's servePostgres calls it; under STORAGE=json it is never
+// called and all three stay empty.
 func (s *Site) SetPostsFeed(src PostsSource) {
 	s.posts.setSource(src)
+	s.renderer.setPostsSource(src)
+	s.sitemap.setPostsSource(src)
 }
 
 // PostsFeedHandler serves GET /feed.xml (#0749).
