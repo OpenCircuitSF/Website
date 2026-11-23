@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"context"
 	"html/template"
+	"net/url"
 	"sort"
 	"strings"
 	"sync"
@@ -209,6 +210,17 @@ const (
 	homeSeeAll      = "See all events"
 	homeReadArchive = "Read the archive"
 
+	// #0748: Home.svelte's "Latest from the feed" strip.
+	// TestHomeFeedCopyMatchesSvelteView checks both strings are in Home.svelte.
+	homeFeedH2  = "Latest from the feed"
+	homeFeedAll = "all posts"
+
+	// homeFeedShow and homeFeedFetch mirror web/src/lib/homeFeed.ts's
+	// HOME_FEED_SHOW and HOME_FEED_FETCH: the server HTML selects the same
+	// posts as the SPA.
+	homeFeedShow  = 3
+	homeFeedFetch = 12
+
 	// nextUpLimit is Home.svelte's own cap on the "Next up" list
 	// (web/src/lib/workshops.ts's NEXT_UP_LIMIT, #0015): the server HTML
 	// and the SPA must select and order the same workshops
@@ -315,6 +327,10 @@ type pageTemplateData struct {
 	// never holds its own copy of user-visible strings).
 	SeeAllLabel      string
 	ReadArchiveLabel string
+	// #0748: the "Latest from the feed" strip; omitted when HomeFeedItems is empty.
+	HomeFeedHeading  string
+	HomeFeedAllLabel string
+	HomeFeedItems    []feedListItem
 
 	// pageStatic's #0520 single-source branch (staticPageData): the full
 	// About/Privacy page body, from web/src/content/*.json. Intro blocks
@@ -395,7 +411,7 @@ const pageTemplateSource = `
 <h1>{{.H1}}</h1>
 {{if eq .Kind "static"}}{{range .Blocks}}{{if .Heading}}<h2>{{.Text}}</h2>{{else}}<p>{{.Text}}</p>{{end}}{{end}}
 {{else if eq .Kind "content"}}{{range .IntroBlocks}}{{template "contentBlock" .}}{{end}}{{range .Sections}}<section><h2>{{.Heading}}</h2>{{range .Blocks}}{{template "contentBlock" .}}{{end}}</section>{{end}}
-{{else if eq .Kind "home"}}{{range .Blocks}}{{if .Heading}}<h2>{{.Text}}</h2>{{else}}<p>{{.Text}}</p>{{end}}{{end}}<section><h2>{{.NextUpHeading}}</h2>{{if .NextUpItems}}<ul>{{range .NextUpItems}}<li><a href="/events/{{.Slug}}">{{.Title}}</a> — {{.Meta}}{{if .Summary}}<p>{{.Summary}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.NextUpEmpty}}</p>{{end}}<p><a href="/events">{{.SeeAllLabel}}</a> · <a href="/archive">{{.ReadArchiveLabel}}</a></p></section>
+{{else if eq .Kind "home"}}{{range .Blocks}}{{if .Heading}}<h2>{{.Text}}</h2>{{else}}<p>{{.Text}}</p>{{end}}{{end}}<section><h2>{{.NextUpHeading}}</h2>{{if .NextUpItems}}<ul>{{range .NextUpItems}}<li><a href="/events/{{.Slug}}">{{.Title}}</a> — {{.Meta}}{{if .Summary}}<p>{{.Summary}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.NextUpEmpty}}</p>{{end}}<p><a href="/events">{{.SeeAllLabel}}</a> · <a href="/archive">{{.ReadArchiveLabel}}</a></p></section>{{if .HomeFeedItems}}<section><h2>{{.HomeFeedHeading}}</h2><ul>{{range .HomeFeedItems}}<li><p>[{{.Kind}}] <time datetime="{{.DateAttr}}">{{.DateLabel}}</time></p><p>{{.Text}}</p>{{if .Channels}}<p>{{range $i, $c := .Channels}}{{if $i}} · {{end}}<a href="{{$c.Href}}" rel="noopener noreferrer">{{$c.Label}}</a>{{end}}</p>{{end}}</li>{{end}}</ul><p><a href="/feed">{{.HomeFeedAllLabel}} →</a></p></section>{{end}}
 {{else if eq .Kind "workshopsIndex"}}<h2>{{.UpcomingHeading}}</h2>{{if .UpcomingItems}}<ul>{{range .UpcomingItems}}<li><a href="/events/{{.Slug}}">{{.Title}}</a><br>{{.Meta}}{{if .Summary}}<p>{{.Summary}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.UpcomingEmpty}}</p>{{end}}
 <h2>{{.PastHeading}}</h2>{{if .PastItems}}<ul>{{range .PastItems}}<li><a href="/events/{{.Slug}}">{{.Title}}</a><br>{{.Meta}}{{if .Summary}}<p>{{.Summary}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.PastEmpty}}</p>{{end}}
 {{else if eq .Kind "archiveIndex"}}<p>{{.ArchiveLede}}</p>{{if .ArchiveItems}}<ul>{{range .ArchiveItems}}<li><a href="/archive/{{.Slug}}">{{.Subject}}</a> <time datetime="{{.DateAttr}}">{{.DateLabel}}</time>{{if .Preheader}}<p>{{.Preheader}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.ArchiveEmpty}}</p>{{end}}
@@ -447,18 +463,23 @@ func (r *Renderer) renderPage(p pageContent) (pageHTML string, cacheable bool) {
 		// nextUpLimit). Invalidation is shared: the "/" cache entry is
 		// cleared by the same Site.Invalidate the workshop mutations call
 		// (#0319, #0325). A source error renders the static copy without
-		// the list and skips the cache, like pageWorkshopsIndex.
+		// the list and skips the cache, like pageWorkshopsIndex. #0748 adds
+		// the "Latest from the feed" strip after it (selectHomeFeed); a posts
+		// error leaves the strip out and skips the cache the same way.
 		all, err := workshopsOrEmpty(r.workshop)
 		upcoming, _ := buildWorkshopsIndexItems(all, r.now())
 		if len(upcoming) > nextUpLimit {
 			upcoming = upcoming[:nextUpLimit]
 		}
+		posts, perr := r.listPosts(homeFeedFetch)
+		strip := buildFeedIndexItems(selectHomeFeed(posts, upcoming))
 		copy := staticPageCopy["/"]
 		return r.execTemplate(pageTemplateData{
 			Kind: "home", H1: copy.H1, Blocks: copy.Blocks,
 			NextUpHeading: homeNextUpH2, NextUpEmpty: homeNextUpEmpty, NextUpItems: upcoming,
 			SeeAllLabel: homeSeeAll, ReadArchiveLabel: homeReadArchive,
-		}), err == nil
+			HomeFeedHeading: homeFeedH2, HomeFeedAllLabel: homeFeedAll, HomeFeedItems: strip,
+		}), err == nil && perr == nil
 	case pageWorkshopsIndex:
 		all, err := workshopsOrEmpty(r.workshop)
 		// #0519's plan §4: workshop filtering/order MUST mirror
@@ -478,7 +499,7 @@ func (r *Renderer) renderPage(p pageContent) (pageHTML string, cacheable bool) {
 			ArchiveLede: archiveLede, ArchiveEmpty: archiveEmpty, ArchiveItems: items,
 		}), err == nil
 	case pageFeedIndex:
-		items, err := r.firstFeedPage()
+		items, err := r.listPosts(feedPageSize)
 		return r.execTemplate(pageTemplateData{
 			Kind: "feedIndex", H1: feedH1,
 			FeedLede: feedLede, FeedEmpty: feedEmpty, FeedXMLLabel: feedXMLLabel,
@@ -822,18 +843,57 @@ func workshopDateLabel(startsAt, endsAt string) string {
 	return label + " " + startLocal.Format("MST")
 }
 
-// firstFeedPage reads the /feed fallback's first page (#0747). renderPage
+// listPosts reads the newest limit posts: the /feed fallback's first page
+// (#0747) and the home strip's candidates (#0748). renderPage
 // runs outside r.mu, so the source is read under the read lock. No source
 // (STORAGE=json) is an empty page; a source error renders the empty state
 // and is not cached, like pageArchiveIndex.
-func (r *Renderer) firstFeedPage() ([]feed.Item, error) {
+func (r *Renderer) listPosts(limit int) ([]feed.Item, error) {
 	r.mu.RLock()
 	src := r.posts
 	r.mu.RUnlock()
 	if src == nil {
 		return nil, nil
 	}
-	return src.List(context.Background(), nil, feedPageSize, "")
+	return src.List(context.Background(), nil, limit, "")
+}
+
+// feedEventSlug is the event an event item is about: the slug in its
+// link's /events/{slug} path, or "" (#0748). Mirrors homeFeed.ts's
+// feedEventSlug.
+func feedEventSlug(it feed.Item) string {
+	if it.Kind != feed.KindEvent || it.Link == nil {
+		return ""
+	}
+	u, err := url.Parse(it.Link.URL)
+	if err != nil {
+		return ""
+	}
+	slug, ok := strings.CutPrefix(strings.TrimSuffix(u.Path, "/"), "/events/")
+	if !ok || slug == "" || strings.Contains(slug, "/") {
+		return ""
+	}
+	return slug
+}
+
+// selectHomeFeed is the home strip's posts (#0748): newest first, skipping
+// events already in Next up, at most homeFeedShow.
+func selectHomeFeed(items []feed.Item, nextUp []workshopListItem) []feed.Item {
+	skip := make(map[string]bool, len(nextUp))
+	for _, w := range nextUp {
+		skip[w.Slug] = true
+	}
+	var out []feed.Item
+	for _, it := range items {
+		if s := feedEventSlug(it); s != "" && skip[s] {
+			continue
+		}
+		out = append(out, it)
+		if len(out) == homeFeedShow {
+			break
+		}
+	}
+	return out
 }
 
 // buildFeedIndexItems turns feed items into the /feed fallback's rows

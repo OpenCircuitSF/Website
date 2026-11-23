@@ -28,8 +28,9 @@ import (
 // <lastmod> per entry (#0533): only entries whose content is derived from
 // data carry one, and it is derived from that same data -- "/events" from
 // the newest published workshop's UpdatedAt, "/archive" from the newest
-// published archive entry's UpdatedAt, and "/" from whichever of those two
-// sources changed most recently (Home renders from both). The purely static
+// published archive entry's UpdatedAt, and "/" from whichever of those
+// sources or the newest post (#0748) changed most recently (Home renders
+// from all three). The purely static
 // copy pages -- "/about", "/privacy", "/subscribe", and "/guides" with every
 // guide page (#0656) -- deliberately OMIT
 // <lastmod> (the sitemap protocol allows this): nothing about their content
@@ -100,7 +101,7 @@ func NewSitemap(baseURL string, source WorkshopSource, archive ArchiveSource) *S
 // The static entries' <lastmod> values are data-derived (#0533, see
 // marketingRoutes' doc comment): both source lists are fetched first, the
 // newest published UpdatedAt of each becomes "/events" and "/archive"'s
-// lastmod, and the later of the two becomes "/"'s. The three purely static
+// lastmod, and the latest of those and the newest post (#0748) becomes "/"'s. The three purely static
 // copy pages, "/guides", and every guide page (#0656) carry no lastmod. A source error aborts the whole
 // build, as before -- a half-populated sitemap must never be served.
 func (s *Sitemap) Build() ([]byte, error) {
@@ -160,7 +161,7 @@ func (s *Sitemap) Build() ([]byte, error) {
 	}
 
 	staticLastMod := map[string]string{
-		"/":          laterRFC3339Date(workshopsMax, archiveMax),
+		"/":          laterRFC3339Date(laterRFC3339Date(workshopsMax, archiveMax), feedMax),
 		"/about":     "",
 		"/privacy":   "",
 		"/events":    workshopsMax,

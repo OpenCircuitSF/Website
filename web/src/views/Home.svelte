@@ -41,6 +41,10 @@
   // that list at three, per this view's original acceptance criteria, and
   // WorkshopCard is the same card component WorkshopsIndex.svelte uses so
   // Home and /events render a next-up workshop identically.
+  //
+  // "Latest from the feed" (#0748): up to three recent posts from GET
+  // /api/public/v1/feed, skipping events already shown in Next up
+  // (lib/homeFeed.ts), left out entirely when there is nothing to show.
   import { onMount } from 'svelte';
   import {
     CRT_SRC_W,
@@ -61,7 +65,10 @@
   import Panel from '../lib/Panel.svelte';
   import WorkshopCard from '../lib/WorkshopCard.svelte';
   import SubscribeForm from '../lib/SubscribeForm.svelte';
-  import { listPublicWorkshops } from '../lib/api';
+  import ChannelIcons from '../lib/ChannelIcons.svelte';
+  import { apiGet, listPublicWorkshops } from '../lib/api';
+  import type { FeedPage, FeedPost } from '../lib/feedPage';
+  import { homeFeedPath, homeStripPosts, shortDayLabel } from '../lib/homeFeed';
   import { nextWorkshops } from '../lib/workshops';
   import { APP_NAME } from '../lib/branding';
   import type { PublicWorkshop } from '../lib/types';
@@ -70,6 +77,11 @@
 
   let upcomingStatus = $state<UpcomingStatus>('loading');
   let upcoming = $state<PublicWorkshop[]>([]);
+
+  let feedStatus = $state<'loading' | 'loaded' | 'error'>('loading');
+  let feedPosts = $state<FeedPost[]>([]);
+  const stripPosts = $derived(homeStripPosts(feedPosts, upcoming.map((w) => w.slug)));
+  const showStrip = $derived(feedStatus === 'loaded' && upcomingStatus !== 'loading' && stripPosts.length > 0);
 
   let crtFrame: HTMLDivElement | undefined = $state();
   let screenPlane: HTMLDivElement | undefined = $state();
@@ -261,6 +273,19 @@
         upcomingStatus = 'error';
       });
   });
+
+  // #0748: the feed strip. Its own request, in parallel with Next up; any
+  // failure (including the 404 under STORAGE=json) just leaves it out.
+  onMount(() => {
+    apiGet<FeedPage>(homeFeedPath())
+      .then((res) => {
+        feedPosts = res.posts;
+        feedStatus = 'loaded';
+      })
+      .catch(() => {
+        feedStatus = 'error';
+      });
+  });
 </script>
 
 <main id="main-content" class="app-shell home-shell">
@@ -339,6 +364,27 @@
       <a href="/archive">Read the archive</a>
     </p>
   </section>
+
+  {#if showStrip}
+    <TraceDivider />
+
+    <section class="feed-strip" aria-labelledby="feed-strip-h">
+      <h2 id="feed-strip-h">Latest from the feed</h2>
+      <ul class="strip">
+        {#each stripPosts as post (post.id)}
+          <li class="strip-item">
+            <p class="strip-meta">
+              <span class="kind">[{post.kind}]</span>
+              <time datetime={post.posted_at}>{shortDayLabel(post.posted_at)}</time>
+            </p>
+            <p class="strip-text">{post.text}</p>
+            <ChannelIcons channels={post.channels} />
+          </li>
+        {/each}
+      </ul>
+      <a class="strip-more" href="/feed">all posts<span aria-hidden="true"> →</span></a>
+    </section>
+  {/if}
 
   <TraceDivider />
 
@@ -511,6 +557,7 @@
 
   .lede h2,
   .next-up h2,
+  .feed-strip h2,
   .subscribe-cta h2 {
     font-size: var(--fs-lg);
     margin: 0 0 var(--space-3);
@@ -532,6 +579,76 @@
 
   .next-up-note {
     margin: var(--space-3) 0 0;
+  }
+
+  /* #0748: the feed strip. "all posts →" sits right of the heading on
+   * desktop and below the list on a phone: one element, moved by grid areas. */
+  .feed-strip {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'head more' 'list list';
+    align-items: baseline;
+    column-gap: var(--space-4);
+  }
+  .feed-strip h2 {
+    grid-area: head;
+  }
+  .strip {
+    grid-area: list;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+    gap: var(--space-4);
+  }
+  .strip-item {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-3);
+    border: var(--border-w) solid var(--border);
+    background: var(--bg-panel);
+  }
+  .strip-meta {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+  .strip-text {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .strip-more {
+    grid-area: more;
+    font-family: var(--font-mono);
+    white-space: nowrap;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .strip-more:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  @media (max-width: 640px) {
+    .feed-strip {
+      grid-template-columns: 1fr;
+      grid-template-areas: 'head' 'list' 'more';
+    }
+    .strip-more {
+      margin-top: var(--space-3);
+    }
   }
 
   /* #0270: the live screen. An ordinary rectangle that JS warps onto the four
