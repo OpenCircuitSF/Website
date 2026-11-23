@@ -26,7 +26,8 @@ Post copy, hashtags included, follows `docs/social-posts.md`.
      `schedule_outreach_wave`, `send_outreach_post`,
      `send_standalone_post`, `schedule_standalone_post`,
      `create_standalone_posts` or `update_standalone_post` with a schedule
-     time.
+     time, and `update_guide_post`, `update_standalone_post` or
+     `update_outreach_post` with `hide_from_feed`.
    - DESTRUCTIVE: `delete_guide_post`, `delete_standalone_post`,
      `delete_outreach_post`,
      `reset_event_outreach`, `delete_outreach_location`, `delete_flyer`,
@@ -35,6 +36,11 @@ Post copy, hashtags included, follows `docs/social-posts.md`.
    One confirmation can cover a batch the user has seen in full, such as a
    table of 14 scheduled posts or one outreach wave. It never carries over to
    different work. Under `bypass-permissions` nothing else stops these calls.
+
+   A sent Bluesky or Mastodon post also appears on the website's Feed
+   (`/feed`). Guide and standalone posts cannot be taken down; to pull one
+   off the Feed, use `hide_from_feed: true` on its update tool. `on_feed` and
+   `feed_url` on the list tools say where a post is.
 2. **Pacific time.** The site's zone is America/Los_Angeles.
    - Write times with their real offset: `-08:00` from early November to
      mid-March, `-07:00` otherwise. Check the date against the DST change.

@@ -36,6 +36,7 @@ type sentRow struct {
 	postedAt  time.Time
 	remoteURL string
 	hidden    bool
+	ref       RowRef // the database row (#0750)
 }
 
 // group is the rows of one post. key is internal and never leaves the
@@ -131,7 +132,7 @@ func (s *Store) load(ctx context.Context) ([]*group, error) {
 	}
 
 	rows, err := s.pool.Query(ctx, `
-		SELECT p.kind, p.guide_slug, p.post_group, p.channel, p.body, p.link_url, p.short_url,
+		SELECT p.id, p.kind, p.guide_slug, p.post_group, p.channel, p.body, p.link_url, p.short_url,
 		       p.posted_at, p.remote_url, p.feed_hidden
 		  FROM guide_posts p
 		 WHERE p.status = 'posted' AND p.remote_id IS NOT NULL`)
@@ -141,12 +142,14 @@ func (s *Store) load(ctx context.Context) ([]*group, error) {
 	for rows.Next() {
 		var kind, slug, pg string
 		var link, short, remote *string
+		var id int64
 		var r sentRow
-		if err := rows.Scan(&kind, &slug, &pg, &r.channel, &r.body, &link, &short, &r.postedAt, &remote, &r.hidden); err != nil {
+		if err := rows.Scan(&id, &kind, &slug, &pg, &r.channel, &r.body, &link, &short, &r.postedAt, &remote, &r.hidden); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("feed: guide posts: %w", err)
 		}
 		r.shortURL, r.remoteURL = deref(short), deref(remote)
+		r.ref = RowRef{Source: SourceGuidePost, ID: id}
 		k := KindGuide
 		if kind == "standalone" {
 			k = KindNote
@@ -163,7 +166,7 @@ func (s *Store) load(ctx context.Context) ([]*group, error) {
 	}
 
 	rows, err = s.pool.Query(ctx, `
-		SELECT o.id, p.wave, p.channel, p.body, p.short_url, p.posted_at, p.remote_url, p.feed_hidden,
+		SELECT o.id, p.id, p.wave, p.channel, p.body, p.short_url, p.posted_at, p.remote_url, p.feed_hidden,
 		       w.slug, w.title, w.status, w.published_at, w.cover_image, w.cover_alt
 		  FROM outreach_posts p
 		  JOIN outreach o ON o.id = p.outreach_id
@@ -173,17 +176,18 @@ func (s *Store) load(ctx context.Context) ([]*group, error) {
 		return nil, fmt.Errorf("feed: outreach posts: %w", err)
 	}
 	for rows.Next() {
-		var oid int64
+		var oid, pid int64
 		var wave string
 		var short, remote *string
 		var r sentRow
 		var w workshops.Workshop
-		if err := rows.Scan(&oid, &wave, &r.channel, &r.body, &short, &r.postedAt, &remote, &r.hidden,
+		if err := rows.Scan(&oid, &pid, &wave, &r.channel, &r.body, &short, &r.postedAt, &remote, &r.hidden,
 			&w.Slug, &w.Title, &w.Status, &w.PublishedAt, &w.CoverImage, &w.CoverAlt); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("feed: outreach posts: %w", err)
 		}
 		r.shortURL, r.remoteURL = deref(short), deref(remote)
+		r.ref = RowRef{Source: SourceOutreachPost, ID: pid}
 		g := get(fmt.Sprintf("e:%d:%s", oid, wave), func() *group { return &group{kind: KindEvent, wave: wave, workshop: w} })
 		g.rows = append(g.rows, r)
 	}

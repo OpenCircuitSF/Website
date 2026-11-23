@@ -294,6 +294,8 @@ type Post struct {
 	AttemptGeneration int        `json:"attempt_generation"`
 	CreatedAt         time.Time  `json:"created_at"`
 	UpdatedAt         *time.Time `json:"updated_at"`
+	// FeedHidden keeps the post off the website's posts feed (#0750).
+	FeedHidden bool `json:"feed_hidden"`
 }
 
 // NormalizeCampaignSlug returns slug, or CampaignSlug when it is blank, and

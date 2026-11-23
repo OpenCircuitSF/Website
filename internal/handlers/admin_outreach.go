@@ -15,6 +15,7 @@ import (
 	"github.com/brennanMKE/OpenCircuitSF/internal/audit"
 	"github.com/brennanMKE/OpenCircuitSF/internal/bluesky"
 	"github.com/brennanMKE/OpenCircuitSF/internal/discord"
+	"github.com/brennanMKE/OpenCircuitSF/internal/feed"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mastodon"
 	"github.com/brennanMKE/OpenCircuitSF/internal/middleware"
 	"github.com/brennanMKE/OpenCircuitSF/internal/outreach"
@@ -29,6 +30,7 @@ const maxOutreachBodyBytes = 5000
 // outreachStore is the data-layer behavior the outreach handler needs.
 // *outreach.Store satisfies it.
 type outreachStore interface {
+	SetFeedHidden(ctx context.Context, id int64, hidden bool) (outreach.Post, int64, error)
 	GetByWorkshop(ctx context.Context, workshopID int64) (outreach.Outreach, error)
 	GetByID(ctx context.Context, id int64) (outreach.Outreach, error)
 	Create(ctx context.Context, workshopID int64, campaignSlug string) (outreach.Outreach, bool, error)
@@ -132,7 +134,32 @@ type AdminOutreachHandler struct {
 	// feedChanged is called after a change that can alter the public posts
 	// feed (#0745); nil does nothing.
 	feedChanged func()
-	now         func() time.Time
+	// placements reports on_feed and feed_url (#0750); nil reports every
+	// post off the feed.
+	placements feedPlacements
+	now        func() time.Time
+}
+
+// SetFeedPlacements attaches the feed lookup behind on_feed and feed_url
+// (#0750); nil reports every post off the feed.
+func (h *AdminOutreachHandler) SetFeedPlacements(p feedPlacements) { h.placements = p }
+
+// loadPlacements reads the feed's placements, or nil when none is attached.
+func (h *AdminOutreachHandler) loadPlacements(ctx context.Context) (feed.Placements, error) {
+	if h.placements == nil {
+		return nil, nil
+	}
+	return h.placements.Placements(ctx)
+}
+
+// applyFeed sets on_feed and feed_url on posts from pl (#0750).
+func applyFeed(pl feed.Placements, posts []outreachPostView) {
+	for i := range posts {
+		if p, ok := pl.Outreach(posts[i].ID); ok {
+			u := p.URL
+			posts[i].OnFeed, posts[i].FeedURL = true, &u
+		}
+	}
 }
 
 // SetFeedChanged sets what is called after a takedown changes the public
@@ -466,9 +493,14 @@ type outreachPostView struct {
 	ScheduledAt    *string         `json:"scheduled_at"`
 	PostedAt       *string         `json:"posted_at"`
 	RemoteURL      *string         `json:"remote_url"`
-	LastError      *string         `json:"last_error"`
-	CreatedAt      string          `json:"created_at"`
-	UpdatedAt      *string         `json:"updated_at"`
+	// FeedHidden, OnFeed and FeedURL: the wave's post is kept off, or shows
+	// on, the website's posts feed (#0750).
+	FeedHidden bool    `json:"feed_hidden"`
+	OnFeed     bool    `json:"on_feed"`
+	FeedURL    *string `json:"feed_url"`
+	LastError  *string `json:"last_error"`
+	CreatedAt  string  `json:"created_at"`
+	UpdatedAt  *string `json:"updated_at"`
 	// FreshBody: the text Regenerate would write, for a hand-posted post that can still change (#0635).
 	FreshBody *string `json:"fresh_body,omitempty"`
 }
@@ -496,7 +528,8 @@ func (h *AdminOutreachHandler) postView(p outreach.Post, f outreach.Facts, works
 		DestinationURL: outreach.DestinationURL(h.baseURL, f, ch, wv),
 		UTM:            outreachUTMView{Source: ch.UTMSource, Medium: ch.UTMMedium, Campaign: f.Slug, Content: wv.Name},
 		ScheduledAt:    rfc3339(p.ScheduledAt), PostedAt: rfc3339(p.PostedAt), RemoteURL: p.RemoteURL, LastError: p.LastError,
-		CreatedAt: p.CreatedAt.UTC().Format(time.RFC3339), UpdatedAt: rfc3339(p.UpdatedAt),
+		FeedHidden: p.FeedHidden,
+		CreatedAt:  p.CreatedAt.UTC().Format(time.RFC3339), UpdatedAt: rfc3339(p.UpdatedAt),
 	}
 	if p.Status != "posted" && p.Status != "queued" && !(ch.Automatic && h.channelConfigured(ch.Name)) {
 		fresh := regeneratedBody(p, f)
@@ -652,6 +685,11 @@ func (h *AdminOutreachHandler) panel(ctx context.Context, wk workshops.Workshop,
 		for _, p := range h.enabledPosts(posts) {
 			v.Posts = append(v.Posts, h.postView(p, f, wk.Status))
 		}
+		pl, err := h.loadPlacements(ctx)
+		if err != nil {
+			return v, err
+		}
+		applyFeed(pl, v.Posts)
 		v.Channels = h.channelViews(posts)
 	}
 	return v, nil
@@ -1048,6 +1086,9 @@ type patchOutreachPostRequest struct {
 	// Customized marks a hand edit so a shared-message save skips the post
 	// (#0582). Only valid with body.
 	Customized *bool `json:"customized"`
+	// HideFromFeed hides the wave's post from the website's posts feed, or
+	// shows it again (#0750). Sent on its own; works on a posted post.
+	HideFromFeed *bool `json:"hide_from_feed"`
 }
 
 // PatchPost handles PATCH /admin/outreach-posts/{id}: exactly one of
@@ -1078,6 +1119,12 @@ func (h *AdminOutreachHandler) PatchPost(w http.ResponseWriter, r *http.Request)
 
 // updatePost is PatchPost without the transport (#0699).
 func (h *AdminOutreachHandler) updatePost(ctx context.Context, ip string, actorID *int64, id int64, req patchOutreachPostRequest) (outreachPostView, error) {
+	if req.HideFromFeed != nil {
+		if req.Body != nil || req.Regenerate != nil || req.Customized != nil {
+			return outreachPostView{}, outreachRefusal(http.StatusBadRequest, "hide_from_feed", "send hide_from_feed on its own")
+		}
+		return h.setPostFeedHidden(ctx, ip, actorID, id, *req.HideFromFeed)
+	}
 	regen := req.Regenerate != nil && *req.Regenerate
 	if (req.Body != nil) == regen {
 		return outreachPostView{}, outreachRefusal(http.StatusBadRequest, "body", "send exactly one of body or regenerate")
@@ -1121,6 +1168,36 @@ func (h *AdminOutreachHandler) updatePost(ctx context.Context, ip string, actorI
 		Metadata: map[string]any{"outreach_id": updated.OutreachID, "channel": updated.Channel, "wave": updated.Wave, "regenerated": regen, "customized": updated.Customized},
 	})
 	return h.postView(updated, f, wk.Status), nil
+}
+
+// setPostFeedHidden hides the wave's post from the website's posts feed, or
+// shows it again, on every channel (#0750).
+func (h *AdminOutreachHandler) setPostFeedHidden(ctx context.Context, ip string, actorID *int64, id int64, hidden bool) (outreachPostView, error) {
+	p, n, err := h.store.SetFeedHidden(ctx, id, hidden)
+	if err != nil {
+		return outreachPostView{}, postErrorRefusal(err)
+	}
+	o, err := h.store.GetByID(ctx, p.OutreachID)
+	if err != nil {
+		return outreachPostView{}, err
+	}
+	wk, err := h.workshopFor(ctx, o.WorkshopID)
+	if err != nil {
+		return outreachPostView{}, err
+	}
+	h.recordCtx(ctx, ip, audit.TargetOutreachPost, p.ID, audit.Entry{
+		ActorID:  actorID,
+		Action:   audit.ActionOutreachPostUpdated,
+		Metadata: map[string]any{"outreach_id": p.OutreachID, "channel": p.Channel, "wave": p.Wave, "feed_hidden": hidden, "rows": n},
+	})
+	h.notifyFeed()
+	views := []outreachPostView{h.postView(p, h.facts(wk), wk.Status)}
+	pl, err := h.loadPlacements(ctx)
+	if err != nil {
+		return outreachPostView{}, err
+	}
+	applyFeed(pl, views)
+	return views[0], nil
 }
 
 // Prepare handles POST /admin/outreach-posts/{id}/prepare: create the tagged

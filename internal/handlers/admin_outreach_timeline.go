@@ -83,6 +83,10 @@ func (h *AdminOutreachHandler) timeline(ctx context.Context) (outreachTimelineVi
 	if err != nil {
 		return outreachTimelineView{}, err
 	}
+	pl, err := h.loadPlacements(ctx) // on_feed and feed_url (#0750)
+	if err != nil {
+		return outreachTimelineView{}, err
+	}
 	events := make([]outreachTimelineEvent, 0, len(picked))
 	for _, wk := range picked {
 		ev := outreachTimelineEvent{
@@ -97,6 +101,7 @@ func (h *AdminOutreachHandler) timeline(ctx context.Context) (outreachTimelineVi
 			for _, p := range h.enabledPosts(posts) {
 				ev.Posts = append(ev.Posts, h.postView(p, f, wk.Status))
 			}
+			applyFeed(pl, ev.Posts)
 		}
 		events = append(events, ev)
 	}

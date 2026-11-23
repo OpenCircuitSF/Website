@@ -46,8 +46,8 @@ func standalonePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Name: "list_standalone_posts", Method: http.MethodGet, Path: "/api/v1/standalone-posts",
 			Scope:       apitokens.ScopeGuidePostsRead,
 			Summary:     "List standalone posts (not about an event or a guide), newest first, filtered by status, channel, campaign or time.",
-			Description: "Times have a Pacific offset. Results are in get_post_performance with kind standalone.",
-		}, func(ctx context.Context, in listStandalonePostsIn) (api.List[guideposts.Post], error) {
+			Description: "Times have a Pacific offset. Results are in get_post_performance with kind standalone. on_feed and feed_url say whether a sent post shows on the website's Feed.",
+		}, func(ctx context.Context, in listStandalonePostsIn) (api.List[guidePostV1], error) {
 			return h.listStandalonePostsV1(ctx, in)
 		}),
 		api.Define(api.Operation{
@@ -58,17 +58,17 @@ func standalonePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Idempotency:      true,
 			Status:           http.StatusCreated,
 			MayBeUnavailable: true,
-			PublicEffect:     "with scheduled_for, the posts go out publicly on Bluesky, Mastodon or Discord at that time",
+			PublicEffect:     "with scheduled_for, the posts go out publicly on Bluesky, Mastodon or Discord at that time" + feedEffect,
 		}, func(ctx context.Context, in createStandalonePostsIn) (createGuidePostsOut, error) {
 			return h.createStandalonePostsV1(ctx, "create_standalone_posts", in)
 		}),
 		api.Define(api.Operation{
 			Name: "update_standalone_post", Method: http.MethodPatch, Path: "/api/v1/standalone-posts/{id}",
 			Scope:            apitokens.ScopeGuidePostsWrite,
-			Summary:          "Change a draft or scheduled standalone post's body, campaign or schedule.",
-			Description:      "Steps run in the order campaign, body, schedule.",
+			Summary:          "Change a draft or scheduled standalone post's body, campaign or schedule, or hide a standalone post from the website's Feed.",
+			Description:      "Steps run in the order campaign, body, schedule. hide_from_feed goes on its own and works on a posted post too.",
 			MayBeUnavailable: true,
-			PublicEffect:     "a scheduled_at here makes the post go out publicly at that time",
+			PublicEffect:     "a scheduled_at here makes the post go out publicly at that time" + feedEffect + "; hide_from_feed changes the website's Feed right away",
 		}, func(ctx context.Context, in updateGuidePostIn) (guideposts.Post, error) {
 			p, err := h.updateGuidePostV1(ctx, guideposts.KindStandalone, in)
 			return postInPacific(p), err
@@ -78,7 +78,7 @@ func standalonePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Scope:            apitokens.ScopeGuidePostsWrite,
 			Summary:          "Schedule a standalone post to go out at a time; a tracked draft gets its short link first.",
 			MayBeUnavailable: true,
-			PublicEffect:     "posts publicly to Bluesky, Mastodon or Discord at scheduled_at",
+			PublicEffect:     "posts publicly to Bluesky, Mastodon or Discord at scheduled_at" + feedEffect,
 		}, func(ctx context.Context, in scheduleGuidePostIn) (guideposts.Post, error) {
 			at, reason := parseScheduleAt(in.ScheduledAt, h.now())
 			if reason != "" {
@@ -107,7 +107,7 @@ func standalonePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Summary:          "Send a standalone post now, or retry a failed one; the publisher posts it shortly.",
 			Status:           http.StatusAccepted,
 			MayBeUnavailable: true,
-			PublicEffect:     "posts publicly to Bluesky, Mastodon or Discord right away",
+			PublicEffect:     "posts publicly to Bluesky, Mastodon or Discord right away" + feedEffect,
 		}, func(ctx context.Context, in guidePostIDIn) (guideposts.Post, error) {
 			if err := h.requireKind(ctx, in.ID, guideposts.KindStandalone); err != nil {
 				return guideposts.Post{}, standalonePostAPIError(err)
@@ -133,7 +133,7 @@ func standalonePostOps(h *AdminGuidePostsHandler) []api.Operation {
 	}
 }
 
-func (h *AdminGuidePostsHandler) listStandalonePostsV1(ctx context.Context, in listStandalonePostsIn) (api.List[guideposts.Post], error) {
+func (h *AdminGuidePostsHandler) listStandalonePostsV1(ctx context.Context, in listStandalonePostsIn) (api.List[guidePostV1], error) {
 	bad := map[string]string{}
 	if in.Status != nil && !slices.Contains(guidePostStatuses, *in.Status) {
 		bad["status"] = "must be one of " + strings.Join(guidePostStatuses, ", ")
@@ -145,11 +145,11 @@ func (h *AdminGuidePostsHandler) listStandalonePostsV1(ctx context.Context, in l
 		bad["to"] = "must be after from"
 	}
 	if len(bad) > 0 {
-		return api.List[guideposts.Post]{}, api.Validation(bad)
+		return api.List[guidePostV1]{}, api.Validation(bad)
 	}
 	all, err := h.store.List(ctx)
 	if err != nil {
-		return api.List[guideposts.Post]{}, err
+		return api.List[guidePostV1]{}, err
 	}
 	var items []guideposts.Post
 	for _, p := range all {
@@ -173,9 +173,13 @@ func (h *AdminGuidePostsHandler) listStandalonePostsV1(ctx context.Context, in l
 		}
 		return 0
 	})
-	return paginate(items, in.Page,
-		func(p guideposts.Post) guidePostCursor { return guidePostCursor{ID: p.ID} },
-		func(p guideposts.Post, c guidePostCursor) bool { return p.ID < c.ID })
+	rows, err := h.withFeed(ctx, items)
+	if err != nil {
+		return api.List[guidePostV1]{}, err
+	}
+	return paginate(rows, in.Page,
+		func(p guidePostV1) guidePostCursor { return guidePostCursor{ID: p.ID} },
+		func(p guidePostV1, c guidePostCursor) bool { return p.ID < c.ID })
 }
 
 // createStandalonePostsV1 validates every field, then makes one standalone

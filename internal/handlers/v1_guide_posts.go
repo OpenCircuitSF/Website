@@ -107,10 +107,42 @@ type createGuidePostsOut struct {
 }
 
 type updateGuidePostIn struct {
-	ID          int64   `json:"id" path:"id"`
-	Body        *string `json:"body,omitempty" jsonschema:"new text; {link} means the post's own short link"`
-	Campaign    *string `json:"campaign,omitempty" jsonschema:"new ShortLinks campaign; only before the post has its short link"`
-	ScheduledAt *string `json:"scheduled_at,omitempty" jsonschema:"RFC 3339 time to schedule the post for"`
+	ID           int64   `json:"id" path:"id"`
+	Body         *string `json:"body,omitempty" jsonschema:"new text; {link} means the post's own short link"`
+	Campaign     *string `json:"campaign,omitempty" jsonschema:"new ShortLinks campaign; only before the post has its short link"`
+	ScheduledAt  *string `json:"scheduled_at,omitempty" jsonschema:"RFC 3339 time to schedule the post for"`
+	HideFromFeed *bool   `json:"hide_from_feed,omitempty" jsonschema:"true takes the post off the website's Feed on every channel it went out on; false puts it back. Any status. Send it on its own"`
+}
+
+// guidePostV1 is a guide or standalone post as list_guide_posts and
+// list_standalone_posts return it: the post plus where it is on the
+// website's Feed (#0750).
+type guidePostV1 struct {
+	guideposts.Post
+	OnFeed  bool    `json:"on_feed" jsonschema:"the sent post shows on the website's Feed"`
+	FeedURL *string `json:"feed_url" jsonschema:"the post on the website's Feed; null when on_feed is false"`
+}
+
+// feedEffect ends the PublicEffect of an op that sends a post (#0750): a
+// sent post also shows on the website's posts feed.
+const feedEffect = ", and a Bluesky or Mastodon post also appears on the website's Feed"
+
+// withFeed wraps posts with their Feed placement, read once.
+func (h *AdminGuidePostsHandler) withFeed(ctx context.Context, posts []guideposts.Post) ([]guidePostV1, error) {
+	pl, err := h.loadPlacements(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]guidePostV1, 0, len(posts))
+	for _, p := range posts {
+		v := guidePostV1{Post: p}
+		if f, ok := pl.Guide(p.ID); ok {
+			u := f.URL
+			v.OnFeed, v.FeedURL = true, &u
+		}
+		out = append(out, v)
+	}
+	return out, nil
 }
 
 type scheduleGuidePostIn struct {
@@ -150,8 +182,8 @@ func guidePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Name: "list_guide_posts", Method: http.MethodGet, Path: "/api/v1/guide-posts",
 			Scope:       apitokens.ScopeGuidePostsRead,
 			Summary:     "List guide posts, newest first, filtered by status, guide, channel, campaign or time.",
-			Description: "Times have a Pacific offset. Clicks are not included; see get_guide and guide_posts_overview.",
-		}, func(ctx context.Context, in listGuidePostsIn) (api.List[guideposts.Post], error) {
+			Description: "Times have a Pacific offset. Clicks are not included; see get_guide and guide_posts_overview. on_feed and feed_url say whether a sent post shows on the website's Feed.",
+		}, func(ctx context.Context, in listGuidePostsIn) (api.List[guidePostV1], error) {
 			return h.listGuidePostsV1(ctx, in)
 		}),
 		api.Define(api.Operation{
@@ -162,17 +194,17 @@ func guidePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Idempotency:      true,
 			Status:           http.StatusCreated,
 			MayBeUnavailable: true,
-			PublicEffect:     "with scheduled_for, the posts go out publicly on Bluesky, Mastodon or Discord at that time",
+			PublicEffect:     "with scheduled_for, the posts go out publicly on Bluesky, Mastodon or Discord at that time" + feedEffect,
 		}, func(ctx context.Context, in createGuidePostsIn) (createGuidePostsOut, error) {
 			return h.createGuidePostsV1(ctx, "create_guide_posts", in)
 		}),
 		api.Define(api.Operation{
 			Name: "update_guide_post", Method: http.MethodPatch, Path: "/api/v1/guide-posts/{id}",
 			Scope:            apitokens.ScopeGuidePostsWrite,
-			Summary:          "Change a draft or scheduled guide post's body, campaign or schedule.",
-			Description:      "Steps run in the order campaign, body, schedule.",
+			Summary:          "Change a draft or scheduled guide post's body, campaign or schedule, or hide a guide post from the website's Feed.",
+			Description:      "Steps run in the order campaign, body, schedule. hide_from_feed goes on its own and works on a posted post too.",
 			MayBeUnavailable: true,
-			PublicEffect:     "a scheduled_at here makes the post go out publicly at that time",
+			PublicEffect:     "a scheduled_at here makes the post go out publicly at that time" + feedEffect + "; hide_from_feed changes the website's Feed right away",
 		}, func(ctx context.Context, in updateGuidePostIn) (guideposts.Post, error) {
 			p, err := h.updateGuidePostV1(ctx, guideposts.KindGuide, in)
 			return postInPacific(p), err
@@ -182,7 +214,7 @@ func guidePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Scope:            apitokens.ScopeGuidePostsWrite,
 			Summary:          "Schedule a guide post to go out at a time; a draft gets its short link first.",
 			MayBeUnavailable: true,
-			PublicEffect:     "posts publicly to Bluesky, Mastodon or Discord at scheduled_at",
+			PublicEffect:     "posts publicly to Bluesky, Mastodon or Discord at scheduled_at" + feedEffect,
 		}, func(ctx context.Context, in scheduleGuidePostIn) (guideposts.Post, error) {
 			at, reason := parseScheduleAt(in.ScheduledAt, h.now())
 			if reason != "" {
@@ -211,7 +243,7 @@ func guidePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			Summary:          "Send a guide post now, or retry a failed one; the publisher posts it shortly.",
 			Status:           http.StatusAccepted,
 			MayBeUnavailable: true,
-			PublicEffect:     "posts publicly to Bluesky, Mastodon or Discord right away",
+			PublicEffect:     "posts publicly to Bluesky, Mastodon or Discord right away" + feedEffect,
 		}, func(ctx context.Context, in guidePostIDIn) (guideposts.Post, error) {
 			if err := h.requireKind(ctx, in.ID, guideposts.KindGuide); err != nil {
 				return guideposts.Post{}, guidePostAPIError(err)
@@ -308,7 +340,7 @@ func guidePostTime(p guideposts.Post) time.Time {
 	return p.CreatedAt
 }
 
-func (h *AdminGuidePostsHandler) listGuidePostsV1(ctx context.Context, in listGuidePostsIn) (api.List[guideposts.Post], error) {
+func (h *AdminGuidePostsHandler) listGuidePostsV1(ctx context.Context, in listGuidePostsIn) (api.List[guidePostV1], error) {
 	bad := map[string]string{}
 	if in.Status != nil && !slices.Contains(guidePostStatuses, *in.Status) {
 		bad["status"] = "must be one of " + strings.Join(guidePostStatuses, ", ")
@@ -320,11 +352,11 @@ func (h *AdminGuidePostsHandler) listGuidePostsV1(ctx context.Context, in listGu
 		bad["to"] = "must be after from"
 	}
 	if len(bad) > 0 {
-		return api.List[guideposts.Post]{}, api.Validation(bad)
+		return api.List[guidePostV1]{}, api.Validation(bad)
 	}
 	all, err := h.store.List(ctx)
 	if err != nil {
-		return api.List[guideposts.Post]{}, err
+		return api.List[guidePostV1]{}, err
 	}
 	var items []guideposts.Post
 	for _, p := range all {
@@ -349,9 +381,13 @@ func (h *AdminGuidePostsHandler) listGuidePostsV1(ctx context.Context, in listGu
 		}
 		return 0
 	})
-	return paginate(items, in.Page,
-		func(p guideposts.Post) guidePostCursor { return guidePostCursor{ID: p.ID} },
-		func(p guideposts.Post, c guidePostCursor) bool { return p.ID < c.ID })
+	rows, err := h.withFeed(ctx, items)
+	if err != nil {
+		return api.List[guidePostV1]{}, err
+	}
+	return paginate(rows, in.Page,
+		func(p guidePostV1) guidePostCursor { return guidePostCursor{ID: p.ID} },
+		func(p guidePostV1, c guidePostCursor) bool { return p.ID < c.ID })
 }
 
 // createGuidePostsV1 validates every field, then makes one draft per
@@ -475,8 +511,8 @@ func (h *AdminGuidePostsHandler) updateCampaign(ctx context.Context, ip string, 
 // updateGuidePostV1 serves update_guide_post and, with kind standalone,
 // update_standalone_post (#0738); a post of the other kind is not found.
 func (h *AdminGuidePostsHandler) updateGuidePostV1(ctx context.Context, kind string, in updateGuidePostIn) (guideposts.Post, error) {
-	if in.Body == nil && in.Campaign == nil && in.ScheduledAt == nil {
-		return guideposts.Post{}, api.Validation(map[string]string{"body": "send body, campaign or scheduled_at"})
+	if in.Body == nil && in.Campaign == nil && in.ScheduledAt == nil && in.HideFromFeed == nil {
+		return guideposts.Post{}, api.Validation(map[string]string{"body": "send body, campaign, scheduled_at or hide_from_feed"})
 	}
 	noun := "guide post"
 	if kind == guideposts.KindStandalone {
@@ -484,6 +520,16 @@ func (h *AdminGuidePostsHandler) updateGuidePostV1(ctx context.Context, kind str
 	}
 	if err := h.requireKind(ctx, in.ID, kind); err != nil {
 		return guideposts.Post{}, postAPIError(err, noun)
+	}
+	if in.HideFromFeed != nil {
+		if in.Body != nil || in.Campaign != nil || in.ScheduledAt != nil {
+			return guideposts.Post{}, api.Validation(map[string]string{"hide_from_feed": "send hide_from_feed on its own"})
+		}
+		p, err := h.setFeedHidden(ctx, "", nil, in.ID, *in.HideFromFeed)
+		if err != nil {
+			return guideposts.Post{}, postAPIError(err, noun)
+		}
+		return p, nil
 	}
 	var at time.Time
 	if in.ScheduledAt != nil {

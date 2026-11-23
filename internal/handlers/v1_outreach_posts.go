@@ -102,10 +102,11 @@ type createOutreachPostIn struct {
 }
 
 type updateOutreachPostIn struct {
-	ID         int64   `json:"id" path:"id"`
-	Body       *string `json:"body,omitempty" jsonschema:"new post text; send this or regenerate, not both"`
-	Regenerate *bool   `json:"regenerate,omitempty" jsonschema:"true redrafts the body from the template with the post's link"`
-	Customized *bool   `json:"customized,omitempty" jsonschema:"with body: mark a hand edit so a shared-message save skips this post"`
+	ID           int64   `json:"id" path:"id"`
+	Body         *string `json:"body,omitempty" jsonschema:"new post text; send this or regenerate, not both"`
+	Regenerate   *bool   `json:"regenerate,omitempty" jsonschema:"true redrafts the body from the template with the post's link"`
+	Customized   *bool   `json:"customized,omitempty" jsonschema:"with body: mark a hand edit so a shared-message save skips this post"`
+	HideFromFeed *bool   `json:"hide_from_feed,omitempty" jsonschema:"true takes the wave's post off the website's Feed on every channel; false puts it back. Works on a posted post. Send it on its own"`
 }
 
 // outreachPostInPacific gives a post view's times a Pacific offset.
@@ -151,11 +152,12 @@ func outreachWriteOperations(h *AdminOutreachHandler) []api.Operation {
 		}),
 		api.Define(api.Operation{
 			Name: "update_outreach_post", Method: http.MethodPatch, Path: "/api/v1/outreach-posts/{id}",
-			Scope:       apitokens.ScopeOutreachWrite,
-			Summary:     "Change an outreach post's body, or regenerate it from the template.",
-			Description: "Send exactly one of body or regenerate. A posted or sending post cannot change.",
+			Scope:        apitokens.ScopeOutreachWrite,
+			Summary:      "Change an outreach post's body, regenerate it from the template, or hide it from the website's Feed.",
+			Description:  "Send exactly one of body, regenerate or hide_from_feed. A posted or sending post's body cannot change; hide_from_feed works on a posted post.",
+			PublicEffect: "hide_from_feed changes the website's Feed right away",
 		}, func(ctx context.Context, in updateOutreachPostIn) (outreachPostView, error) {
-			v, err := h.updatePost(ctx, "", nil, in.ID, patchOutreachPostRequest{Body: in.Body, Regenerate: in.Regenerate, Customized: in.Customized})
+			v, err := h.updatePost(ctx, "", nil, in.ID, patchOutreachPostRequest{Body: in.Body, Regenerate: in.Regenerate, Customized: in.Customized, HideFromFeed: in.HideFromFeed})
 			if err != nil {
 				return outreachPostView{}, outreachAPIError(err)
 			}

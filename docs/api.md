@@ -246,7 +246,8 @@ curl -s -H "Authorization: Bearer $OCSF_API_KEY" $B/guides/esp32-c3-wont-upload
 
 A guide post is one post on one channel (`bluesky`, `mastodon` or `discord`) for one
 topic guide. It has its own tracked short link in a ShortLinks campaign. Its
-status is `draft`, `scheduled`, `queued`, `posted` or `failed`.
+status is `draft`, `scheduled`, `queued`, `posted` or `failed`. A post sent
+to Bluesky or Mastodon also appears on the website's Feed.
 
 **`list_channels`**, `GET /channels`, shows whether each channel is connected,
 its character limit, and how URLs are counted. Bluesky counts 300 graphemes
@@ -270,7 +271,9 @@ curl -s -H "Authorization: Bearer $OCSF_API_KEY" $B/guide-posts/overview
 
 **`list_guide_posts`**, `GET /guide-posts`, lists posts newest first. It takes
 the filters `status`, `slug`, `channel`, `campaign`, `from` and `to`. `from`
-and `to` take any offset. Its times come back with a Pacific offset.
+and `to` take any offset. Its times come back with a Pacific offset. Each post
+also has `feed_hidden`, `on_feed` (it shows on the website's Feed) and
+`feed_url` (`…/feed#<id>`, or `null`).
 
 ```sh
 curl -s -H "Authorization: Bearer $OCSF_API_KEY" "$B/guide-posts?campaign=guides-2026-12&status=scheduled"
@@ -340,12 +343,18 @@ scheduled post to draft.
 
 **`update_guide_post`**, `PATCH /guide-posts/{id}`, is **PUBLIC when
 `scheduled_at` is set**. It changes `body`, `campaign` (only before the post has
-its short link) and `scheduled_at`, in that order.
+its short link) and `scheduled_at`, in that order. It is also **PUBLIC with
+`hide_from_feed`**: that field goes on its own, works on a posted post, and
+hides (`true`) or shows (`false`) the post on the website's Feed on every
+channel it went out on.
 
 ```sh
 curl -s -X PATCH $B/guide-posts/42 \
   -H "Authorization: Bearer $OCSF_API_KEY" -H 'Content-Type: application/json' \
   -d '{"body":"Board stuck? Hold BOOT, tap RESET. {link}"}'
+curl -s -X PATCH $B/guide-posts/42 \
+  -H "Authorization: Bearer $OCSF_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"hide_from_feed":true}'
 ```
 
 **`send_guide_post`**, `POST /guide-posts/{id}/send`, is **PUBLIC**. It queues
@@ -388,7 +397,8 @@ card; the URL in the text is clickable. The campaign defaults to
 `posts-YYYY-MM` for the current Pacific month.
 
 **`list_standalone_posts`**, `GET /standalone-posts`, lists them newest first,
-with the filters `status`, `channel`, `campaign`, `from` and `to`.
+with the filters `status`, `channel`, `campaign`, `from` and `to`. Each post
+has `feed_hidden`, `on_feed` and `feed_url`, as in `list_guide_posts`.
 
 ```sh
 curl -s -H "Authorization: Bearer $OCSF_API_KEY" "$B/standalone-posts?status=scheduled"
@@ -428,6 +438,8 @@ curl -s -X POST $B/standalone-posts \
 **`update_standalone_post`**, `PATCH /standalone-posts/{id}`, is **PUBLIC when
 `scheduled_at` is set**; it takes `body`, `campaign` and `scheduled_at` like
 `update_guide_post`. On an untracked post `{link}` means its URL as written.
+It takes `hide_from_feed` on its own too, and is then PUBLIC, as in
+`update_guide_post`.
 
 **`schedule_standalone_post`**, `POST /standalone-posts/{id}/schedule`, is
 **PUBLIC** and takes `{"scheduled_at": "…"}`; a tracked draft gets its short
@@ -603,11 +615,11 @@ curl -s -X POST $B/cadence-rules \
 ### Outreach (`outreach:read`, `outreach:write`)
 
 - **`list_outreach`**, `GET /outreach`: every event with outreach, with post counts by status (paged).
-- **`get_event_outreach`**, `GET /events/{id}/outreach`: the event's outreach panel, plus `started`.
+- **`get_event_outreach`**, `GET /events/{id}/outreach`: the event's outreach panel, plus `started`. Each post has `feed_hidden`, `on_feed` and `feed_url`.
 - **`outreach_connections_status`**, `GET /outreach/connections`: connection status, booleans and sources only.
 - **`start_event_outreach`**, `POST /events/{id}/outreach`: start outreach for a published event (its campaign and tracked links); repeating it returns the existing outreach.
 - **`create_outreach_post`**, `POST /outreach/{id}/posts`: a draft post for one `channel` and `wave`; `body` omitted is drafted from the template. Takes `Idempotency-Key`; `201`.
-- **`update_outreach_post`**, `PATCH /outreach-posts/{id}`: exactly one of `body` or `regenerate: true`. `409` once posted or sending.
+- **`update_outreach_post`**, `PATCH /outreach-posts/{id}`: exactly one of `body`, `regenerate: true` or `hide_from_feed`; `hide_from_feed` covers the wave's posts on every channel, works once posted, and is public. `409` when a posted or sending post's body would change.
 - **`delete_outreach_post`**, `DELETE /outreach-posts/{id}`: destructive; `409` once posted or sending.
 - **`reset_event_outreach`**, `POST /events/{id}/outreach/reset`: destructive; removes every post and flyer, refused (`409`) once anything is public.
 - **`draft_event_outreach`**, `POST /events/{id}/outreach/draft-all`: drafts every empty slot in `announce` plus any `waves` named; existing posts are skipped. No ShortLinks call; `409` before outreach starts.

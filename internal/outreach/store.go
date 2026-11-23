@@ -72,6 +72,8 @@ type Post struct {
 	// "Delete and redo" never recovers the deleted post. 0 keeps the original
 	// keys.
 	AttemptGeneration int
+	// FeedHidden keeps the post off the website's posts feed (#0750).
+	FeedHidden bool
 }
 
 // Prepared reports whether the post's short link exists.
@@ -109,13 +111,13 @@ func scanOutreach(row pgx.Row) (Outreach, error) {
 
 const postColumns = `id, outreach_id, channel, wave, body, status, source_fingerprint, customized,
 	short_link_key, short_url, remote_id, remote_url, last_error,
-	scheduled_at, posted_at, updated_at, created_at, attempt_generation`
+	scheduled_at, posted_at, updated_at, created_at, attempt_generation, feed_hidden`
 
 func scanPost(row pgx.Row) (Post, error) {
 	var p Post
 	err := row.Scan(&p.ID, &p.OutreachID, &p.Channel, &p.Wave, &p.Body, &p.Status, &p.SourceFingerprint, &p.Customized,
 		&p.ShortLinkKey, &p.ShortURL, &p.RemoteID, &p.RemoteURL, &p.LastError,
-		&p.ScheduledAt, &p.PostedAt, &p.UpdatedAt, &p.CreatedAt, &p.AttemptGeneration)
+		&p.ScheduledAt, &p.PostedAt, &p.UpdatedAt, &p.CreatedAt, &p.AttemptGeneration, &p.FeedHidden)
 	return p, err
 }
 
@@ -242,6 +244,20 @@ func (s *Store) ListPostsByOutreach(ctx context.Context, outreachIDs []int64) (m
 		out[p.OutreachID] = append(out[p.OutreachID], p)
 	}
 	return out, rows.Err()
+}
+
+// SetFeedHidden (#0750) hides a wave's post from the website's posts feed,
+// or shows it again, on every row with the same outreach and wave (every
+// channel). Any status; updated_at is untouched. It returns the named row and
+// the number of rows written, or ErrNotFound for an unknown id.
+func (s *Store) SetFeedHidden(ctx context.Context, id int64, hidden bool) (Post, int64, error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE outreach_posts SET feed_hidden = $2
+		 WHERE (outreach_id, wave) = (SELECT outreach_id, wave FROM outreach_posts WHERE id = $1)`, id, hidden)
+	if err != nil {
+		return Post{}, 0, err
+	}
+	p, err := s.GetPost(ctx, id)
+	return p, tag.RowsAffected(), err
 }
 
 // GetPost returns one post, or ErrNotFound.

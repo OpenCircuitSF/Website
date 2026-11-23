@@ -25,12 +25,12 @@ const maxErrorChars = 500
 const HeldUnknownGuideMessage = "Held: this guide no longer exists on the site."
 
 const postColumns = `id, kind, guide_slug, channel, body, link_url, tracked, destination_url, campaign_slug, short_link_key, short_url,
-	status, scheduled_at, posted_at, remote_id, remote_url, last_error, attempt_generation, created_at, updated_at`
+	status, scheduled_at, posted_at, remote_id, remote_url, last_error, attempt_generation, created_at, updated_at, feed_hidden`
 
 func scanPost(row pgx.Row) (Post, error) {
 	var p Post
 	err := row.Scan(&p.ID, &p.Kind, &p.GuideSlug, &p.Channel, &p.Body, &p.LinkURL, &p.Tracked, &p.DestinationURL, &p.CampaignSlug, &p.ShortLinkKey, &p.ShortURL,
-		&p.Status, &p.ScheduledAt, &p.PostedAt, &p.RemoteID, &p.RemoteURL, &p.LastError, &p.AttemptGeneration, &p.CreatedAt, &p.UpdatedAt)
+		&p.Status, &p.ScheduledAt, &p.PostedAt, &p.RemoteID, &p.RemoteURL, &p.LastError, &p.AttemptGeneration, &p.CreatedAt, &p.UpdatedAt, &p.FeedHidden)
 	return p, err
 }
 
@@ -129,6 +129,20 @@ func (s *Store) List(ctx context.Context) ([]Post, error) {
 		out = append(out, p)
 	}
 	return out, rows.Err()
+}
+
+// SetFeedHidden (#0750) hides the post from the website's posts feed, or
+// shows it again, on every row of its post_group (every channel it went out
+// on). Any status; updated_at is untouched. It returns the row id names and
+// the number of rows written, or ErrNotFound for an unknown id.
+func (s *Store) SetFeedHidden(ctx context.Context, id int64, hidden bool) (Post, int64, error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE guide_posts SET feed_hidden = $2
+		 WHERE post_group = (SELECT post_group FROM guide_posts WHERE id = $1)`, id, hidden)
+	if err != nil {
+		return Post{}, 0, err
+	}
+	p, err := s.Get(ctx, id)
+	return p, tag.RowsAffected(), err
 }
 
 // Get returns one post, or ErrNotFound.

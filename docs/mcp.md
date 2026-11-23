@@ -129,7 +129,7 @@ for DESTRUCTIVE, and `readOnlyHint` for every read.
 | | `guide_posts_overview` | | `guide_posts:read` | |
 | | `list_guide_posts` | | `guide_posts:read` | |
 | | `create_guide_posts` | PUBLIC (when `scheduled_for` is set) | `guide_posts:write` | yes |
-| | `update_guide_post` | PUBLIC (when `scheduled_at` is set) | `guide_posts:write` | |
+| | `update_guide_post` | PUBLIC (when `scheduled_at` or `hide_from_feed` is set) | `guide_posts:write` | |
 | | `schedule_guide_post` | PUBLIC | `guide_posts:write` | |
 | | `unschedule_guide_post` | | `guide_posts:write` | |
 | | `send_guide_post` | PUBLIC | `guide_posts:write` | |
@@ -137,7 +137,7 @@ for DESTRUCTIVE, and `readOnlyHint` for every read.
 | | `delete_guide_post` | DESTRUCTIVE | `guide_posts:write` | |
 | Standalone posts | `list_standalone_posts` | | `guide_posts:read` | |
 | | `create_standalone_posts` | PUBLIC (when `scheduled_for` is set) | `guide_posts:write` | yes |
-| | `update_standalone_post` | PUBLIC (when `scheduled_at` is set) | `guide_posts:write` | |
+| | `update_standalone_post` | PUBLIC (when `scheduled_at` or `hide_from_feed` is set) | `guide_posts:write` | |
 | | `schedule_standalone_post` | PUBLIC | `guide_posts:write` | |
 | | `unschedule_standalone_post` | | `guide_posts:write` | |
 | | `send_standalone_post` | PUBLIC | `guide_posts:write` | |
@@ -161,7 +161,7 @@ for DESTRUCTIVE, and `readOnlyHint` for every read.
 | | `outreach_connections_status` | | `outreach:read` | |
 | | `start_event_outreach` | | `outreach:write` | |
 | | `create_outreach_post` | | `outreach:write` | yes |
-| | `update_outreach_post` | | `outreach:write` | |
+| | `update_outreach_post` | PUBLIC (with `hide_from_feed`) | `outreach:write` | |
 | | `delete_outreach_post` | DESTRUCTIVE | `outreach:write` | |
 | | `reset_event_outreach` | DESTRUCTIVE | `outreach:write` | |
 | | `draft_event_outreach` | | `outreach:write` | |
@@ -195,6 +195,12 @@ for DESTRUCTIVE, and `readOnlyHint` for every read.
 | | `get_post_performance` | | `engagement:read` | |
 | Mailing list | `get_subscriber_summary` | | `engagement:read` | |
 | | `get_subscriber_growth` | | `engagement:read` | |
+
+A post sent to Bluesky or Mastodon also appears on the website's Feed
+(`#0750`). `list_guide_posts`, `list_standalone_posts` and
+`get_event_outreach` give each post `on_feed` and `feed_url`; the three update
+tools take `hide_from_feed` to take a post off the Feed or put it back, under
+their existing scopes.
 
 A failed tool call is a tool error (`isError`) whose text is the v1 error
 envelope, `{"error":{"code":…,"message":…,"fields":…}}`, so the model can read

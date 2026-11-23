@@ -11,6 +11,7 @@ import (
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/api"
 	"github.com/brennanMKE/OpenCircuitSF/internal/audit"
+	"github.com/brennanMKE/OpenCircuitSF/internal/feed"
 	"github.com/brennanMKE/OpenCircuitSF/internal/guideposts"
 	"github.com/brennanMKE/OpenCircuitSF/internal/guides"
 	"github.com/brennanMKE/OpenCircuitSF/internal/middleware"
@@ -34,6 +35,13 @@ type guidePostStore interface {
 	DeleteDraft(ctx context.Context, id int64) (guideposts.Post, error)
 	CopyAsDraftInGroup(ctx context.Context, group string, id int64, base, campaign string) (guideposts.Post, error)
 	ClickKeys(ctx context.Context) ([]guideposts.CampaignKeys, error)
+	SetFeedHidden(ctx context.Context, id int64, hidden bool) (guideposts.Post, int64, error)
+}
+
+// feedPlacements is the narrow seam over *feed.Store (#0750): which post rows
+// show on the website's posts feed, and where.
+type feedPlacements interface {
+	Placements(ctx context.Context) (feed.Placements, error)
 }
 
 // guidePostLinker mints a draft's short link; *guideposts.Linker.
@@ -78,7 +86,10 @@ type AdminGuidePostsHandler struct {
 	// feedChanged is called whenever a change can alter the public posts
 	// feed (#0745); nil does nothing.
 	feedChanged func()
-	now         func() time.Time
+	// placements reports on_feed and feed_url (#0750); nil reports every
+	// post off the feed.
+	placements feedPlacements
+	now        func() time.Time
 }
 
 // NewAdminGuidePostsHandler builds the handler. A nil or unconfigured stats
@@ -100,6 +111,19 @@ func (h *AdminGuidePostsHandler) notifyFeed() {
 	if h.feedChanged != nil {
 		h.feedChanged()
 	}
+}
+
+// SetFeedPlacements attaches the feed lookup behind on_feed and feed_url
+// (#0750); nil reports every post off the feed.
+func (h *AdminGuidePostsHandler) SetFeedPlacements(p feedPlacements) { h.placements = p }
+
+// loadPlacements reads the feed's placements, or nil when none is attached. A
+// lookup on the nil map reports "not on the feed".
+func (h *AdminGuidePostsHandler) loadPlacements(ctx context.Context) (feed.Placements, error) {
+	if h.placements == nil {
+		return nil, nil
+	}
+	return h.placements.Placements(ctx)
 }
 
 // SetSignups attaches the signup reader; nil turns signup counts off.
@@ -185,6 +209,10 @@ type guidePostView struct {
 	// Engagement is a posted post's latest reaction snapshot (#0708), or
 	// null until the tracker captures one.
 	Engagement *engagementView `json:"engagement"`
+	// OnFeed and FeedURL say whether and where the post shows on the
+	// website's posts feed (#0750).
+	OnFeed  bool    `json:"on_feed"`
+	FeedURL *string `json:"feed_url"`
 }
 
 type guideShareView struct {
@@ -326,6 +354,17 @@ func (h *AdminGuidePostsHandler) List(w http.ResponseWriter, r *http.Request) {
 	if err := h.fillGuideEngagement(ctx, resp.Posts); err != nil {
 		writeGuidePostError(w, err)
 		return
+	}
+	pl, err := h.loadPlacements(ctx)
+	if err != nil {
+		writeGuidePostError(w, err)
+		return
+	}
+	for i := range resp.Posts {
+		if p, ok := pl.Guide(resp.Posts[i].ID); ok {
+			u := p.URL
+			resp.Posts[i].OnFeed, resp.Posts[i].FeedURL = true, &u
+		}
 	}
 	for _, name := range outreach.AutomaticChannelNames() {
 		ch, _ := outreach.ChannelByName(name)
@@ -506,6 +545,18 @@ func (h *AdminGuidePostsHandler) updateBody(ctx context.Context, ip string, acto
 		return guideposts.Post{}, err
 	}
 	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostUpdated, Metadata: map[string]any{"kind": p.Kind, "slug": p.GuideSlug, "channel": p.Channel}})
+	return p, nil
+}
+
+// setFeedHidden hides the post from the website's posts feed, or shows it
+// again, on every channel it went out on (#0750).
+func (h *AdminGuidePostsHandler) setFeedHidden(ctx context.Context, ip string, actorID *int64, id int64, hidden bool) (guideposts.Post, error) {
+	p, n, err := h.store.SetFeedHidden(ctx, id, hidden)
+	if err != nil {
+		return guideposts.Post{}, err
+	}
+	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostUpdated, Metadata: map[string]any{"kind": p.Kind, "slug": p.GuideSlug, "channel": p.Channel, "feed_hidden": hidden, "rows": n}})
+	h.notifyFeed()
 	return p, nil
 }
 
@@ -704,13 +755,24 @@ func (h *AdminGuidePostsHandler) Patch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Body string `json:"body"`
+		Body         *string `json:"body"`
+		HideFromFeed *bool   `json:"hide_from_feed"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
-	p, err := h.updateBody(r.Context(), clientIP(r), &actorID, id, req.Body)
+	if (req.Body == nil) == (req.HideFromFeed == nil) {
+		writeError(w, http.StatusBadRequest, "send body or hide_from_feed")
+		return
+	}
+	var p guideposts.Post
+	var err error
+	if req.HideFromFeed != nil {
+		p, err = h.setFeedHidden(r.Context(), clientIP(r), &actorID, id, *req.HideFromFeed)
+	} else {
+		p, err = h.updateBody(r.Context(), clientIP(r), &actorID, id, *req.Body)
+	}
 	if err != nil {
 		writeGuidePostError(w, err)
 		return

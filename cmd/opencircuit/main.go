@@ -430,6 +430,9 @@ func servePostgres(cfg *config.Config) error {
 	// caches (the public API's and the SEO ones) through site.Invalidate.
 	adminOutreachH.SetFeedChanged(site.Invalidate)
 	adminGuidePostsH.SetFeedChanged(site.Invalidate)
+	// #0750: on_feed and feed_url on the admin post lists, v1 and ocsf.
+	adminGuidePostsH.SetFeedPlacements(postsFeedStore)
+	adminOutreachH.SetFeedPlacements(postsFeedStore)
 	adminOutreachH.SetGuidePosts(adminGuidePostsH)
 	conns.OnChange(func(c outreachconn.Changed) {
 		if c.ShortLinks {

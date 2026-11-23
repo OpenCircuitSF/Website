@@ -569,3 +569,39 @@ func TestCopyAsDraftInGroup(t *testing.T) {
 		t.Fatal("source joined the copy's group")
 	}
 }
+
+func TestSetFeedHiddenCoversPostGroup(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	a := create(t, s, "baud-rate", "bluesky", "", "")
+	b := create(t, s, "baud-rate", "mastodon", "", "")
+	other := create(t, s, "baud-rate", "bluesky", "", "")
+	grp := fmt.Sprintf("feed-hide-%d", a.ID)
+	if _, err := s.pool.Exec(ctx, `UPDATE guide_posts SET post_group = $1 WHERE id = ANY($2)`, grp, []int64{a.ID, b.ID}); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := s.Get(ctx, a.ID)
+	p, n, err := s.SetFeedHidden(ctx, a.ID, true)
+	if err != nil || n != 2 || !p.FeedHidden {
+		t.Fatalf("hide: n=%d hidden=%v err=%v", n, p.FeedHidden, err)
+	}
+	for id, want := range map[int64]bool{a.ID: true, b.ID: true, other.ID: false} {
+		got, err := s.Get(ctx, id)
+		if err != nil || got.FeedHidden != want {
+			t.Errorf("row %d: hidden=%v err=%v, want %v", id, got.FeedHidden, err, want)
+		}
+	}
+	after, _ := s.Get(ctx, a.ID)
+	if (before.UpdatedAt == nil) != (after.UpdatedAt == nil) || (before.UpdatedAt != nil && !before.UpdatedAt.Equal(*after.UpdatedAt)) {
+		t.Errorf("updated_at changed: %v -> %v", before.UpdatedAt, after.UpdatedAt)
+	}
+	if _, n, err := s.SetFeedHidden(ctx, a.ID, false); err != nil || n != 2 {
+		t.Fatalf("show: n=%d err=%v", n, err)
+	}
+	if got, _ := s.Get(ctx, b.ID); got.FeedHidden {
+		t.Error("show did not restore sibling")
+	}
+	if _, _, err := s.SetFeedHidden(ctx, other.ID+1_000_000, true); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown id err = %v", err)
+	}
+}

@@ -244,3 +244,30 @@ func TestListPostsByOutreach(t *testing.T) {
 		t.Errorf("empty ask = %v, %v", none, err)
 	}
 }
+
+func TestSetFeedHiddenCoversWave(t *testing.T) {
+	s := NewStore(testPool(t))
+	ctx := context.Background()
+	o, a := seedPost(t, s, "a")
+	b, err := s.CreatePost(ctx, o.ID, "mastodon", "announce", "b", "fp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := s.CreatePost(ctx, o.ID, "bluesky", "reminder", "c", "fp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, n, err := s.SetFeedHidden(ctx, a.ID, true)
+	if err != nil || n != 2 || !p.FeedHidden {
+		t.Fatalf("hide: n=%d hidden=%v err=%v", n, p.FeedHidden, err)
+	}
+	for id, want := range map[int64]bool{a.ID: true, b.ID: true, other.ID: false} {
+		got, err := s.GetPost(ctx, id)
+		if err != nil || got.FeedHidden != want {
+			t.Errorf("post %d: hidden=%v err=%v, want %v", id, got.FeedHidden, err, want)
+		}
+	}
+	if _, _, err := s.SetFeedHidden(ctx, other.ID+1_000_000, true); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown id err = %v", err)
+	}
+}
