@@ -363,19 +363,28 @@ export interface ChannelOutcome {
 
 const errText = (e: unknown) => asSentence(e instanceof Error ? e.message : String(e));
 
+/** A fresh post group (#0744): 32 lowercase hex characters. Every
+ * per-channel create of one share sends the same group, so the posts feed
+ * shows them as one item. */
+export function newPostGroup(): string {
+  return crypto.randomUUID().replaceAll('-', '');
+}
+
 /** Creates one draft per channel, in order, then schedules each one when
- * `schedule` is given. A failure on one channel never stops the next one. The
- * failure is recorded on that channel's outcome. This function never throws. */
+ * `schedule` is given. `group` is passed to every channel's create. A failure
+ * on one channel never stops the next one. The failure is recorded on that
+ * channel's outcome. This function never throws. */
 export async function createAcross(
   channels: Pick<GuidePostChannel, 'name' | 'label'>[],
-  create: (channel: string) => Promise<GuidePostCreated>,
+  group: string,
+  create: (channel: string, group: string) => Promise<GuidePostCreated>,
   schedule: ((id: number) => Promise<unknown>) | null,
 ): Promise<ChannelOutcome[]> {
   const out: ChannelOutcome[] = [];
   for (const c of channels) {
     const o: ChannelOutcome = { channel: c.name, label: c.label, post: null, linkError: null, error: null, scheduled: false, scheduleError: null };
     try {
-      const r = await create(c.name);
+      const r = await create(c.name, group);
       o.post = r.post;
       o.linkError = r.link_error;
     } catch (e) {

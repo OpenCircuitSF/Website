@@ -26,6 +26,7 @@
     campaignHint,
     canScheduleAgainTogether,
     createAcross,
+    newPostGroup,
     clicksErrorMessage,
     defaultScheduleAt,
     groupShares,
@@ -174,7 +175,8 @@
     const idFor = new Map(posts.map((p) => [p.channel, p.id]));
     const outcomes = await createAcross(
       posts.map((p) => channelFor(p.channel)),
-      (channel) => copyGuidePost(idFor.get(channel) as number, campaign),
+      newPostGroup(),
+      (channel, group) => copyGuidePost(idFor.get(channel) as number, campaign, group),
       null,
     );
     dialogInFlight = false;

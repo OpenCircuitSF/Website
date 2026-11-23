@@ -9,6 +9,7 @@ import {
   campaignTotals,
   canScheduleAgainTogether,
   createAcross,
+  newPostGroup,
   createButtonLabel,
   defaultTickedChannels,
   clicksErrorMessage,
@@ -255,6 +256,7 @@ describe('#0665 one draft, several channels', () => {
     const scheduled: number[] = [];
     const outcomes = await createAcross(
       [bluesky, mastodon],
+      'grp-test-0001',
       async (ch) => {
         calls.push(ch);
         return ch === 'bluesky' ? created(10, ch, 'https://go.opencircuitsf.com/u/a') : created(11, ch, 'https://go.opencircuitsf.com/u/b');
@@ -277,6 +279,7 @@ describe('#0665 one draft, several channels', () => {
     const scheduled: number[] = [];
     const outcomes = await createAcross(
       [bluesky, mastodon],
+      'grp-test-0001',
       async (ch) => {
         if (ch === 'bluesky') throw new Error('Bluesky rejected the request');
         return created(11, ch, 'https://go.opencircuitsf.com/u/b');
@@ -297,6 +300,7 @@ describe('#0665 one draft, several channels', () => {
   it('reports a short-link failure and a schedule failure per channel', async () => {
     const outcomes = await createAcross(
       [bluesky, mastodon],
+      'grp-test-0001',
       async (ch) => (ch === 'bluesky' ? created(10, ch, null, 'not_configured') : created(11, ch, 'https://go.opencircuitsf.com/u/b')),
       async (id) => {
         if (id === 11) throw new Error('scheduled time is in the past');
@@ -306,6 +310,26 @@ describe('#0665 one draft, several channels', () => {
     expect(msg).toContain('Bluesky draft created, but its short link could not be made');
     expect(msg).toContain('Mastodon draft created with https://go.opencircuitsf.com/u/b. It was not scheduled: scheduled time is in the past.');
     expect(outcomes[1]).toMatchObject({ scheduled: false, scheduleError: 'scheduled time is in the past.' });
+  });
+
+  it('newPostGroup returns 32 hex characters and differs each call', () => {
+    const a = newPostGroup();
+    expect(a).toMatch(/^[0-9a-f]{32}$/);
+    expect(newPostGroup()).not.toBe(a);
+  });
+
+  it('createAcross passes one group to every channel', async () => {
+    const seen: string[] = [];
+    await createAcross(
+      [bluesky, mastodon],
+      'grp-shared-01',
+      async (ch, g) => {
+        seen.push(g);
+        return created(ch === 'bluesky' ? 10 : 11, ch, null);
+      },
+      null,
+    );
+    expect(seen).toEqual(['grp-shared-01', 'grp-shared-01']);
   });
 
   it('groups posts made together into one share', () => {

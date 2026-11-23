@@ -11,7 +11,7 @@ const listGuidePosts = vi.fn<() => Promise<GuidePostsList>>();
 const getGuidePostsOverview = vi.fn<() => Promise<GuidePostsOverview>>();
 const createGuidePost = vi.fn<(req: unknown) => Promise<GuidePostCreated>>();
 const sendGuidePost = vi.fn<(id: number) => Promise<unknown>>();
-const copyGuidePost = vi.fn<(id: number, c: string) => Promise<GuidePostCreated>>();
+const copyGuidePost = vi.fn<(id: number, c: string, g?: string) => Promise<GuidePostCreated>>();
 const scheduleGuidePost = vi.fn<(id: number, at: string) => Promise<unknown>>();
 const createStandalonePost = vi.fn<(req: unknown) => Promise<GuidePostCreated>>();
 vi.mock('../../lib/api', () => ({
@@ -20,7 +20,7 @@ vi.mock('../../lib/api', () => ({
   getGuidePostsOverview: () => getGuidePostsOverview(),
   createGuidePost: (req: unknown) => createGuidePost(req),
   sendGuidePost: (id: number) => sendGuidePost(id),
-  copyGuidePost: (id: number, c: string) => copyGuidePost(id, c),
+  copyGuidePost: (id: number, c: string, g?: string) => (g === undefined ? copyGuidePost(id, c) : copyGuidePost(id, c, g)),
   updateGuidePost: vi.fn(),
   scheduleGuidePost: (id: number, at: string) => scheduleGuidePost(id, at),
   unscheduleGuidePost: vi.fn(),
@@ -196,8 +196,12 @@ describe('GuidePosts', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Drafts only' }));
     await fireEvent.click(screen.getByRole('button', { name: 'Create drafts' }));
     await waitFor(() => expect(createGuidePost).toHaveBeenCalledTimes(2));
-    expect(createGuidePost).toHaveBeenNthCalledWith(1, { slug: 'blink-led', channel: 'bluesky', campaign: 'guides-2026-11', body: BODY });
-    expect(createGuidePost).toHaveBeenNthCalledWith(2, { slug: 'blink-led', channel: 'mastodon', campaign: 'guides-2026-11', body: BODY });
+    const grp = expect.any(String);
+    expect(createGuidePost).toHaveBeenNthCalledWith(1, { slug: 'blink-led', channel: 'bluesky', campaign: 'guides-2026-11', body: BODY, post_group: grp });
+    expect(createGuidePost).toHaveBeenNthCalledWith(2, { slug: 'blink-led', channel: 'mastodon', campaign: 'guides-2026-11', body: BODY, post_group: grp });
+    const groups = createGuidePost.mock.calls.map((c) => (c[0] as { post_group: string }).post_group);
+    expect(groups[0]).toMatch(/^[0-9a-f]{32}$/);
+    expect(groups[1]).toBe(groups[0]);
     expect(scheduleGuidePost).not.toHaveBeenCalled();
     await waitFor(() =>
       expect(screen.getByRole('status').textContent).toContain(
@@ -226,6 +230,12 @@ describe('GuidePosts', () => {
     expect((screen.getByLabelText('Bluesky') as HTMLInputElement).checked).toBe(false);
     expect((screen.getByLabelText('Mastodon') as HTMLInputElement).checked).toBe(true);
     expect(screen.getByRole('button', { name: 'Create draft' })).toBeTruthy();
+    // The retry joins the first attempt's post group (#0744).
+    await fireEvent.click(screen.getByRole('button', { name: 'Create draft' }));
+    await waitFor(() => expect(createGuidePost).toHaveBeenCalledTimes(3));
+    const groups = createGuidePost.mock.calls.map((c) => (c[0] as { post_group: string }).post_group);
+    expect(groups[2]).toBe(groups[0]);
+    expect(groups[1]).toBe(groups[0]);
   });
 
   it('schedules both new drafts for the chosen time and reports a schedule failure per channel', async () => {
@@ -293,8 +303,9 @@ describe('GuidePosts', () => {
     await fireEvent.input(input, { target: { value: 'guides-winter' } });
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Create drafts' }));
     await waitFor(() => expect(copyGuidePost).toHaveBeenCalledTimes(2));
-    expect(copyGuidePost).toHaveBeenNthCalledWith(1, 1, 'guides-winter');
-    expect(copyGuidePost).toHaveBeenNthCalledWith(2, 2, 'guides-winter');
+    expect(copyGuidePost).toHaveBeenNthCalledWith(1, 1, 'guides-winter', expect.any(String));
+    expect(copyGuidePost).toHaveBeenNthCalledWith(2, 2, 'guides-winter', expect.any(String));
+    expect(copyGuidePost.mock.calls[1][2]).toBe(copyGuidePost.mock.calls[0][2]);
     await waitFor(() =>
       expect(screen.getByRole('status').textContent).toContain(
         'Bluesky draft created with https://go.opencircuitsf.com/u/n1. Mastodon draft created with https://go.opencircuitsf.com/u/n2.',
@@ -423,7 +434,11 @@ describe('GuidePosts', () => {
       link: 'https://example.test/news',
       track_link: false,
       campaign: 'posts-2026-11',
+      post_group: expect.any(String),
     });
+    const groups = createStandalonePost.mock.calls.map((c) => (c[0] as { post_group: string }).post_group);
+    expect(groups[0]).toMatch(/^[0-9a-f]{32}$/);
+    expect(groups[1]).toBe(groups[0]);
     expect(createGuidePost).not.toHaveBeenCalled();
     expect(scheduleGuidePost).not.toHaveBeenCalled();
   });

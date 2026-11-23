@@ -1675,7 +1675,13 @@ export function getGuidePostsOverview(): Promise<GuidePostsOverview> {
 }
 
 /** POST /admin/guide-posts: a new draft; its short link is minted here. */
-export function createGuidePost(req: { slug: string; channel: string; campaign: string; body: string }): Promise<GuidePostCreated> {
+export function createGuidePost(req: {
+  slug: string;
+  channel: string;
+  campaign: string;
+  body: string;
+  post_group: string;
+}): Promise<GuidePostCreated> {
   return apiPost<GuidePostCreated>('/admin/guide-posts', req);
 }
 
@@ -1688,6 +1694,7 @@ export function createStandalonePost(req: {
   link: string;
   track_link: boolean;
   campaign: string;
+  post_group: string;
 }): Promise<GuidePostCreated> {
   return apiPost<GuidePostCreated>('/admin/standalone-posts', req);
 }
@@ -1713,8 +1720,9 @@ export function sendGuidePost(id: number): Promise<GuidePost> {
 }
 
 /** POST /admin/guide-posts/{id}/again: a new draft with the same text under a campaign. */
-export function copyGuidePost(id: number, campaign: string): Promise<GuidePostCreated> {
-  return apiPost<GuidePostCreated>(`/admin/guide-posts/${id}/again`, { campaign });
+export function copyGuidePost(id: number, campaign: string, postGroup?: string): Promise<GuidePostCreated> {
+  const body = postGroup === undefined ? { campaign } : { campaign, post_group: postGroup };
+  return apiPost<GuidePostCreated>(`/admin/guide-posts/${id}/again`, body);
 }
 
 /** DELETE /admin/guide-posts/{id}. */

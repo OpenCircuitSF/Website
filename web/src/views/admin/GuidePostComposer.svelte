@@ -16,6 +16,7 @@
     campaignHint,
     counterText,
     createAcross,
+    newPostGroup,
     createButtonLabel,
     defaultScheduleAt,
     defaultTickedChannels,
@@ -51,6 +52,7 @@
   // svelte-ignore state_referenced_locally
   let scheduleValue = $state(defaultScheduleAt(new Date(), postHour));
   let inFlight = $state(false);
+  let group = '';
   let error = $state<string | null>(null);
 
   const chosen = $derived(channels.filter((c) => c.configured && ticked.includes(c.name)));
@@ -77,9 +79,12 @@
     error = null;
     const at = scheduleAt;
     const req = { slug, campaign: campaign.trim(), body };
+    // One group per share; a retry of the failed channels joins it (#0744).
+    if (group === '') group = newPostGroup();
     const outcomes = await createAcross(
       chosen,
-      (channel) => createGuidePost({ ...req, channel }),
+      group,
+      (channel, g) => createGuidePost({ ...req, channel, post_group: g }),
       at === null ? null : (id) => scheduleGuidePost(id, at),
     );
     inFlight = false;
@@ -90,6 +95,7 @@
     }
     // Keep the form for the channels that failed, so Create retries only those.
     ticked = outcomes.filter((o) => o.post === null).map((o) => o.channel);
+    if (allCreated(outcomes)) group = '';
     onCreated(message, allCreated(outcomes));
   }
 </script>
