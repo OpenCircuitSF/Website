@@ -73,7 +73,7 @@ func (m *Manager) Test(ctx context.Context, group string) TestResult {
 		}
 		return TestResult{OK: true, Detail: "Signed in to Mastodon as @" + acct.Acct}
 	case GroupDiscord:
-		c, err := discord.New(v[KeyDiscordWebhookURL])
+		c, err := discord.New(v[KeyDiscordWebhookURL], m.allowLoopback)
 		if err != nil {
 			return TestResult{Error: errDiscord}
 		}

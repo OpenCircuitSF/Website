@@ -28,10 +28,13 @@ const (
 	msgBatch      = "must be a whole number from 1 to 500"
 	msgCardURL    = "must be short or canonical"
 	msgHashtags   = "must be up to 6 hashtags, each # followed by up to 40 letters or digits (not digits alone), such as #sanfrancisco"
-	msgChannels   = "must name at least one of bluesky, mastodon, instagram, tiktok, youtube, separated by commas"
 	msgPostHour   = "must be a whole hour from 0 to 23 (Pacific time)"
 	msgLuma       = "must be a Luma calendar id (cal-…), its iCal link, or off"
 )
+
+// msgChannels is built from OutreachChannelNames so the list it shows can
+// never miss a channel the validator accepts (#0740).
+var msgChannels = "must name at least one of " + strings.Join(OutreachChannelNames, ", ") + ", separated by commas"
 
 // Normalize validates value for key and returns the form to store. It returns
 // *ValidationError for a rejected value; the message never echoes the value.

@@ -79,6 +79,9 @@ type Manager struct {
 	store store
 	env   map[string]string // field key -> raw env value
 	log   *slog.Logger
+	// allowLoopback lets a loopback Discord webhook validate (#0740);
+	// immutable after construction.
+	allowLoopback bool
 
 	mu  sync.Mutex // serialises Reload and Apply
 	cur atomic.Pointer[state]
@@ -125,13 +128,25 @@ type state struct {
 	anyDB               bool
 }
 
+// Option configures a Manager.
+type Option func(*Manager)
+
+// WithLoopbackWebhooks lets the Discord webhook URL point at a loopback
+// host over http (tests and cmd/devmocks). The server passes it only when
+// BASE_URL is localhost (#0740); without it only Discord's own https hosts
+// validate.
+func WithLoopbackWebhooks() Option { return func(m *Manager) { m.allowLoopback = true } }
+
 // NewManager returns a manager whose clients are all nil until Reload runs.
 // env maps field keys to the raw environment values.
-func NewManager(st store, env map[string]string, log *slog.Logger) *Manager {
+func NewManager(st store, env map[string]string, log *slog.Logger, opts ...Option) *Manager {
 	if log == nil {
 		log = slog.Default()
 	}
 	m := &Manager{store: st, env: env, log: log}
+	for _, o := range opts {
+		o(m)
+	}
 	m.lookupAccount = func(ctx context.Context, c *mastodon.Client) (mastodon.Account, error) {
 		return c.VerifyCredentials(ctx)
 	}
@@ -232,7 +247,7 @@ func (m *Manager) reloadLocked(ctx context.Context) error {
 		next.dc, next.errs[GroupDiscord] = prev.dc, prev.errs[GroupDiscord]
 	} else {
 		ch.Discord = next.dcKey != prev.dcKey
-		c, err := discord.New(v[KeyDiscordWebhookURL])
+		c, err := discord.New(v[KeyDiscordWebhookURL], m.allowLoopback)
 		if err != nil {
 			next.errs[GroupDiscord] = errDiscord
 			m.log.Warn("outreach: connection misconfigured", "group", GroupDiscord)
@@ -277,7 +292,7 @@ func (m *Manager) Apply(ctx context.Context, values map[string]string, now time.
 			wantClear = append(wantClear, k)
 			continue
 		}
-		n, err := Normalize(k, raw)
+		n, err := normalize(k, raw, m.allowLoopback)
 		if err != nil {
 			return Applied{}, err
 		}

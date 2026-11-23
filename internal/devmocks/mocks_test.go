@@ -114,7 +114,7 @@ func TestMastodonRoundTrip(t *testing.T) {
 func TestDiscordRoundTrip(t *testing.T) {
 	base := newMock(t)
 	ctx := context.Background()
-	c, err := discord.New(base + "/discord/api/webhooks/1/demo-discord-token")
+	c, err := discord.New(base+"/discord/api/webhooks/1/demo-discord-token", true)
 	if err != nil || c == nil {
 		t.Fatalf("New: %v", err)
 	}

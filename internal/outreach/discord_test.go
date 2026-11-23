@@ -65,7 +65,7 @@ func newFakeDiscord(t *testing.T) *fakeDiscord {
 
 func (f *fakeDiscord) client(t *testing.T) *discord.Client {
 	t.Helper()
-	c, err := discord.New(f.srv.URL + "/api/webhooks/9/" + fakeDiscordToken)
+	c, err := discord.New(f.srv.URL+"/api/webhooks/9/"+fakeDiscordToken, true)
 	if err != nil || c == nil {
 		t.Fatalf("discord.New: %v", err)
 	}

@@ -57,8 +57,12 @@ func hasSpaceOrControl(s string) bool {
 }
 
 // Normalize trims value and applies the field's rule, returning the value to
-// store. It returns *ValidationError for a rejected value.
-func Normalize(key, value string) (string, error) {
+// store. It returns *ValidationError for a rejected value. It applies
+// production rules: a loopback Discord webhook is refused (#0740);
+// Manager.Apply uses the manager's own setting instead.
+func Normalize(key, value string) (string, error) { return normalize(key, value, false) }
+
+func normalize(key, value string, allowLoopback bool) (string, error) {
 	f, ok := FieldByKey(key)
 	if !ok {
 		return "", &ValidationError{Key: key, Msg: "unknown key"}
@@ -70,7 +74,7 @@ func Normalize(key, value string) (string, error) {
 		if value == "" || len(value) > maxURLLen || hasSpaceOrControl(value) {
 			return "", bad
 		}
-		if _, _, _, err := discord.ParseWebhookURL(value); err != nil {
+		if _, _, _, err := discord.ParseWebhookURL(value, allowLoopback); err != nil {
 			return "", bad
 		}
 		return strings.TrimRight(value, "/"), nil

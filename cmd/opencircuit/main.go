@@ -373,7 +373,7 @@ func servePostgres(cfg *config.Config) error {
 		outreachconn.KeyMastodonBaseURL:    cfg.MastodonBaseURL,
 		outreachconn.KeyMastodonToken:      cfg.MastodonToken,
 		outreachconn.KeyDiscordWebhookURL:  cfg.DiscordWebhookURL,
-	}, slog.Default())
+	}, slog.Default(), outreachConnOptions(cfg.BaseURL)...)
 	if err := conns.Reload(ctx); err != nil {
 		return fmt.Errorf("outreach connections: %w", err)
 	}
@@ -863,6 +863,16 @@ func baseURLIsLoopback(baseURL string) bool {
 	}
 	host := u.Hostname()
 	return host == "localhost" || host == "127.0.0.1"
+}
+
+// outreachConnOptions returns the outreach connection manager's options:
+// a loopback Discord webhook (cmd/devmocks) validates only when BASE_URL is
+// localhost, the same rule checkMailerNoOp enforces (#0740).
+func outreachConnOptions(baseURL string) []outreachconn.Option {
+	if baseURLIsLoopback(baseURL) {
+		return []outreachconn.Option{outreachconn.WithLoopbackWebhooks()}
+	}
+	return nil
 }
 
 // mailerNoOpAllowed reports whether MAILER_NOOP=true is permitted for the

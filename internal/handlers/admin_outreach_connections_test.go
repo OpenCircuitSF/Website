@@ -44,7 +44,7 @@ func newConnEnv(t *testing.T, env map[string]string) *connEnv {
 	pool := outreachTestPool(t)
 	t.Cleanup(func() { pool.Exec(context.Background(), `DELETE FROM outreach_connection_values`) })
 	pool.Exec(context.Background(), `DELETE FROM outreach_connection_values`)
-	mgr := outreachconn.NewManager(outreachconn.NewStore(pool), env, connQuiet())
+	mgr := outreachconn.NewManager(outreachconn.NewStore(pool), env, connQuiet(), outreachconn.WithLoopbackWebhooks())
 	if err := mgr.Reload(context.Background()); err != nil {
 		t.Fatal(err)
 	}

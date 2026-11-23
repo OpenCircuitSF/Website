@@ -24,6 +24,7 @@ func TestNormalizeDiscordWebhookURL(t *testing.T) {
 		"http://discord.com/api/webhooks/123/" + discordTokenCanary,
 		discordTokenCanary,
 		"https://discord.com/api/webhooks/123/" + discordTokenCanary + " x",
+		"http://127.0.0.1:9/api/webhooks/1/" + discordTokenCanary,
 	} {
 		_, err := Normalize(KeyDiscordWebhookURL, bad)
 		var ve *ValidationError
@@ -49,6 +50,37 @@ func discordFake(t *testing.T, status int) *httptest.Server {
 	}))
 	t.Cleanup(srv.Close)
 	return srv
+}
+
+// Without WithLoopbackWebhooks a loopback webhook neither builds a client,
+// saves, nor tests OK (#0740).
+func TestManagerRefusesLoopbackWebhookWithoutOption(t *testing.T) {
+	srv := discordFake(t, 200)
+	url := srv.URL + "/api/webhooks/1/" + discordTokenCanary
+	ctx := context.Background()
+	m := NewManager(newFakeStore(nil), map[string]string{KeyDiscordWebhookURL: url}, quietLog())
+	t.Cleanup(m.lookups.Wait)
+	if err := m.Reload(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if m.Discord() != nil {
+		t.Error("a loopback webhook must not configure Discord without the option")
+	}
+	for _, g := range m.Snapshot().Groups {
+		if g.Name == GroupDiscord && g.Error != errDiscord {
+			t.Errorf("discord group = %+v, want error %q", g, errDiscord)
+		}
+	}
+	_, err := m.Apply(ctx, map[string]string{KeyDiscordWebhookURL: url}, time.Now())
+	var ve *ValidationError
+	if !errors.As(err, &ve) || ve.Key != KeyDiscordWebhookURL {
+		t.Errorf("Apply = %v, want a ValidationError for the webhook", err)
+	} else if strings.Contains(err.Error(), discordTokenCanary) {
+		t.Errorf("error quotes the value: %v", err)
+	}
+	if r := m.Test(ctx, GroupDiscord); r.OK {
+		t.Errorf("Test = %+v, want not OK", r)
+	}
 }
 
 func TestManagerDiscordGroupConfiguredWithoutValue(t *testing.T) {

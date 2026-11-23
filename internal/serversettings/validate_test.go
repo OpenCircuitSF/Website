@@ -123,3 +123,29 @@ func TestNormalizeLumaCalendar(t *testing.T) {
 		}
 	}
 }
+
+// The channels error lists exactly OutreachChannelNames, parsed back out of
+// the message rather than rebuilt the way msgChannels is (#0740).
+func TestChannelsMessageNamesEveryChannel(t *testing.T) {
+	_, err := Normalize(KeyOutreachChannels, "nope")
+	ve, ok := err.(*ValidationError)
+	if !ok {
+		t.Fatalf("Normalize(nope) = %v, want *ValidationError", err)
+	}
+	const pre, suf = "must name at least one of ", ", separated by commas"
+	if !strings.HasPrefix(ve.Msg, pre) || !strings.HasSuffix(ve.Msg, suf) {
+		t.Fatalf("message = %q", ve.Msg)
+	}
+	got := strings.Split(strings.TrimSuffix(strings.TrimPrefix(ve.Msg, pre), suf), ", ")
+	if len(got) != len(OutreachChannelNames) {
+		t.Fatalf("message names %v, want %v", got, OutreachChannelNames)
+	}
+	for i := range got {
+		if got[i] != OutreachChannelNames[i] {
+			t.Errorf("name %d = %q, want %q", i, got[i], OutreachChannelNames[i])
+		}
+	}
+	if _, err := Normalize(KeyOutreachChannels, "discord"); err != nil {
+		t.Errorf("Normalize(discord) = %v", err)
+	}
+}

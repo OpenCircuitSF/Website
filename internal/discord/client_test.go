@@ -67,7 +67,7 @@ func (f *fake) url() string { return f.srv.URL + "/discord/api/webhooks/42/" + t
 
 func (f *fake) client(t *testing.T) *Client {
 	t.Helper()
-	c, err := New(f.url())
+	c, err := New(f.url(), true)
 	if err != nil || c == nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -75,7 +75,7 @@ func (f *fake) client(t *testing.T) *Client {
 }
 
 func TestNewBlankIsNil(t *testing.T) {
-	c, err := New("  ")
+	c, err := New("  ", false)
 	if c != nil || err != nil {
 		t.Fatalf("New blank = %v, %v", c, err)
 	}
@@ -91,11 +91,9 @@ func TestParseWebhookURL(t *testing.T) {
 		"https://ptb.discord.com/api/webhooks/123/abc",
 		"https://canary.discord.com/api/webhooks/123/abc/",
 		"https://discord.com/api/v10/webhooks/123/abc",
-		"http://127.0.0.1:9999/discord/api/webhooks/1/demo-token",
-		"http://localhost/x/webhooks/1/t",
 	}
 	for _, s := range good {
-		if _, id, tok, err := ParseWebhookURL(s); err != nil || id == "" || tok == "" {
+		if _, id, tok, err := ParseWebhookURL(s, false); err != nil || id == "" || tok == "" {
 			t.Errorf("ParseWebhookURL(%q) = %q %q %v", s, id, tok, err)
 		}
 	}
@@ -109,9 +107,13 @@ func TestParseWebhookURL(t *testing.T) {
 		"https://discord.com/api/webhooks/12a/secretabc",
 		"https://discord.com/evil/api/webhooks/123/secretabc",
 		"not a url secretabc",
+		"http://127.0.0.1:9999/discord/api/webhooks/1/secretabc",
+		"http://localhost/x/webhooks/1/secretabc",
+		"https://localhost/api/webhooks/1/secretabc",
+		"http://[::1]:8080/api/webhooks/1/secretabc",
 	}
 	for _, s := range bad {
-		_, _, _, err := ParseWebhookURL(s)
+		_, _, _, err := ParseWebhookURL(s, false)
 		if err == nil {
 			t.Errorf("ParseWebhookURL(%q) accepted", s)
 			continue
@@ -119,6 +121,49 @@ func TestParseWebhookURL(t *testing.T) {
 		if strings.Contains(err.Error(), "secretabc") || strings.Contains(err.Error(), "discord.com/") {
 			t.Errorf("error quotes input: %v", err)
 		}
+	}
+}
+
+// Loopback webhooks validate only when the caller allows them (#0740); the
+// flag widens nothing else.
+func TestParseWebhookURLLoopbackOnlyWhenAllowed(t *testing.T) {
+	for _, c := range []struct{ url, tok string }{
+		{"http://127.0.0.1:9999/discord/api/webhooks/1/demo-token", "demo-token"},
+		{"http://localhost/x/webhooks/1/t", "t"},
+	} {
+		_, id, tok, err := ParseWebhookURL(c.url, true)
+		if err != nil || id != "1" || tok != c.tok {
+			t.Errorf("ParseWebhookURL(%q, true) = %q %q %v", c.url, id, tok, err)
+		}
+	}
+	for _, s := range []string{
+		"http://discord.com/api/webhooks/123/abc",
+		"https://example.com/api/webhooks/123/abc",
+	} {
+		if _, _, _, err := ParseWebhookURL(s, true); err == nil {
+			t.Errorf("ParseWebhookURL(%q, true) accepted", s)
+		}
+	}
+	for _, s := range []string{
+		"https://discord.com/api/webhooks/123/abc_DEF-9",
+		"https://discordapp.com/api/webhooks/123/abc",
+		"https://ptb.discord.com/api/webhooks/123/abc",
+		"https://canary.discord.com/api/webhooks/123/abc/",
+		"https://discord.com/api/v10/webhooks/123/abc",
+	} {
+		if _, _, _, err := ParseWebhookURL(s, true); err != nil {
+			t.Errorf("ParseWebhookURL(%q, true) = %v", s, err)
+		}
+	}
+}
+
+func TestNewRefusesLoopbackByDefault(t *testing.T) {
+	const u = "http://127.0.0.1:1/api/webhooks/1/t"
+	if c, err := New(u, false); c != nil || err == nil {
+		t.Errorf("New(loopback, false) = %v, %v; want nil client and an error", c, err)
+	}
+	if c, err := New(u, true); c == nil || err != nil {
+		t.Errorf("New(loopback, true) = %v, %v; want a client", c, err)
 	}
 }
 

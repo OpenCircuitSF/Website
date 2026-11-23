@@ -51,7 +51,7 @@ func newFakeDiscord(t *testing.T) *fakeDiscord {
 
 func discordPub(t *testing.T, s *Store, f *fakeDiscord) *Publisher {
 	t.Helper()
-	dc, err := discord.New(f.srv.URL + "/api/webhooks/9/" + fakeDiscordToken)
+	dc, err := discord.New(f.srv.URL+"/api/webhooks/9/"+fakeDiscordToken, true)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -91,10 +91,11 @@ var (
 
 // ParseWebhookURL validates a channel webhook URL and returns it with any
 // trailing slash removed, plus its id and token. Discord's own hosts must be
-// https under /api/webhooks or /api/vN/webhooks; loopback hosts (tests and
-// dev mocks) may be http with any path prefix. The error never quotes the
-// input.
-func ParseWebhookURL(raw string) (base *url.URL, id, token string, err error) {
+// https under /api/webhooks or /api/vN/webhooks. Loopback hosts (tests and
+// cmd/devmocks) may be http with any path prefix, but only when allowLoopback
+// is true, which the server passes only when BASE_URL is localhost (#0740).
+// The error never quotes the input.
+func ParseWebhookURL(raw string, allowLoopback bool) (base *url.URL, id, token string, err error) {
 	raw = strings.TrimSpace(raw)
 	u, perr := url.Parse(raw)
 	if perr != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.Contains(raw, "#") {
@@ -114,7 +115,7 @@ func ParseWebhookURL(raw string) (base *url.URL, id, token string, err error) {
 	host := strings.ToLower(u.Hostname())
 	local := host == "localhost" || host == "127.0.0.1" || host == "::1"
 	switch {
-	case local && (u.Scheme == "http" || u.Scheme == "https"):
+	case allowLoopback && local && (u.Scheme == "http" || u.Scheme == "https"):
 	case u.Scheme == "https" && discordHst[host] && u.Port() == "" && apiPathRE.MatchString(prefix):
 	default:
 		return nil, "", "", errNotWebhook
@@ -134,12 +135,13 @@ type Client struct {
 	guildID string
 }
 
-// New returns a client, or nil when webhookURL is blank.
-func New(webhookURL string) (*Client, error) {
+// New returns a client, or nil when webhookURL is blank; allowLoopback is
+// passed to ParseWebhookURL.
+func New(webhookURL string, allowLoopback bool) (*Client, error) {
 	if strings.TrimSpace(webhookURL) == "" {
 		return nil, nil
 	}
-	u, _, token, err := ParseWebhookURL(webhookURL)
+	u, _, token, err := ParseWebhookURL(webhookURL, allowLoopback)
 	if err != nil {
 		return nil, err
 	}

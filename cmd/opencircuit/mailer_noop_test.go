@@ -7,9 +7,11 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/config"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mailing"
+	"github.com/brennanMKE/OpenCircuitSF/internal/outreachconn"
 )
 
 // TestMailerNoOpAllowed covers the host allowlist carried into #0026 from
@@ -160,5 +162,48 @@ func TestNoOpMailingMailer_Send_LogsBodyRegardlessOfKind(t *testing.T) {
 	out := buf.String()
 	if !strings.Contains(out, "abc123") {
 		t.Errorf("log output %q does not contain the welcome email's body content", out)
+	}
+}
+
+// emptyConnStore is an outreach connection store with no saved rows.
+type emptyConnStore struct{}
+
+func (emptyConnStore) All(context.Context) (map[string]string, error) { return nil, nil }
+func (emptyConnStore) Apply(context.Context, map[string]string, []string, time.Time) error {
+	return nil
+}
+
+// TestOutreachConnOptionsLoopbackOnlyForLocalhost: a loopback Discord webhook
+// validates only when BASE_URL is localhost (#0740).
+func TestOutreachConnOptionsLoopbackOnlyForLocalhost(t *testing.T) {
+	for _, c := range []struct {
+		base string
+		want int
+	}{
+		{"http://localhost:8080", 1},
+		{"http://127.0.0.1:8080", 1},
+		{"https://www.opencircuitsf.com", 0},
+		{"https://localhost.example.com", 0},
+	} {
+		if got := len(outreachConnOptions(c.base)); got != c.want {
+			t.Errorf("outreachConnOptions(%q) has %d options, want %d", c.base, got, c.want)
+		}
+	}
+	for _, c := range []struct {
+		base string
+		want bool
+	}{
+		{"http://localhost:8080", true},
+		{"https://www.opencircuitsf.com", false},
+	} {
+		m := outreachconn.NewManager(emptyConnStore{}, map[string]string{
+			outreachconn.KeyDiscordWebhookURL: "http://127.0.0.1:1/api/webhooks/1/t",
+		}, slog.New(slog.DiscardHandler), outreachConnOptions(c.base)...)
+		if err := m.Reload(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if got := m.Discord() != nil; got != c.want {
+			t.Errorf("BASE_URL %q: Discord configured = %v, want %v", c.base, got, c.want)
+		}
 	}
 }

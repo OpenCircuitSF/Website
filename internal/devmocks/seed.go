@@ -103,7 +103,7 @@ func SeedDemo(ctx context.Context, pool *pgxpool.Pool, mediaDir, mockURL string,
 			return fmt.Errorf("devmocks: seed location %s: %w", l.code, err)
 		}
 	}
-	mgr := outreachconn.NewManager(outreachconn.NewStore(pool), nil, slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})))
+	mgr := outreachconn.NewManager(outreachconn.NewStore(pool), nil, slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})), outreachconn.WithLoopbackWebhooks())
 	if _, err := mgr.Apply(ctx, ConnectionValues(mockURL), now); err != nil {
 		return fmt.Errorf("devmocks: save connection values: %w", err)
 	}
