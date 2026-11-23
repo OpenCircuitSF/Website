@@ -15,7 +15,9 @@
   Unschedule, focus goes to Schedule…, else the "When it goes out" heading
   (#0633). Once no
   automatic post can change any more the Message box goes and the section shows
-  what was posted (#0626).
+  what was posted (#0626). Under "How it will look" one Feed line per section
+  (#0750, lib/postFeed.ts) says whether the wave shows on the website's Feed,
+  with a Hide/Show toggle that covers every channel of the wave.
 
   The live regions (role="status", role="alert") sit unconditionally at the top
   level of this file, never inside an {#if} or {#each}, so the structural guard
@@ -29,6 +31,7 @@
     scheduleOutreachSection,
     unscheduleOutreachSection,
     takedownOutreachPost,
+    setOutreachPostFeedHidden,
     ApiError,
   } from '../../lib/api';
   import {
@@ -44,6 +47,7 @@
   import { messageSavePreview, messageSaveStatus, planMessageSave } from '../../lib/outreachHandCopy';
   import { postAll } from '../../lib/outreachPostAll';
   import { identicalAutomaticBodies } from '../../lib/outreachPreview';
+  import { FEED_TOGGLE_LABELS, feedStatus } from '../../lib/postFeed';
   import type { OutreachChannel, OutreachPost, OutreachResults, WorkshopOutreach } from '../../lib/types';
   import Button from '../../lib/Button.svelte';
   import OutreachComposer from './OutreachComposer.svelte';
@@ -162,6 +166,16 @@
       busy = false;
     }
   }
+
+  const feed = $derived(feedStatus(autos.map((a) => a.post)));
+  const toggleFeed = (hidden: boolean) =>
+    guarded('Could not change the Feed. Please try again.', async () => {
+      const target = autos.find((a) => a.post.status === 'posted') ?? autos[0];
+      if (!target) return;
+      await setOutreachPostFeedHidden(target.post.id, hidden);
+      status = hidden ? 'Hidden from the Feed.' : 'Back on the Feed.';
+      reload();
+    });
 
   const write = () =>
     guarded('Could not write the posts. Please try again.', async () => {
@@ -349,6 +363,15 @@
     {/if}
 
     <h4 class="how">{allPosted ? 'What was posted' : 'How it will look'}</h4>
+    {#if feed}
+      <p class="feed text-muted">
+        {feed.text}{#if feed.href}{' · '}<a href={feed.href} target="_blank" rel="noopener">View on the Feed</a>{/if}
+        {#if feed.toggle}
+          {@const hide = feed.toggle === 'hide'}
+          <Button disabled={busy} onclick={() => void toggleFeed(hide)}>{FEED_TOGGLE_LABELS[feed.toggle]}</Button>
+        {/if}
+      </p>
+    {/if}
     {#if sameText}<p class="text-warn">Bluesky and Mastodon will get exactly the same text.</p>{/if}
     {#each autos as { channel, post } (post.id)}
       {@const body = shownBody(post)}

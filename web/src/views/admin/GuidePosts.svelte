@@ -17,6 +17,7 @@
     scheduleGuidePost,
     sendGuidePost,
     unscheduleGuidePost,
+    setGuidePostFeedHidden,
     updateGuidePost,
   } from '../../lib/api';
   import { adminGuidePostsHash, guidePostsGuideFromQuery, guidePostsViewFromQuery } from '../../lib/adminRouter';
@@ -212,6 +213,12 @@
     await load();
   }
 
+  async function onFeedToggle(post: GuidePostRow, hidden: boolean): Promise<void> {
+    await setGuidePostFeedHidden(post.id, hidden);
+    actionMessage = hidden ? 'Hidden from the Feed.' : 'Back on the Feed.';
+    await load();
+  }
+
   async function onCreated(message: string, done: boolean): Promise<void> {
     if (done) {
       composerOpen = false;
@@ -244,7 +251,7 @@
     <section class="share" data-share={share.map((p) => p.id).join(',')} aria-label={`Shared together on ${labels}`}>
       <p class="share-head">Shared together on {labels}</p>
       {#each share as post (post.id)}
-        <GuidePostCard {post} channel={channelFor(post.channel)} topicTitle={titleFor(post)} onAction={(a, p) => void onAction(a, p)} {onSave} />
+        <GuidePostCard {post} channel={channelFor(post.channel)} topicTitle={titleFor(post)} onAction={(a, p) => void onAction(a, p)} {onSave} {onFeedToggle} />
       {/each}
       {#if canScheduleAgainTogether(share)}
         <div>
@@ -255,7 +262,7 @@
       {/if}
     </section>
   {:else}
-    <GuidePostCard post={share[0]} channel={channelFor(share[0].channel)} topicTitle={titleFor(share[0])} onAction={(a, p) => void onAction(a, p)} {onSave} />
+    <GuidePostCard post={share[0]} channel={channelFor(share[0].channel)} topicTitle={titleFor(share[0])} onAction={(a, p) => void onAction(a, p)} {onSave} {onFeedToggle} />
   {/if}
 {/snippet}
 

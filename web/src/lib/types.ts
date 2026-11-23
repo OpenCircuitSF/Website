@@ -869,6 +869,11 @@ export interface OutreachPost {
   updated_at: string | null;
   /** The text Regenerate would write; only on a hand-posted post that can still change (#0635). */
   fresh_body?: string;
+  /** #0750: the wave's post is kept off the website's Feed. */
+  feed_hidden?: boolean;
+  /** #0750: the post shows on the website's Feed, at feed_url. */
+  on_feed?: boolean;
+  feed_url?: string | null;
 }
 
 /** One event on the Outreach home timeline (#0646): the panel's shape, minus what needs the network. */
@@ -1370,6 +1375,8 @@ export interface GuidePost {
   attempt_generation: number;
   created_at: string;
   updated_at: string | null;
+  /** #0750: kept off the website's Feed on every channel. */
+  feed_hidden?: boolean;
 }
 
 export type GuidePostRow = GuidePost & {
@@ -1377,6 +1384,9 @@ export type GuidePostRow = GuidePost & {
   signups: GuideSignupCounts | null;
   /** A posted post's latest reaction snapshot (#0708); null until captured. */
   engagement: (OutreachReactions & { captured_at: string }) | null;
+  /** #0750: the post shows on the website's Feed, at feed_url. */
+  on_feed?: boolean;
+  feed_url?: string | null;
 };
 
 /** GET /admin/guide-posts. */

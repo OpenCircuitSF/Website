@@ -1483,6 +1483,11 @@ export function updateOutreachPost(id: number, change: { body: string; customize
   return apiPatch<OutreachPost>(`/admin/outreach-posts/${id}`, change);
 }
 
+/** PATCH /admin/outreach-posts/{id} (#0750): the same for an event's wave. */
+export function setOutreachPostFeedHidden(id: number, hidden: boolean): Promise<OutreachPost> {
+  return apiPatch<OutreachPost>(`/admin/outreach-posts/${id}`, { hide_from_feed: hidden });
+}
+
 /** POST /admin/outreach-posts/{id}/prepare — create the tracked short link (idempotent). */
 export function prepareOutreachPost(id: number): Promise<OutreachPost> {
   return apiPost<OutreachPost>(`/admin/outreach-posts/${id}/prepare`);
@@ -1702,6 +1707,11 @@ export function createStandalonePost(req: {
 /** PATCH /admin/guide-posts/{id}: edit the text. */
 export function updateGuidePost(id: number, body: string): Promise<GuidePost> {
   return apiPatch<GuidePost>(`/admin/guide-posts/${id}`, { body });
+}
+
+/** PATCH /admin/guide-posts/{id} (#0750): hide the post from the website's Feed, or show it again. */
+export function setGuidePostFeedHidden(id: number, hidden: boolean): Promise<GuidePost> {
+  return apiPatch<GuidePost>(`/admin/guide-posts/${id}`, { hide_from_feed: hidden });
 }
 
 /** POST /admin/guide-posts/{id}/schedule. */
