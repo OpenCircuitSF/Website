@@ -1,11 +1,11 @@
 {
   "title": "Public API — Open Circuit SF",
-  "description": "Read-only JSON API for Open Circuit SF events and newsletter issues. No key needed; CORS enabled.",
+  "description": "Read-only JSON API for Open Circuit SF events, newsletter issues and posts. No key needed; CORS enabled.",
   "h1": "Public API",
   "intro": [
     {
       "type": "p",
-      "text": "A read-only JSON API for our events and newsletter issues. It needs no account or key, answers GET only, and sends Access-Control-Allow-Origin: * so a browser app on any site can read it. Successful responses are cacheable for 60 seconds. It serves the same operations as our ",
+      "text": "A read-only JSON API for our events, newsletter issues and posts. It needs no account or key, answers GET only, and sends Access-Control-Allow-Origin: * so a browser app on any site can read it. Successful responses are cacheable for 60 seconds. It serves the same operations as our ",
       "link": {
         "key": "mcp",
         "label": "MCP server"
@@ -165,6 +165,25 @@
           "type": "code",
           "label": "Example response",
           "text": "{\n  \"name\": \"Open Circuit SF\",\n  \"description\": \"Open Circuit SF is a community…\",\n  \"sections\": [\n    {\n      \"heading\": \"What we do\",\n      \"text\": \"Hands-on electronics workshops…\"\n    }\n  ],\n  \"website_url\": \"https://www.opencircuitsf.com/\",\n  \"events_url\": \"https://www.opencircuitsf.com/events\",\n  \"newsletter_archive_url\": \"https://www.opencircuitsf.com/archive\",\n  \"subscribe_url\": \"https://www.opencircuitsf.com/subscribe\",\n  \"contact_email\": \"contact@opencircuitsf.com\",\n  \"discord_url\": \"https://discord.gg/example\",\n  \"calendar_url\": \"https://lu.ma/example\"\n}"
+        }
+      ]
+    },
+    {
+      "heading": "GET /api/public/v1/feed",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "List Open Circuit SF's posts to Bluesky, Mastodon and other channels, newest first. Each post links straight to what it is about. Parameters: limit (default 10, max 50); before (the next_cursor of the previous page); kind (event, guide or note). next_cursor is null when there are no older posts."
+        },
+        {
+          "type": "code",
+          "label": "Example request",
+          "text": "curl -s 'https://www.opencircuitsf.com/api/public/v1/feed?limit=1'"
+        },
+        {
+          "type": "code",
+          "label": "Example response",
+          "text": "{\n  \"posts\": [\n    {\n      \"id\": \"e-123-1\",\n      \"kind\": \"event\",\n      \"posted_at\": \"2026-11-20T10:00:00-08:00\",\n      \"text\": \"Build a light-up badge with us this Saturday! #electronics #sf\",\n      \"hashtags\": [\n        \"electronics\",\n        \"sf\"\n      ],\n      \"url\": \"https://www.opencircuitsf.com/feed#e-123-1\",\n      \"link\": {\n        \"url\": \"https://www.opencircuitsf.com/events/light-up-badge\",\n        \"title\": \"Light-Up Badge Workshop\",\n        \"image_url\": \"https://www.opencircuitsf.com/media/badge.jpg\",\n        \"image_alt\": \"A circuit board badge with glowing LEDs\"\n      },\n      \"channels\": [\n        {\n          \"name\": \"bluesky\",\n          \"label\": \"Bluesky\",\n          \"url\": \"https://bsky.app/profile/example.test/post/3kexample\"\n        },\n        {\n          \"name\": \"mastodon\",\n          \"label\": \"Mastodon\",\n          \"url\": \"https://mastodon.example/@example/111111111111111111\"\n        }\n      ]\n    }\n  ],\n  \"next_cursor\": \"eyJleGFtcGxlIjp0cnVlfQ\"\n}"
         }
       ]
     }

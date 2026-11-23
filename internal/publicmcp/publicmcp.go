@@ -28,9 +28,9 @@ const (
 )
 
 // instructions is sent to every client on initialize.
-const instructions = `Read-only public information about Open Circuit SF, a San Francisco hands-on electronics workshop group: its events and its newsletter issues. ` +
+const instructions = `Read-only public information about Open Circuit SF, a San Francisco hands-on electronics workshop group: its events, its newsletter issues and its posts to social media. ` +
 	`No account or key is needed. Times are RFC 3339 with an offset in America/Los_Angeles. ` +
-	`Every event and newsletter result carries its public url; link people to it. get_about says what the group is and how to join.`
+	`Every event and newsletter result carries its public url; link people to it. get_about says what the group is and how to join. list_feed_posts links straight to what each post is about.`
 
 // NewHandler freezes reg and returns the /mcp handler: one *mcp.Server
 // holding every operation in reg as a tool, behind the SDK's stateless,

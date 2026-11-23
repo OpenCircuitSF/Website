@@ -464,6 +464,7 @@ and every event and issue carries its public `url`):
 - `list_newsletter_issues`: sent newsletter issues on the public archive, newest first (`limit`).
 - `get_newsletter_issue`: one issue by `slug`, its body as plain text.
 - `get_about`: the About page's copy, plus the subscribe URL, contact address, Discord and calendar links.
+- `list_feed_posts`: sent posts to Bluesky, Mastodon and other channels, newest first (`limit` default 10, max 50; optional `kind` event, guide or note; `before` from a previous `next_cursor`). Each post's `link.url` is the event, guide or page itself.
 
 **Auth.** None. The server ignores any `Authorization` header, never answers
 401, and serves no OAuth metadata. It is a separate server from `/admin/mcp`
@@ -487,13 +488,15 @@ The same operations are a REST API with no key at `/api/public/v1/`; see
 **Never returned:** draft, unpublished or never-published events; draft,
 unsent or withheld newsletter issues (all of these are the same "not found"
 as an unknown slug); attendees, RSVPs, subscribers, internal notes, capacity
-and costs. It returns only what the public website already shows.
+and costs; scheduled or unsent posts, short links, UTM tags and engagement
+counts. It returns only what the public website already shows.
 
 **Limits.** 60 requests a minute per client IP, shared with
 `/api/public/v1/`; past that, HTTP 429 with `Retry-After` (seconds) before
-the MCP layer runs. `list_upcoming_events`, `search_events` and
-`list_newsletter_issues` results are cached for up to 60 seconds, but
-publishing or editing an event or newsletter issue clears the cache at once.
+the MCP layer runs. `list_upcoming_events`, `search_events`,
+`list_newsletter_issues` and `list_feed_posts` results are cached for up to
+60 seconds, but publishing or editing an event or newsletter issue, or
+sending or taking down a post, clears the cache at once.
 Each tool call is logged with its name, its arguments (`query` cut to 64
 characters) and its latency; no IP is logged.
 

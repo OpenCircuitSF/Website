@@ -77,7 +77,7 @@ func startPublicServer(t *testing.T, store publicWorkshopLister) (string, *seo.S
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, publicWorkshopsH, nil, nil,
 			publicArchiveH, nil, nil, nil, nil, nil,
-			site, requireSession, requireAdmin, nil, ready)
+			nil, site, requireSession, requireAdmin, nil, ready)
 	}()
 	waitForHealthy(t, newShutdownWiringClient(), baseURL, errCh, ready)
 	t.Cleanup(func() {

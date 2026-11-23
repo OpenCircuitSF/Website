@@ -74,10 +74,15 @@ func TestAdminOutreach_Takedown(t *testing.T) {
 	e := newOutreachEnvPosting(t, true, fp)
 	wid, id, short, old := seedPostedBluesky(t, e, "bluesky")
 	url := fmt.Sprintf("/admin/outreach-posts/%d/takedown", id)
+	feedChanged := 0
+	e.h.SetFeedChanged(func() { feedChanged++ })
 
 	code, b := e.do(t, http.MethodPost, url, "")
 	if code != http.StatusOK {
 		t.Fatalf("takedown = %d %s", code, b)
+	}
+	if feedChanged != 1 {
+		t.Errorf("feedChanged calls = %d, want 1 (#0745)", feedChanged)
 	}
 	got := decodeOutreach[takedownView](t, b)
 	if got.Status != "draft" || got.PostedAt != nil || got.RemoteURL != nil || got.Sched != nil || got.LastError != nil {
@@ -106,6 +111,9 @@ func TestAdminOutreach_Takedown(t *testing.T) {
 	// A second click finds a draft.
 	if code, _ := e.do(t, http.MethodPost, url, ""); code != http.StatusConflict {
 		t.Errorf("second takedown = %d, want 409", code)
+	}
+	if feedChanged != 1 {
+		t.Errorf("feedChanged calls after a refused takedown = %d, want 1", feedChanged)
 	}
 	// Nothing is posted now, so the panel offers Reset again.
 	code, b = e.do(t, http.MethodGet, fmt.Sprintf("/admin/workshops/%d/outreach", wid), "")
@@ -141,9 +149,14 @@ func TestAdminOutreach_Takedown_RemoteFailureKeepsItPosted(t *testing.T) {
 	fp := &fakeTakedownPosting{fakePosting: fakePosting{"bluesky": true}, err: errors.New("bluesky: HTTP 500: boom")}
 	e := newOutreachEnvPosting(t, true, fp)
 	_, id, _, old := seedPostedBluesky(t, e, "bluesky")
+	feedChanged := 0
+	e.h.SetFeedChanged(func() { feedChanged++ })
 	code, b := e.do(t, http.MethodPost, fmt.Sprintf("/admin/outreach-posts/%d/takedown", id), "")
 	if code != http.StatusBadGateway {
 		t.Fatalf("takedown = %d %s, want 502", code, b)
+	}
+	if feedChanged != 0 {
+		t.Errorf("feedChanged calls = %d, want 0 after a failed takedown", feedChanged)
 	}
 	if !strings.Contains(string(b), "still marked posted") || !strings.Contains(string(b), "boom") {
 		t.Errorf("message = %s", b)

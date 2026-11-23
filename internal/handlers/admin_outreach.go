@@ -129,7 +129,20 @@ type AdminOutreachHandler struct {
 	conns *AdminOutreachConnectionsHandler
 	// guidePosts serves the guide-post routes (#0659); nil when unattached.
 	guidePosts *AdminGuidePostsHandler
-	now        func() time.Time
+	// feedChanged is called after a change that can alter the public posts
+	// feed (#0745); nil does nothing.
+	feedChanged func()
+	now         func() time.Time
+}
+
+// SetFeedChanged sets what is called after a takedown changes the public
+// posts feed (#0745).
+func (h *AdminOutreachHandler) SetFeedChanged(fn func()) { h.feedChanged = fn }
+
+func (h *AdminOutreachHandler) notifyFeed() {
+	if h.feedChanged != nil {
+		h.feedChanged()
+	}
 }
 
 // NewAdminOutreachHandler constructs the handler. baseURL is the site's own
@@ -1391,6 +1404,7 @@ func (h *AdminOutreachHandler) takedown(ctx context.Context, ip string, actorID 
 	if err != nil {
 		return outreachPostView{}, takedownRefusal(err)
 	}
+	h.notifyFeed()
 	remoteURL := ""
 	if checked.RemoteURL != nil {
 		remoteURL = *checked.RemoteURL

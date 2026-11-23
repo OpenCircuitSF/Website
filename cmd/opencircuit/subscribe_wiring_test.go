@@ -121,7 +121,7 @@ func TestMountAndServe_RateLimitsSubscribe(t *testing.T) {
 			nil, /* sendWorker: not exercised by this test */
 			nil, /* outboxWorker: not exercised */
 			nil, /* outreachPublisher: not exercised */
-			site,
+			nil, site,
 			passthrough, passthrough, nil, ready)
 	}()
 

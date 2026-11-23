@@ -33,7 +33,7 @@ const (
 
 	CardSchema       = "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json"
 	CardName         = "com.opencircuitsf/" + ServerName
-	CardDescription  = "Read-only Open Circuit SF events and newsletter issues. No account or key needed."
+	CardDescription  = "Read-only Open Circuit SF events, newsletter issues and posts. No account or key needed."
 	CardMediaType    = "application/mcp-server-card+json"
 	CatalogMediaType = "application/ai-catalog+json"
 )

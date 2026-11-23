@@ -75,7 +75,10 @@ type AdminGuidePostsHandler struct {
 	signups  guideSignupsReader
 	mu       sync.Mutex // guards cache
 	cache    *shortlinks.StatsCache
-	now      func() time.Time
+	// feedChanged is called whenever a change can alter the public posts
+	// feed (#0745); nil does nothing.
+	feedChanged func()
+	now         func() time.Time
 }
 
 // NewAdminGuidePostsHandler builds the handler. A nil or unconfigured stats
@@ -88,6 +91,16 @@ func NewAdminGuidePostsHandler(store guidePostStore, linker guidePostLinker, sta
 
 // SetPostHour sets the source of the Pacific hour the UI suggests.
 func (h *AdminGuidePostsHandler) SetPostHour(fn func() int) { h.hourFn = fn }
+
+// SetFeedChanged sets what is called whenever a change can alter the public
+// posts feed (#0745).
+func (h *AdminGuidePostsHandler) SetFeedChanged(fn func()) { h.feedChanged = fn }
+
+func (h *AdminGuidePostsHandler) notifyFeed() {
+	if h.feedChanged != nil {
+		h.feedChanged()
+	}
+}
 
 // SetSignups attaches the signup reader; nil turns signup counts off.
 func (h *AdminGuidePostsHandler) SetSignups(r guideSignupsReader) { h.signups = r }

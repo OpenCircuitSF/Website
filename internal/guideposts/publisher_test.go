@@ -332,6 +332,39 @@ func TestPublisher_NoShortLinkFailsPermanently(t *testing.T) {
 	}
 }
 
+// TestPublisher_OnPostedCalledAfterSend is #0745: a recorded send clears
+// the posts feed's caches.
+func TestPublisher_OnPostedCalledAfterSend(t *testing.T) {
+	s := newTestStore(t)
+	masto := newFakeMasto(t)
+	pub := newTestPublisher(t, s, nil, masto, nil)
+	n := 0
+	pub.onPosted = func() { n++ }
+	p := queued(t, s, "mastodon")
+	runPass(t, pub)
+	if got, _ := s.Get(context.Background(), p.ID); got.Status != "posted" {
+		t.Fatalf("post = %+v", got)
+	}
+	if n != 1 {
+		t.Errorf("onPosted calls = %d, want 1", n)
+	}
+}
+
+func TestPublisher_OnPostedNotCalledOnFailure(t *testing.T) {
+	s := newTestStore(t)
+	pub := newTestPublisher(t, s, nil, nil, nil)
+	n := 0
+	pub.onPosted = func() { n++ }
+	p := queued(t, s, "bluesky")
+	runPass(t, pub)
+	if got, _ := s.Get(context.Background(), p.ID); got.Status != "failed" {
+		t.Fatalf("post = %+v", got)
+	}
+	if n != 0 {
+		t.Errorf("onPosted calls = %d, want 0", n)
+	}
+}
+
 func TestPublisher_UnconfiguredChannelFailsPermanently(t *testing.T) {
 	s := newTestStore(t)
 	pub := newTestPublisher(t, s, nil, nil, nil)

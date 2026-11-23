@@ -12,6 +12,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/brennanMKE/OpenCircuitSF/internal/feed"
 	"github.com/brennanMKE/OpenCircuitSF/internal/interests"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mailing"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mcpserver/mcptest"
@@ -170,5 +171,49 @@ func TestPublicToolsNeverReturnUnpublished(t *testing.T) {
 	}
 	if res := call("get_newsletter_issue", map[string]any{"slug": controlC.Slug}); res.IsError {
 		t.Errorf("control issue %s: %s", controlC.Slug, text(res))
+	}
+}
+
+// TestPublicFeedDirectLinksOnly is #0745: a sent standalone post reaches
+// the public feed with its direct link and none of its tracking.
+func TestPublicFeedDirectLinksOnly(t *testing.T) {
+	pool := interestsTestPool(t)
+	ctx := context.Background()
+	n := testdb.Unique()
+	short := fmt.Sprintf("https://go.opencircuitsf.com/u/f%d", n)
+	remoteID := fmt.Sprintf("at://did:plc:feed%d/app.bsky.feed.post/x", n)
+	var id int64
+	err := pool.QueryRow(ctx, `
+		INSERT INTO guide_posts (kind, guide_slug, channel, body, link_url, tracked, destination_url,
+		                         campaign_slug, short_link_key, short_url, status, scheduled_at, posted_at,
+		                         remote_id, remote_url, last_error, post_group, feed_hidden)
+		VALUES ('standalone', '', 'bluesky', $1, 'https://example.test/page', true,
+		        'https://example.test/page?utm_source=x', 'secret-campaign', $2, $3, 'posted', NULL,
+		        '2099-01-01T12:00:00Z', $4, $5, 'secret-error', $6, false)
+		RETURNING id`,
+		"A note "+short, fmt.Sprintf("f%d", n), short, remoteID,
+		fmt.Sprintf("https://bsky.app/profile/x/post/f%d", n), fmt.Sprintf("feedtest-%d", n)).Scan(&id)
+	if err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM guide_posts WHERE id = $1`, id) })
+
+	reg := BuildPublicRegistry(PublicDeps{Feed: feed.NewStore(pool, "https://www.opencircuitsf.com"), BaseURL: pubV1Base, Version: "t"})
+	srv := httptest.NewServer(publicapi.NewHTTPRouter(reg, pubV1Base, nil))
+	defer srv.Close()
+	resp, err := srv.Client().Get(srv.URL + publicapi.Prefix + "feed?kind=note&limit=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	body := string(b)
+	if resp.StatusCode != 200 || !strings.Contains(body, "https://example.test/page") {
+		t.Fatalf("GET = %d %s", resp.StatusCode, body)
+	}
+	for _, bad := range []string{"go.opencircuitsf.com", "utm_", "secret-campaign", "secret-error", "remote_id", remoteID} {
+		if strings.Contains(body, bad) {
+			t.Errorf("body contains %q: %s", bad, body)
+		}
 	}
 }

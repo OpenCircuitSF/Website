@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/api"
+	"github.com/brennanMKE/OpenCircuitSF/internal/feed"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mailing"
 	"github.com/brennanMKE/OpenCircuitSF/internal/publicapi"
 	"github.com/brennanMKE/OpenCircuitSF/internal/workshops"
@@ -21,12 +22,58 @@ type PublicDeps struct {
 	Archive   *PublicArchiveHandler
 	// About returns the About page's copy (main.go passes seo.About;
 	// internal/seo imports this package, so it cannot be called directly).
-	About   func() publicapi.AboutText
+	About func() publicapi.AboutText
+	// Feed is what list_feed_posts reads (#0745); nil answers an empty page.
+	Feed    PublicFeedSource
 	BaseURL string
 	Version string
 }
 
+// PublicFeedSource is what list_feed_posts reads; *feed.Store satisfies it.
+type PublicFeedSource interface {
+	List(ctx context.Context, before *feed.Cursor, limit int, kind feed.Kind) ([]feed.Item, error)
+}
+
 // ── Output shapes ────────────────────────────────────────────────────────────
+
+// PublicFeedList is one page of list_feed_posts (#0745).
+type PublicFeedList struct {
+	Posts      []PublicFeedPost `json:"posts"`
+	NextCursor *string          `json:"next_cursor" jsonschema:"pass as before to get the next page; null when there are no more posts"`
+}
+
+// PublicFeedPost is one sent post, folded across its channels.
+type PublicFeedPost struct {
+	ID       string              `json:"id" jsonschema:"the post's id; also the anchor of its entry on the website's feed page"`
+	Kind     string              `json:"kind" jsonschema:"event, guide or note"`
+	PostedAt time.Time           `json:"posted_at" jsonschema:"when it was first posted, RFC 3339 in America/Los_Angeles"`
+	Text     string              `json:"text" jsonschema:"the post's text"`
+	Hashtags []string            `json:"hashtags" jsonschema:"the hashtags in the text, without #"`
+	URL      string              `json:"url" jsonschema:"the post on the website's feed page"`
+	Link     *PublicFeedLink     `json:"link" jsonschema:"what the post is about, or null"`
+	Channels []PublicFeedChannel `json:"channels" jsonschema:"where it was posted"`
+}
+
+// PublicFeedLink is what a post links to, always a direct link.
+type PublicFeedLink struct {
+	URL      string  `json:"url" jsonschema:"the event, guide or page the post links to; link people to it"`
+	Title    string  `json:"title"`
+	ImageURL *string `json:"image_url" jsonschema:"a picture for the link, or null"`
+	ImageAlt *string `json:"image_alt" jsonschema:"the picture's alt text, or null"`
+}
+
+// PublicFeedChannel is one channel a post went to.
+type PublicFeedChannel struct {
+	Name  string  `json:"name" jsonschema:"the channel, e.g. bluesky or mastodon"`
+	Label string  `json:"label" jsonschema:"the channel's display name"`
+	URL   *string `json:"url" jsonschema:"the post on that channel, or null when it has no public link"`
+}
+
+type publicFeedIn struct {
+	Limit  *int   `json:"limit,omitempty" query:"limit" jsonschema:"how many posts, default 10, max 50"`
+	Before string `json:"before,omitempty" query:"before" jsonschema:"next_cursor from the previous page; omit for the newest posts"`
+	Kind   string `json:"kind,omitempty" query:"kind" jsonschema:"only posts of one kind: event, guide or note; omit for all"`
+}
 
 // PublicEvent is one event as the public tools return it. id equals slug:
 // the public API exposes no numeric ids.
@@ -129,8 +176,8 @@ type publicNoIn struct{}
 
 // ── Registry ─────────────────────────────────────────────────────────────────
 
-// BuildPublicRegistry returns the six public, read-only operations
-// (#0729), served as MCP tools at /mcp and, by #0734, as REST under
+// BuildPublicRegistry returns the seven public, read-only operations
+// (#0729; list_feed_posts by #0745), served as MCP tools at /mcp and, by #0734, as REST under
 // publicapi.Prefix. Every read goes through the public handlers' own
 // stores and is re-checked with workshopPageStatus or archivePageStatus,
 // so nothing the public website hides can come back.
@@ -281,8 +328,115 @@ func BuildPublicRegistry(d PublicDeps) *publicapi.Registry {
 			first, _, _ := strings.Cut(out.Description, ". ")
 			return out.Name + ": " + strings.TrimSuffix(first, ".") + "."
 		}),
+
+		publicapi.Define(api.Operation{
+			Name: "list_feed_posts", Method: http.MethodGet, Path: publicapi.Prefix + "feed",
+			Summary:     "List Open Circuit SF's posts to Bluesky, Mastodon and other channels, newest first.",
+			Description: "Each post links straight to the event, guide or page it is about, and to its copy on each channel. Pass next_cursor as before for older posts.",
+		}, func(ctx context.Context, in publicFeedIn) (PublicFeedList, error) {
+			return listFeedPosts(ctx, d.Feed, base, in)
+		}, func(out PublicFeedList) string { return countSummary(len(out.Posts), "feed post") }).WithCache(),
 	)
 	return reg
+}
+
+const (
+	feedBadKind   = "must be event, guide or note"
+	feedBadBefore = "must be a next_cursor value from an earlier page"
+)
+
+// listFeedPosts is list_feed_posts' body. next_cursor is set only when a
+// further page has at least one post, so following it never lands on an
+// empty page.
+func listFeedPosts(ctx context.Context, src PublicFeedSource, base string, in publicFeedIn) (PublicFeedList, error) {
+	bad := map[string]string{}
+	kind := feed.Kind(strings.TrimSpace(in.Kind))
+	switch kind {
+	case "", feed.KindEvent, feed.KindGuide, feed.KindNote:
+	default:
+		bad["kind"] = feedBadKind
+	}
+	var before *feed.Cursor
+	if b := strings.TrimSpace(in.Before); b != "" {
+		c, err := feed.DecodeCursor(b)
+		if err != nil {
+			bad["before"] = feedBadBefore
+		} else {
+			before = &c
+		}
+	}
+	if len(bad) > 0 {
+		return PublicFeedList{}, api.Validation(bad)
+	}
+	out := PublicFeedList{Posts: []PublicFeedPost{}}
+	limit := publicapi.ClampLimit(in.Limit)
+	if src == nil {
+		return out, nil
+	}
+	items, err := src.List(ctx, before, limit, kind)
+	if err != nil {
+		return PublicFeedList{}, feedErr(err)
+	}
+	if len(items) == limit {
+		c := feed.CursorAfter(items[len(items)-1])
+		more, err := src.List(ctx, &c, 1, kind)
+		if err != nil {
+			return PublicFeedList{}, feedErr(err)
+		}
+		if len(more) > 0 {
+			s := c.Encode()
+			out.NextCursor = &s
+		}
+	}
+	out.Posts = make([]PublicFeedPost, 0, len(items))
+	for _, it := range items {
+		out.Posts = append(out.Posts, publicFeedPost(base, it))
+	}
+	return out, nil
+}
+
+func feedErr(err error) error {
+	switch {
+	case errors.Is(err, feed.ErrBadKind):
+		return api.Validation(map[string]string{"kind": feedBadKind})
+	case errors.Is(err, feed.ErrBadCursor):
+		return api.Validation(map[string]string{"before": feedBadBefore})
+	}
+	return err
+}
+
+func nilIfEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func publicFeedPost(base string, it feed.Item) PublicFeedPost {
+	p := PublicFeedPost{
+		ID:       it.ID,
+		Kind:     string(it.Kind),
+		PostedAt: it.PostedAt,
+		Text:     it.Text,
+		Hashtags: it.Hashtags,
+		URL:      base + "/feed#" + it.ID,
+		Channels: make([]PublicFeedChannel, 0, len(it.Channels)),
+	}
+	if p.Hashtags == nil {
+		p.Hashtags = []string{}
+	}
+	if it.Link != nil {
+		p.Link = &PublicFeedLink{
+			URL:      it.Link.URL,
+			Title:    it.Link.Title,
+			ImageURL: nilIfEmpty(it.Link.ImageURL),
+			ImageAlt: nilIfEmpty(it.Link.ImageAlt),
+		}
+	}
+	for _, c := range it.Channels {
+		p.Channels = append(p.Channels, PublicFeedChannel{Name: c.Name, Label: c.Label, URL: c.URL})
+	}
+	return p
 }
 
 // publicSiteName is seo.SiteName (which this package cannot import);

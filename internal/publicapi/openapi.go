@@ -7,7 +7,7 @@ import (
 	"github.com/brennanMKE/OpenCircuitSF/internal/api"
 )
 
-const openAPIDescription = "Read-only public data about Open Circuit SF's events and newsletter issues. " +
+const openAPIDescription = "Read-only public data about Open Circuit SF's events, newsletter issues and social media posts. " +
 	"No key or account; an Authorization header is ignored. " +
 	"Times are RFC 3339 with an offset in America/Los_Angeles. " +
 	"limit defaults to 10 and is capped at 50; query is cut to 200 characters. " +

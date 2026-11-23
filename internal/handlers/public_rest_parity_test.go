@@ -33,8 +33,8 @@ func TestPublicRESTAndMCPParity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(tools.Tools) != len(ops) || len(ops) != 6 {
-		t.Fatalf("%d tools, %d routes, want 6 each", len(tools.Tools), len(ops))
+	if len(tools.Tools) != len(ops) || len(ops) != 7 {
+		t.Fatalf("%d tools, %d routes, want 7 each", len(tools.Tools), len(ops))
 	}
 	norm := func(v any) any {
 		b, _ := json.Marshal(v)
@@ -53,6 +53,7 @@ func TestPublicRESTAndMCPParity(t *testing.T) {
 		"list_newsletter_issues": {nil, "newsletter"},
 		"get_newsletter_issue":   {map[string]any{"slug": "missing"}, "newsletter/missing"},
 		"get_about":              {nil, "about"},
+		"list_feed_posts":        {map[string]any{"limit": 5, "kind": "event"}, "feed?limit=5&kind=event"},
 	}
 	for _, op := range ops {
 		var tool any

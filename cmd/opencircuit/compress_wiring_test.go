@@ -58,7 +58,7 @@ func TestMountAndServe_CompressionWiredAroundWholeMux(t *testing.T) {
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 			nil, nil, nil, nil, nil, nil,
-			site, requireSession, requireAdmin, nil, ready)
+			nil, site, requireSession, requireAdmin, nil, ready)
 	}()
 	// #0596: no spare StateNew connection may survive to the SIGTERM below —
 	// see newShutdownWiringClient.

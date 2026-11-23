@@ -77,7 +77,8 @@
             "get_event — Get one Open Circuit SF event by its id (its slug), from list_upcoming_events or search_events.",
             "list_newsletter_issues — List Open Circuit SF newsletter issues, newest first.",
             "get_newsletter_issue — Get one Open Circuit SF newsletter issue by its id (its slug), from list_newsletter_issues.",
-            "get_about — What Open Circuit SF is, and how to join, subscribe or get in touch."
+            "get_about — What Open Circuit SF is, and how to join, subscribe or get in touch.",
+            "list_feed_posts — List Open Circuit SF's posts to Bluesky, Mastodon and other channels, newest first."
           ]
         },
         {

@@ -68,7 +68,7 @@ func TestMountAndServe_PostsFeedRoute(t *testing.T) {
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 			nil, nil, nil, nil, nil, nil,
-			site, requireSession, requireAdmin, nil, ready)
+			nil, site, requireSession, requireAdmin, nil, ready)
 	}()
 	client := newShutdownWiringClient()
 	waitForHealthy(t, client, baseURL, errCh, ready)

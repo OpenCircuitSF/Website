@@ -121,7 +121,7 @@ func TestMountAndServe_UnsubscribePost_NeverRateLimited(t *testing.T) {
 			nil, /* sendWorker: not exercised by this test */
 			nil, /* outboxWorker: not exercised */
 			nil, /* outreachPublisher: not exercised */
-			site,
+			nil, site,
 			requireSession, requireAdmin, nil, ready)
 	}()
 
@@ -251,7 +251,7 @@ func TestMountAndServe_UnsubscribePost_NoSessionNoCSRF(t *testing.T) {
 			nil, /* sendWorker: not exercised by this test */
 			nil, /* outboxWorker: not exercised */
 			nil, /* outreachPublisher: not exercised */
-			site,
+			nil, site,
 			requireSession, requireAdmin, nil, ready)
 	}()
 

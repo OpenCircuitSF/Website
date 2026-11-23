@@ -51,6 +51,9 @@ type PublisherDeps struct {
 	CardFn       func(slug string) ([]byte, string, error)
 	PollInterval time.Duration // default 15s
 	Log          *slog.Logger
+	// OnPosted is called after a send is recorded as posted, so the posts
+	// feed's caches can be cleared (#0745); nil does nothing.
+	OnPosted func()
 }
 
 // Publisher promotes due guide posts onto the outbound queue and posts
@@ -61,6 +64,7 @@ type Publisher struct {
 	settings outreach.Settings
 	clients  outreach.ClientSource
 	cardFn   func(slug string) ([]byte, string, error)
+	onPosted func()
 	poll     time.Duration
 	log      *slog.Logger
 
@@ -81,7 +85,7 @@ func NewPublisher(d PublisherDeps) *Publisher {
 	}
 	return &Publisher{
 		store: d.Store, outbox: d.Outbox, settings: d.Settings, clients: d.Clients,
-		cardFn: d.CardFn, poll: d.PollInterval, log: d.Log,
+		cardFn: d.CardFn, onPosted: d.OnPosted, poll: d.PollInterval, log: d.Log,
 		stopCh: make(chan struct{}), doneCh: make(chan struct{}),
 	}
 }
@@ -284,6 +288,10 @@ func (p *Publisher) sendOne(parent context.Context, row outbox.Row) {
 		return
 	case !ok:
 		p.log.Warn("guideposts: posted but the post was no longer queued", "post_id", job.ID)
+	default:
+		if p.onPosted != nil {
+			p.onPosted()
+		}
 	}
 	p.markDone(row)
 }

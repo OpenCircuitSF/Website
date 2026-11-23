@@ -128,7 +128,7 @@ func TestMountAndServe_RateLimitsAuthLoginStart(t *testing.T) {
 			nil, /* sendWorker: not exercised by this test */
 			nil, /* outboxWorker: not exercised */
 			nil, /* outreachPublisher: not exercised */
-			site,
+			nil, site,
 			requireSession, requireAdmin, nil, ready)
 	}()
 

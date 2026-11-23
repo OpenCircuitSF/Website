@@ -100,7 +100,7 @@ func TestMountAndServe_PublicMCPMounted(t *testing.T) {
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, publicWorkshopsH, nil, nil,
 			publicArchiveH, nil, nil, nil, nil, nil,
-			site, requireSession, requireAdmin, nil, ready)
+			nil, site, requireSession, requireAdmin, nil, ready)
 	}()
 	client := newShutdownWiringClient()
 	waitForHealthy(t, client, baseURL, errCh, ready)
@@ -125,7 +125,7 @@ func TestMountAndServe_PublicMCPMounted(t *testing.T) {
 		names = append(names, tl.Name)
 	}
 	slices.Sort(names)
-	want := []string{"get_about", "get_event", "get_newsletter_issue", "list_newsletter_issues", "list_upcoming_events", "search_events"}
+	want := []string{"get_about", "get_event", "get_newsletter_issue", "list_feed_posts", "list_newsletter_issues", "list_upcoming_events", "search_events"}
 	if !slices.Equal(names, want) {
 		t.Errorf("tools = %v, want %v", names, want)
 	}

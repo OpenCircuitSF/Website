@@ -163,7 +163,7 @@ func runShutdownHoldingConn(t *testing.T, hold func(t *testing.T, port int)) err
 	go func() {
 		errCh <- mountAndServe(cfg, okPinger{},
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-			site, requireSession, requireAdmin, nil, ready)
+			nil, site, requireSession, requireAdmin, nil, ready)
 	}()
 	waitForHealthy(t, &http.Client{Timeout: wiringHTTPTimeout}, baseURL, errCh, ready)
 

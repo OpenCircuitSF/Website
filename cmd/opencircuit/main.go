@@ -406,6 +406,7 @@ func servePostgres(cfg *config.Config) error {
 		Clients:  conns,
 		CardFn:   site.GuideCard,
 		Log:      slog.Default(),
+		OnPosted: site.Invalidate,
 	})
 	outreachPublisher := outreach.NewPublisher(outreach.PublisherDeps{
 		Companion:   guidePublisher,
@@ -418,12 +419,17 @@ func servePostgres(cfg *config.Config) error {
 		CardURLFn:   serverSettings.BlueskyCardURL,
 		SiteBaseURL: cfg.BaseURL,
 		Log:         slog.Default(),
+		OnPosted:    site.Invalidate,
 	})
 	adminOutreachH := handlers.NewAdminOutreachHandler(outreachStore, outreachStore, outreachStore, workshopsStore, conns.ShortLinker(), auditLogger, cfg.BaseURL, outreachPublisher)
 	// #0659: the guide-post admin API, mounted exactly when Outreach is.
 	adminGuidePostsH := handlers.NewAdminGuidePostsHandler(guideStore, guideposts.NewLinker(guideStore, conns.ShortLinker()), conns.ShortLinker(), auditLogger, cfg.BaseURL, guidePublisher)
 	adminGuidePostsH.SetPostHour(serverSettings.OutreachPostHour)
 	adminGuidePostsH.SetSignups(subscribersStore)
+	// #0745: a send, takedown or feed_hidden change clears the posts feed's
+	// caches (the public API's and the SEO ones) through site.Invalidate.
+	adminOutreachH.SetFeedChanged(site.Invalidate)
+	adminGuidePostsH.SetFeedChanged(site.Invalidate)
 	adminOutreachH.SetGuidePosts(adminGuidePostsH)
 	conns.OnChange(func(c outreachconn.Changed) {
 		if c.ShortLinks {
@@ -810,7 +816,7 @@ func servePostgres(cfg *config.Config) error {
 
 	return mountAndServe(cfg, pool,
 		authH, credsH, settingsH, adminUsersH, adminAuditH, adminInterestsH, adminEventTypesH, adminVenuesH, adminSubscribersH, adminImportsH, adminPendingH, adminSuppressionsH, adminDeliverabilityH, adminCampaignsH, adminCampaignAudienceH, adminCampaignPreviewH, adminCampaignPreflightH, adminCampaignStatsH, adminCampaignArchiveH, adminWorkshopsH, adminMediaH, adminDashboardH, adminVersionH, adminCrtCommandsH, adminOutreachH, eventsH, meH, subscribeH,
-		publicInterestsH, preferencesH, confirmH, unsubscribeH, publicWorkshopsH, publicListStatsH, publicCrtSessionH, publicArchiveH, sesNotifyH, sesInboundH, sendWorker, outboxWorker, outreachPublisher, site,
+		publicInterestsH, preferencesH, confirmH, unsubscribeH, publicWorkshopsH, publicListStatsH, publicCrtSessionH, publicArchiveH, sesNotifyH, sesInboundH, sendWorker, outboxWorker, outreachPublisher, postsFeedStore, site,
 		requireSession, requireAdmin, devAdminAutoLogin,
 		nil /* ready: only the wiring tests observe listener readiness directly */)
 }
@@ -1408,7 +1414,7 @@ func serveDevMode(cfg *config.Config) error {
 
 	return mountAndServe(cfg, ds,
 		authH, credsH, settingsH, adminUsersH, adminAuditH, adminInterestsH, adminEventTypesH, adminVenuesH, adminSubscribersH, adminImportsH, adminPendingH, adminSuppressionsH, adminDeliverabilityH, adminCampaignsH, adminCampaignAudienceH, adminCampaignPreviewH, adminCampaignPreflightH, adminCampaignStatsH, adminCampaignArchiveH, adminWorkshopsH, adminMediaH, adminDashboardH, adminVersionH, adminCrtCommandsH, adminOutreachH, eventsH, meH, subscribeH,
-		publicInterestsH, preferencesH, confirmH, unsubscribeH, publicWorkshopsH, publicListStatsH, publicCrtSessionH, publicArchiveH, sesNotifyH, sesInboundH, sendWorker, outboxWorker, outreachPublisher, site,
+		publicInterestsH, preferencesH, confirmH, unsubscribeH, publicWorkshopsH, publicListStatsH, publicCrtSessionH, publicArchiveH, sesNotifyH, sesInboundH, sendWorker, outboxWorker, outreachPublisher, nil, site,
 		requireSession, requireAdmin, devAutoLogin,
 		nil /* ready: only the wiring tests observe listener readiness directly */)
 }
@@ -1847,6 +1853,7 @@ func mountAndServe(
 	sendWorker *mailing.Worker,
 	outboxWorker *mailing.OutboxWorker,
 	outreachPublisher *outreach.Publisher,
+	feedSource handlers.PublicFeedSource,
 	site *seo.Site,
 	requireSession func(http.Handler) http.Handler,
 	requireAdmin func(http.Handler) http.Handler,
@@ -2025,7 +2032,7 @@ func mountAndServe(
 	// and no Authorization header is read. Mounted only when both public
 	// stores exist (never under STORAGE=json).
 	if publicWorkshopsH != nil && publicArchiveH != nil {
-		publicReg := handlers.BuildPublicRegistry(handlers.PublicDeps{Workshops: publicWorkshopsH, Archive: publicArchiveH, About: seo.About, BaseURL: cfg.BaseURL, Version: version})
+		publicReg := handlers.BuildPublicRegistry(handlers.PublicDeps{Workshops: publicWorkshopsH, Archive: publicArchiveH, About: seo.About, Feed: feedSource, BaseURL: cfg.BaseURL, Version: version})
 		publicReg.SetLogger(slog.Default().With("component", "public-api"))
 		// #0730: a publish or edit clears the list cache with the site's own caches.
 		site.OnInvalidate(publicReg.Invalidate)

@@ -134,7 +134,7 @@ func startDevAdminWiringServer(t *testing.T, pool handlers.Pinger, cfg *config.C
 			nil,
 			nil,
 			nil, /* outreachPublisher: not exercised */
-			site,
+			nil, site,
 			requireSession, requireAdmin, outerMiddleware, ready)
 	}()
 

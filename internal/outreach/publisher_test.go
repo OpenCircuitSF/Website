@@ -268,11 +268,16 @@ func TestPublisher_BlueskySuccess(t *testing.T) {
 	ctx := context.Background()
 	bsky := newFakeBsky(t)
 	pub := newTestPublisher(t, s, bsky, nil, "")
+	posted := 0
+	pub.onPosted = func() { posted++ } // #0745
 	_, post := seedSendable(t, s)
 	if _, _, err := s.QueueNow(ctx, post.ID); err != nil {
 		t.Fatal(err)
 	}
 	runPass(t, pub)
+	if posted != 1 {
+		t.Errorf("onPosted calls = %d, want 1", posted)
+	}
 
 	got, _ := s.GetPost(ctx, post.ID)
 	rkey := bluesky.TID(post.CreatedAt.UnixMicro(), uint16(post.ID&1023))
@@ -628,6 +633,8 @@ func TestPublisher_OverLimitBodyFailsBeforeSending(t *testing.T) {
 	ctx := context.Background()
 	masto := newFakeMasto(t)
 	pub := newTestPublisher(t, s, nil, masto, "")
+	posted := 0
+	pub.onPosted = func() { posted++ } // #0745
 	_, post := seedMastodon(t, s)
 	if _, err := s.UpdatePostBody(ctx, post.ID, strings.Repeat("x", 501), nil, nil); err != nil {
 		t.Fatal(err)
@@ -639,6 +646,9 @@ func TestPublisher_OverLimitBodyFailsBeforeSending(t *testing.T) {
 	got, _ := s.GetPost(ctx, post.ID)
 	if got.Status != "failed" || masto.requests() != 0 {
 		t.Errorf("status=%q requests=%d", got.Status, masto.requests())
+	}
+	if posted != 0 {
+		t.Errorf("onPosted calls = %d, want 0", posted)
 	}
 }
 

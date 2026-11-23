@@ -111,7 +111,7 @@ func pubV1Reg(ws pubV1WorkshopStore, is publicWorkshopInterestStore, as pubV1Arc
 	})
 }
 
-func TestPublicRegistryIsTheSixTools(t *testing.T) {
+func TestPublicRegistryIsTheSevenTools(t *testing.T) {
 	want := [][2]string{
 		{"list_upcoming_events", "/api/public/v1/events"},
 		{"search_events", "/api/public/v1/events/search"},
@@ -119,6 +119,7 @@ func TestPublicRegistryIsTheSixTools(t *testing.T) {
 		{"list_newsletter_issues", "/api/public/v1/newsletter"},
 		{"get_newsletter_issue", "/api/public/v1/newsletter/{slug}"},
 		{"get_about", "/api/public/v1/about"},
+		{"list_feed_posts", "/api/public/v1/feed"},
 	}
 	var got [][2]string
 	for _, op := range BuildPublicRegistry(PublicDeps{}).Ops() {
@@ -174,6 +175,7 @@ func TestPublicOutputSchemasExposeOnlyAllowedFields(t *testing.T) {
 		"issues", "published_at", "body",
 		"name", "sections", "heading", "text", "website_url", "events_url", "newsletter_archive_url",
 		"subscribe_url", "contact_email", "discord_url", "calendar_url",
+		"posts", "next_cursor", "kind", "posted_at", "hashtags", "link", "image_url", "image_alt", "channels", "label",
 	}
 	got := map[string]bool{}
 	for _, op := range BuildPublicRegistry(PublicDeps{}).Ops() {
@@ -331,7 +333,7 @@ func TestGetAbout(t *testing.T) {
 	}
 }
 
-// TestPublicListOpsAreCached is #0730: exactly the three list operations
+// TestPublicListOpsAreCached is #0730: exactly the four list operations
 // use the registry's list cache.
 func TestPublicListOpsAreCached(t *testing.T) {
 	var got []string
@@ -341,7 +343,7 @@ func TestPublicListOpsAreCached(t *testing.T) {
 		}
 	}
 	slices.Sort(got)
-	if want := []string{"list_newsletter_issues", "list_upcoming_events", "search_events"}; !slices.Equal(got, want) {
+	if want := []string{"list_feed_posts", "list_newsletter_issues", "list_upcoming_events", "search_events"}; !slices.Equal(got, want) {
 		t.Errorf("cached ops = %v, want %v", got, want)
 	}
 }

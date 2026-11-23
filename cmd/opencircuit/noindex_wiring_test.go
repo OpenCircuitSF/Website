@@ -80,7 +80,7 @@ func TestMountAndServe_NoIndexHeaderWiredAroundWholeMux(t *testing.T) {
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 			nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
 			nil, nil, nil, nil, nil, nil,
-			site, requireSession, requireAdmin, nil, ready)
+			nil, site, requireSession, requireAdmin, nil, ready)
 	}()
 	// #0596: this test SIGTERMs mountAndServe below and wants nil back, so
 	// it must not leave a spare StateNew connection behind — see

@@ -727,7 +727,7 @@ above:
 - **GET only.** Any other method is a JSON `405` with `Allow: GET, HEAD, OPTIONS`; `OPTIONS` is a `204` CORS preflight.
 - **CORS `*`.** Every response carries `Access-Control-Allow-Origin: *`, so a browser app on any site can read it. The admin `/api/v1/` sends no CORS headers.
 - **Cached.** A success is `Cache-Control: public, max-age=60`; an error is `no-store`.
-- **Rate limited.** 60 requests a minute per client IP, one budget shared with `/mcp` (`#0730`); past that, `429 rate_limited` with `Retry-After` (seconds). `OPTIONS` and `openapi.json` are not counted. List results may be served from a server-side cache for up to 60 seconds; publishing or editing an event or newsletter issue clears it at once.
+- **Rate limited.** 60 requests a minute per client IP, one budget shared with `/mcp` (`#0730`); past that, `429 rate_limited` with `Retry-After` (seconds). `OPTIONS` and `openapi.json` are not counted. List results may be served from a server-side cache for up to 60 seconds; publishing or editing an event or newsletter issue, or sending or taking down a post, clears it at once.
 
 It serves the same operations as the public MCP server, built from one
 registry, so a route and its tool return the same JSON:
@@ -740,6 +740,14 @@ registry, so a route and its tool return the same JSON:
 | `GET newsletter` (`limit`) | `list_newsletter_issues` |
 | `GET newsletter/{slug}` | `get_newsletter_issue` |
 | `GET about` | `get_about` |
+| `GET feed` (`limit`, `before`, `kind`) | `list_feed_posts` |
+
+`GET feed` (`#0745`) lists the posts sent to Bluesky, Mastodon and other
+channels, newest first. `kind` is `event`, `guide` or `note`. Pass
+`next_cursor` back as `before` for older posts; it is `null` when there is
+nothing older. Links are direct: no short links, no UTM tags. Only sent posts
+with a public link on at least one channel appear. A send, a takedown or
+hiding a post clears the 60-second cache.
 
 The OpenAPI document is generated at startup:
 `https://www.opencircuitsf.com/api/public/v1/openapi.json`.

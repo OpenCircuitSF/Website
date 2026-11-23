@@ -245,7 +245,7 @@ func TestMountAndServe_ShutdownAndCloseHaveIndependentBudgets(t *testing.T) {
 			nil, /* sendWorker: not exercised */
 			nil, /* outboxWorker: not exercised */
 			nil, /* outreachPublisher: not exercised */
-			site,
+			nil, site,
 			requireSession, requireAdmin, nil, ready)
 	}()
 

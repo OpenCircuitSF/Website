@@ -181,7 +181,7 @@ func TestMountAndServe_WorkshopMutationInvalidatesSharedSEOSite(t *testing.T) {
 			nil, /* sendWorker: not exercised by this test */
 			nil, /* outboxWorker: not exercised */
 			nil, /* outreachPublisher: not exercised */
-			site,
+			nil, site,
 			requireSession, requireAdmin, nil, ready)
 	}()
 
@@ -465,7 +465,7 @@ func TestMountAndServe_CampaignArchiveMutationInvalidatesSharedSEOSite(t *testin
 			nil, /* sendWorker: not exercised by this test */
 			nil, /* outboxWorker: not exercised */
 			nil, /* outreachPublisher: not exercised */
-			site,
+			nil, site,
 			requireSession, requireAdmin, nil, ready)
 	}()
 
@@ -654,7 +654,7 @@ func seoWiringServer(t *testing.T) (string, *http.Client, *workshops.Store, *eve
 			nil, nil, nil, nil,
 			nil, nil, nil,
 			nil, nil, nil, nil, nil, nil,
-			site,
+			nil, site,
 			requireSession, requireAdmin, nil, ready)
 	}()
 	client := &http.Client{

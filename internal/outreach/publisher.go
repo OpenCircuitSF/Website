@@ -131,6 +131,9 @@ type PublisherDeps struct {
 	// budget.
 	Companion Companion
 	Log       *slog.Logger
+	// OnPosted is called after a send is recorded as posted, so the posts
+	// feed's caches can be cleared (#0745); nil does nothing.
+	OnPosted func()
 }
 
 // Companion is a background loop run beside the Publisher.
@@ -152,6 +155,7 @@ type Publisher struct {
 	poll     time.Duration
 	log      *slog.Logger
 	tracker  *Tracker
+	onPosted func()
 	comp     Companion
 	thumbs   thumbCache
 
@@ -180,7 +184,7 @@ func NewPublisher(d PublisherDeps) *Publisher {
 	}
 	return &Publisher{
 		store: d.Store, outbox: d.Outbox, settings: d.Settings, clients: d.Clients,
-		mediaDir: mediaDirFn, cardURL: d.CardURLFn, siteBase: d.SiteBaseURL, poll: d.PollInterval, log: d.Log, tracker: d.Tracker, comp: d.Companion,
+		mediaDir: mediaDirFn, cardURL: d.CardURLFn, siteBase: d.SiteBaseURL, poll: d.PollInterval, log: d.Log, tracker: d.Tracker, comp: d.Companion, onPosted: d.OnPosted,
 		stopCh: make(chan struct{}), doneCh: make(chan struct{}),
 	}
 }
@@ -413,6 +417,10 @@ func (p *Publisher) sendOne(parent context.Context, row outbox.Row) {
 		return
 	case !ok:
 		p.log.Warn("outreach: posted but the post was no longer queued", "post_id", job.ID)
+	default:
+		if p.onPosted != nil {
+			p.onPosted()
+		}
 	}
 	p.markDone(row)
 }
