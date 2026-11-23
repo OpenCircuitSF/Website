@@ -491,3 +491,81 @@ func TestUpdateCampaignOnlyWhileUnlinked(t *testing.T) {
 		t.Errorf("missing err = %v, want ErrNotFound", err)
 	}
 }
+
+// postGroupOf reads a post's post_group directly (#0744); Post does not carry it.
+func postGroupOf(t *testing.T, s *Store, id int64) string {
+	t.Helper()
+	var g string
+	if err := s.pool.QueryRow(context.Background(), `SELECT post_group FROM guide_posts WHERE id = $1`, id).Scan(&g); err != nil {
+		t.Fatal(err)
+	}
+	return g
+}
+
+func cleanupPost(t *testing.T, s *Store, id int64) {
+	t.Cleanup(func() { _, _ = s.pool.Exec(context.Background(), `DELETE FROM guide_posts WHERE id = $1`, id) })
+}
+
+func TestCreateInGroupSharesPostGroup(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	group := NewPostGroup()
+	a, err := s.CreateInGroup(ctx, group, "baud-rate", "bluesky", "", testBase, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cleanupPost(t, s, a.ID)
+	b, err := s.CreateStandaloneInGroup(ctx, group, "mastodon", "hello", "", false, "", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cleanupPost(t, s, b.ID)
+	if ga, gb := postGroupOf(t, s, a.ID), postGroupOf(t, s, b.ID); ga != group || gb != group {
+		t.Fatalf("groups %q %q, want %q", ga, gb, group)
+	}
+}
+
+func TestCreateWithoutGroupGetsItsOwn(t *testing.T) {
+	s := newTestStore(t)
+	a := create(t, s, "baud-rate", "bluesky", "", "")
+	b := create(t, s, "baud-rate", "mastodon", "", "")
+	ga, gb := postGroupOf(t, s, a.ID), postGroupOf(t, s, b.ID)
+	if ga == "" || gb == "" || ga == gb {
+		t.Fatalf("groups %q %q", ga, gb)
+	}
+}
+
+func TestCreateRejectsBadPostGroup(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	if _, err := s.CreateInGroup(ctx, "Bad Group!", "baud-rate", "bluesky", "", testBase, ""); !errors.Is(err, ErrBadPostGroup) {
+		t.Fatalf("CreateInGroup: %v", err)
+	}
+	if _, err := s.CreateStandaloneInGroup(ctx, "short", "bluesky", "x", "", false, "", time.Now()); !errors.Is(err, ErrBadPostGroup) {
+		t.Fatalf("CreateStandaloneInGroup: %v", err)
+	}
+	if g := NewPostGroup(); len(g) != 32 || !postGroupPattern.MatchString(g) || g == NewPostGroup() {
+		t.Fatalf("NewPostGroup %q", g)
+	}
+}
+
+func TestCopyAsDraftInGroup(t *testing.T) {
+	s := newTestStore(t)
+	ctx := context.Background()
+	p := linked(t, s, "bluesky")
+	if _, err := s.pool.Exec(ctx, `UPDATE guide_posts SET status = 'posted', posted_at = now() WHERE id = $1`, p.ID); err != nil {
+		t.Fatal(err)
+	}
+	group := NewPostGroup()
+	c, err := s.CopyAsDraftInGroup(ctx, group, p.ID, testBase, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cleanupPost(t, s, c.ID)
+	if g := postGroupOf(t, s, c.ID); g != group {
+		t.Fatalf("copy group %q, want %q", g, group)
+	}
+	if g := postGroupOf(t, s, p.ID); g == group {
+		t.Fatal("source joined the copy's group")
+	}
+}

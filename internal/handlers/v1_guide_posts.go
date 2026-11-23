@@ -228,7 +228,7 @@ func guidePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			if err := h.requireKind(ctx, in.ID, guideposts.KindGuide); err != nil {
 				return guidePostLinkResponse{}, guidePostAPIError(err)
 			}
-			resp, err := h.again(ctx, "", nil, in.ID, in.Campaign)
+			resp, err := h.again(ctx, "", nil, "", in.ID, in.Campaign)
 			resp.Post = postInPacific(resp.Post)
 			return resp, guidePostAPIError(err)
 		}),
@@ -424,9 +424,10 @@ func (h *AdminGuidePostsHandler) createGuidePostsV1(ctx context.Context, opName 
 	out := createGuidePostsOut{Results: []channelResultV1{}}
 	var firstErr error
 	created := 0
+	group := guideposts.NewPostGroup() // one feed item across the channels (#0744)
 	for _, c := range channels {
 		res := channelResultV1{Channel: c}
-		resp, err := h.createDraft(ctx, "", nil, in.Slug, c, in.Body, in.Campaign)
+		resp, err := h.createDraft(ctx, "", nil, group, in.Slug, c, in.Body, in.Campaign)
 		if err != nil {
 			mapped := guidePostAPIError(err)
 			if firstErr == nil {

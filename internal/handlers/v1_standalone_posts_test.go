@@ -387,3 +387,12 @@ func TestEngagementIncludesGuideAndStandalonePosts(t *testing.T) {
 		t.Errorf("summary %q", resp.Summary)
 	}
 }
+
+func TestV1CreateStandalonePostsSharesOnePostGroup(t *testing.T) {
+	e := newV1GuidePostsEnv(t, bothConnected())
+	out := e.createStandaloneV1(t, `{"channels":["bluesky","mastodon"],"body":"Thanks, all!"}`)
+	g0, g1 := postGroupOf(t, e.guidePostsEnv, out.Results[0].Post.ID), postGroupOf(t, e.guidePostsEnv, out.Results[1].Post.ID)
+	if g0 == "" || g0 != g1 {
+		t.Fatalf("groups %q %q", g0, g1)
+	}
+}

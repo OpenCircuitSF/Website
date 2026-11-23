@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -554,5 +555,27 @@ func TestAdminGuidePosts_ListCarriesEngagement(t *testing.T) {
 	}
 	if seen != 2 {
 		t.Fatalf("saw %d of 2 posts", seen)
+	}
+}
+
+func TestAdminGuidePosts_CreateUsesPostGroup(t *testing.T) {
+	e := newGuidePostsEnv(t, true, nil)
+	group := guideposts.NewPostGroup()
+	var ids []int64
+	for _, ch := range []string{"bluesky", "mastodon"} {
+		code, b := e.do(t, http.MethodPost, "/admin/guide-posts", fmt.Sprintf(`{"slug":%q,"channel":%q,"post_group":%q}`, e.slug, ch, group))
+		if code != http.StatusCreated {
+			t.Fatalf("create %s = %d (%s)", ch, code, b)
+		}
+		ids = append(ids, decodeOutreach[guidePostLinkResponse](t, b).Post.ID)
+	}
+	for _, id := range ids {
+		if g := postGroupOf(t, e, id); g != group {
+			t.Errorf("post %d group %q, want %q", id, g, group)
+		}
+	}
+	code, b := e.do(t, http.MethodPost, "/admin/guide-posts", fmt.Sprintf(`{"slug":%q,"channel":"bluesky","post_group":"Bad Group!"}`, e.slug))
+	if code != http.StatusUnprocessableEntity || !strings.Contains(string(b), "post_group") {
+		t.Errorf("bad group = %d (%s)", code, b)
 	}
 }

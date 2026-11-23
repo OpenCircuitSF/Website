@@ -54,6 +54,17 @@ func NewStore(pool *pgxpool.Pool, ob *outbox.Store) *Store {
 // untracked one carries linkURL in its body as written. A blank campaign is
 // SuggestedStandaloneCampaign(now).
 func (s *Store) CreateStandalone(ctx context.Context, channel, body, linkURL string, tracked bool, campaign string, now time.Time) (Post, error) {
+	return s.CreateStandaloneInGroup(ctx, "", channel, body, linkURL, tracked, campaign, now)
+}
+
+// CreateStandaloneInGroup is CreateStandalone with a post group (#0744): the
+// value every per-channel row of one create shares, so the posts feed shows
+// them as one item. A blank group gets a fresh one of its own.
+func (s *Store) CreateStandaloneInGroup(ctx context.Context, group, channel, body, linkURL string, tracked bool, campaign string, now time.Time) (Post, error) {
+	group, err := NormalizePostGroup(group)
+	if err != nil {
+		return Post{}, err
+	}
 	ch, ok := automaticChannel(channel)
 	if !ok {
 		return Post{}, ErrChannelUnknown
@@ -76,7 +87,7 @@ func (s *Store) CreateStandalone(ctx context.Context, channel, body, linkURL str
 			return Post{}, err
 		}
 	}
-	body, err := StandaloneBody(body, linkURL, tracked)
+	body, err = StandaloneBody(body, linkURL, tracked)
 	if err != nil {
 		return Post{}, err
 	}
@@ -93,9 +104,9 @@ func (s *Store) CreateStandalone(ctx context.Context, channel, body, linkURL str
 		dest = &d
 	}
 	p, err := scanPost(s.pool.QueryRow(ctx,
-		`INSERT INTO guide_posts (id, kind, guide_slug, channel, body, link_url, tracked, destination_url, campaign_slug)
-		 VALUES ($1, 'standalone', '', $2, $3, $4, $5, $6, $7) RETURNING `+postColumns,
-		id, ch.Name, body, link, tracked, dest, campaign))
+		`INSERT INTO guide_posts (id, kind, guide_slug, channel, body, link_url, tracked, destination_url, campaign_slug, post_group)
+		 VALUES ($1, 'standalone', '', $2, $3, $4, $5, $6, $7, COALESCE(NULLIF($8, ''), gen_random_uuid()::text)) RETURNING `+postColumns,
+		id, ch.Name, body, link, tracked, dest, campaign, group))
 	if err != nil {
 		return Post{}, fmt.Errorf("guideposts: create standalone: %w", err)
 	}
@@ -137,6 +148,16 @@ func (s *Store) Get(ctx context.Context, id int64) (Post, error) {
 // site's BASE_URL, used for the destination URL. The draft has no short link
 // yet; Linker.Ensure mints it.
 func (s *Store) Create(ctx context.Context, slug, channel, body, base, campaign string) (Post, error) {
+	return s.CreateInGroup(ctx, "", slug, channel, body, base, campaign)
+}
+
+// CreateInGroup is Create with a post group (#0744); see
+// CreateStandaloneInGroup.
+func (s *Store) CreateInGroup(ctx context.Context, group, slug, channel, body, base, campaign string) (Post, error) {
+	group, err := NormalizePostGroup(group)
+	if err != nil {
+		return Post{}, err
+	}
 	g, ok := topic(slug)
 	if !ok {
 		return Post{}, ErrUnknownGuide
@@ -145,7 +166,7 @@ func (s *Store) Create(ctx context.Context, slug, channel, body, base, campaign 
 	if !ok {
 		return Post{}, ErrChannelUnknown
 	}
-	campaign, err := NormalizeCampaignSlug(campaign)
+	campaign, err = NormalizeCampaignSlug(campaign)
 	if err != nil {
 		return Post{}, err
 	}
@@ -160,9 +181,9 @@ func (s *Store) Create(ctx context.Context, slug, channel, body, base, campaign 
 		return Post{}, fmt.Errorf("guideposts: create: %w", err)
 	}
 	p, err := scanPost(s.pool.QueryRow(ctx,
-		`INSERT INTO guide_posts (id, guide_slug, channel, body, destination_url, campaign_slug)
-		 VALUES ($1, $2, $3, $4, $5, $6) RETURNING `+postColumns,
-		id, g.Slug, ch.Name, body, DestinationURL(base, g.Slug, ch, id), campaign))
+		`INSERT INTO guide_posts (id, guide_slug, channel, body, destination_url, campaign_slug, post_group)
+		 VALUES ($1, $2, $3, $4, $5, $6, COALESCE(NULLIF($7, ''), gen_random_uuid()::text)) RETURNING `+postColumns,
+		id, g.Slug, ch.Name, body, DestinationURL(base, g.Slug, ch, id), campaign, group))
 	if err != nil {
 		return Post{}, fmt.Errorf("guideposts: create: %w", err)
 	}
@@ -252,6 +273,12 @@ func (s *Store) UpdateCampaign(ctx context.Context, id int64, campaign string) (
 // same text and the old short URL swapped back to the link token, so the copy
 // gets its own link in the same place. campaign follows Create's rule.
 func (s *Store) CopyAsDraft(ctx context.Context, id int64, base, campaign string) (Post, error) {
+	return s.CopyAsDraftInGroup(ctx, "", id, base, campaign)
+}
+
+// CopyAsDraftInGroup is CopyAsDraft with a post group (#0744), so a pair
+// scheduled again together stays one feed item.
+func (s *Store) CopyAsDraftInGroup(ctx context.Context, group string, id int64, base, campaign string) (Post, error) {
 	src, err := s.Get(ctx, id)
 	if err != nil {
 		return Post{}, err
@@ -268,9 +295,9 @@ func (s *Store) CopyAsDraft(ctx context.Context, id int64, base, campaign string
 		if src.LinkURL != nil {
 			link = *src.LinkURL
 		}
-		return s.CreateStandalone(ctx, src.Channel, body, link, src.Tracked, campaign, s.now())
+		return s.CreateStandaloneInGroup(ctx, group, src.Channel, body, link, src.Tracked, campaign, s.now())
 	}
-	return s.Create(ctx, src.GuideSlug, src.Channel, body, base, campaign)
+	return s.CreateInGroup(ctx, group, src.GuideSlug, src.Channel, body, base, campaign)
 }
 
 func lockedStatus(status string) error {

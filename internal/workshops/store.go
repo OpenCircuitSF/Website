@@ -220,6 +220,14 @@ type Workshop struct {
 	UpdatedAt   time.Time
 }
 
+// IsPublic is the public-page rule (#0171, #0522): a workshop is visible on
+// the site once it has been published and is not a draft, which keeps a
+// canceled-once-published one visible. internal/feed (#0744) shares it with
+// the event page's status decision.
+func (w Workshop) IsPublic() bool {
+	return w.Status != StatusDraft && w.PublishedAt != nil
+}
+
 // CreateInput is the payload for Create. Status is deliberately absent —
 // every new workshop starts in 'draft' (the column default, migration
 // 000020), matching CampaignStore.Create's "always creates in draft"

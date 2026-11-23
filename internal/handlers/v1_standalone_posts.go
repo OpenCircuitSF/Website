@@ -255,9 +255,10 @@ func (h *AdminGuidePostsHandler) createStandalonePostsV1(ctx context.Context, op
 	out := createGuidePostsOut{Results: []channelResultV1{}}
 	var firstErr error
 	created := 0
+	group := guideposts.NewPostGroup() // one feed item across the channels (#0744)
 	for _, c := range channels {
 		res := channelResultV1{Channel: c}
-		resp, err := h.createStandaloneDraft(ctx, "", nil, c, in.Body, link, tracked, in.Campaign)
+		resp, err := h.createStandaloneDraft(ctx, "", nil, group, c, in.Body, link, tracked, in.Campaign)
 		if err != nil {
 			mapped := standalonePostAPIError(err)
 			if firstErr == nil {

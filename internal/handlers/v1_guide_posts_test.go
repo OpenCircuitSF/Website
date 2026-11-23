@@ -342,10 +342,10 @@ func TestV1GuidePosts_ShortLinksDownIsUnavailable(t *testing.T) {
 	}
 }
 
-// failingCreateStore fails every Create, as a database error would.
+// failingCreateStore fails every CreateInGroup, as a database error would.
 type failingCreateStore struct{ guidePostStore }
 
-func (failingCreateStore) Create(context.Context, string, string, string, string, string) (guideposts.Post, error) {
+func (failingCreateStore) CreateInGroup(context.Context, string, string, string, string, string, string) (guideposts.Post, error) {
 	return guideposts.Post{}, errors.New("database unavailable")
 }
 
@@ -615,5 +615,27 @@ func TestV1GuidePosts_MCPCreate(t *testing.T) {
 	}
 	if slices.Contains(names, "create_guide_posts") || !slices.Contains(names, "list_guide_posts") {
 		t.Errorf("read key tools %v", names)
+	}
+}
+
+// postGroupOf reads a guide post's post_group (#0744); no response carries it.
+func postGroupOf(t *testing.T, e *guidePostsEnv, id int64) string {
+	t.Helper()
+	var g string
+	if err := e.pool.QueryRow(context.Background(), `SELECT post_group FROM guide_posts WHERE id = $1`, id).Scan(&g); err != nil {
+		t.Fatal(err)
+	}
+	return g
+}
+
+func TestV1GuidePosts_CreateSharesOnePostGroup(t *testing.T) {
+	e := newV1GuidePostsEnv(t, bothConnected())
+	a, b := e.createV1(t, ""), e.createV1(t, "")
+	ga0, ga1 := postGroupOf(t, e.guidePostsEnv, a.Results[0].Post.ID), postGroupOf(t, e.guidePostsEnv, a.Results[1].Post.ID)
+	if ga0 == "" || ga0 != ga1 {
+		t.Fatalf("one create's groups %q %q", ga0, ga1)
+	}
+	if gb := postGroupOf(t, e.guidePostsEnv, b.Results[0].Post.ID); gb == ga0 {
+		t.Fatal("two creates share a group")
 	}
 }

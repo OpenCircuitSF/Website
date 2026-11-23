@@ -23,8 +23,8 @@ import (
 type guidePostStore interface {
 	List(ctx context.Context) ([]guideposts.Post, error)
 	Get(ctx context.Context, id int64) (guideposts.Post, error)
-	Create(ctx context.Context, slug, channel, body, base, campaign string) (guideposts.Post, error)
-	CreateStandalone(ctx context.Context, channel, body, linkURL string, tracked bool, campaign string, now time.Time) (guideposts.Post, error)
+	CreateInGroup(ctx context.Context, group, slug, channel, body, base, campaign string) (guideposts.Post, error)
+	CreateStandaloneInGroup(ctx context.Context, group, channel, body, linkURL string, tracked bool, campaign string, now time.Time) (guideposts.Post, error)
 	UpdateBody(ctx context.Context, id int64, body string) (guideposts.Post, error)
 	UpdateCampaign(ctx context.Context, id int64, campaign string) (guideposts.Post, error)
 	Schedule(ctx context.Context, id int64, at time.Time) (guideposts.Post, error)
@@ -32,7 +32,7 @@ type guidePostStore interface {
 	QueueNow(ctx context.Context, id int64) (guideposts.Post, string, error)
 	Delete(ctx context.Context, id int64) error
 	DeleteDraft(ctx context.Context, id int64) (guideposts.Post, error)
-	CopyAsDraft(ctx context.Context, id int64, base, campaign string) (guideposts.Post, error)
+	CopyAsDraftInGroup(ctx context.Context, group string, id int64, base, campaign string) (guideposts.Post, error)
 	ClickKeys(ctx context.Context) ([]guideposts.CampaignKeys, error)
 }
 
@@ -438,8 +438,8 @@ func (h *AdminGuidePostsHandler) recordLinkCreated(ctx context.Context, ip strin
 
 // createDraft makes a draft for slug on channel, audits it and mints its
 // link.
-func (h *AdminGuidePostsHandler) createDraft(ctx context.Context, ip string, actorID *int64, slug, channel, body, campaign string) (guidePostLinkResponse, error) {
-	p, err := h.store.Create(ctx, slug, channel, body, h.baseURL, campaign)
+func (h *AdminGuidePostsHandler) createDraft(ctx context.Context, ip string, actorID *int64, group, slug, channel, body, campaign string) (guidePostLinkResponse, error) {
+	p, err := h.store.CreateInGroup(ctx, group, slug, channel, body, h.baseURL, campaign)
 	if err != nil {
 		return guidePostLinkResponse{}, err
 	}
@@ -449,8 +449,8 @@ func (h *AdminGuidePostsHandler) createDraft(ctx context.Context, ip string, act
 
 // createStandaloneDraft makes a standalone draft on channel (#0738), audits
 // it and, when its link is tracked, mints its short link.
-func (h *AdminGuidePostsHandler) createStandaloneDraft(ctx context.Context, ip string, actorID *int64, channel, body, link string, tracked bool, campaign string) (guidePostLinkResponse, error) {
-	p, err := h.store.CreateStandalone(ctx, channel, body, link, tracked, campaign, h.now())
+func (h *AdminGuidePostsHandler) createStandaloneDraft(ctx context.Context, ip string, actorID *int64, group, channel, body, link string, tracked bool, campaign string) (guidePostLinkResponse, error) {
+	p, err := h.store.CreateStandaloneInGroup(ctx, group, channel, body, link, tracked, campaign, h.now())
 	if err != nil {
 		return guidePostLinkResponse{}, err
 	}
@@ -477,8 +477,8 @@ func (h *AdminGuidePostsHandler) requireKind(ctx context.Context, id int64, kind
 }
 
 // again copies posted post id into a new draft with its own link.
-func (h *AdminGuidePostsHandler) again(ctx context.Context, ip string, actorID *int64, id int64, campaign string) (guidePostLinkResponse, error) {
-	p, err := h.store.CopyAsDraft(ctx, id, h.baseURL, campaign)
+func (h *AdminGuidePostsHandler) again(ctx context.Context, ip string, actorID *int64, group string, id int64, campaign string) (guidePostLinkResponse, error) {
+	p, err := h.store.CopyAsDraftInGroup(ctx, group, id, h.baseURL, campaign)
 	if err != nil {
 		return guidePostLinkResponse{}, err
 	}
@@ -604,12 +604,15 @@ func (h *AdminGuidePostsHandler) Create(w http.ResponseWriter, r *http.Request) 
 		Channel  string `json:"channel"`
 		Campaign string `json:"campaign"`
 		Body     string `json:"body"`
+		// PostGroup ties the per-channel drafts of one create together
+		// for the posts feed (#0744); blank gives this draft its own.
+		PostGroup string `json:"post_group"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
-	resp, err := h.createDraft(r.Context(), clientIP(r), &actorID, req.Slug, req.Channel, req.Body, req.Campaign)
+	resp, err := h.createDraft(r.Context(), clientIP(r), &actorID, req.PostGroup, req.Slug, req.Channel, req.Body, req.Campaign)
 	if err != nil {
 		writeGuidePostError(w, err)
 		return
@@ -630,6 +633,7 @@ func (h *AdminGuidePostsHandler) CreateStandalone(w http.ResponseWriter, r *http
 		Link      string `json:"link"`
 		TrackLink *bool  `json:"track_link"`
 		Campaign  string `json:"campaign"`
+		PostGroup string `json:"post_group"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
@@ -639,7 +643,7 @@ func (h *AdminGuidePostsHandler) CreateStandalone(w http.ResponseWriter, r *http
 	if req.TrackLink != nil {
 		tracked = tracked && *req.TrackLink
 	}
-	resp, err := h.createStandaloneDraft(r.Context(), clientIP(r), &actorID, req.Channel, req.Body, req.Link, tracked, req.Campaign)
+	resp, err := h.createStandaloneDraft(r.Context(), clientIP(r), &actorID, req.PostGroup, req.Channel, req.Body, req.Link, tracked, req.Campaign)
 	if err != nil {
 		writeGuidePostError(w, err)
 		return
@@ -659,7 +663,8 @@ func (h *AdminGuidePostsHandler) Again(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Campaign string `json:"campaign"`
+		Campaign  string `json:"campaign"`
+		PostGroup string `json:"post_group"`
 	}
 	if r.ContentLength != 0 {
 		if err := decodeJSON(w, r, &req); err != nil {
@@ -667,7 +672,7 @@ func (h *AdminGuidePostsHandler) Again(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	resp, err := h.again(r.Context(), clientIP(r), &actorID, id, req.Campaign)
+	resp, err := h.again(r.Context(), clientIP(r), &actorID, req.PostGroup, id, req.Campaign)
 	if err != nil {
 		writeGuidePostError(w, err)
 		return
@@ -818,6 +823,8 @@ func guidePostErrInfo(err error) (status int, field, msg string) {
 		return http.StatusNotFound, "", "post not found"
 	case errors.Is(err, guideposts.ErrBadLinkURL):
 		return http.StatusUnprocessableEntity, "link", guideposts.ErrBadLinkURL.Error()
+	case errors.Is(err, guideposts.ErrBadPostGroup):
+		return http.StatusUnprocessableEntity, "post_group", strings.TrimPrefix(guideposts.ErrBadPostGroup.Error(), "guideposts: ")
 	case errors.Is(err, guideposts.ErrTokenWithoutLink):
 		return http.StatusUnprocessableEntity, "body", guideposts.ErrTokenWithoutLink.Error()
 	case errors.Is(err, guideposts.ErrLinkRemoved):

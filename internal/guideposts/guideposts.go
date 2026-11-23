@@ -7,6 +7,8 @@
 package guideposts
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"net/url"
 	"regexp"
@@ -59,7 +61,36 @@ var (
 	// ErrWrongKind is an id-based operation for one kind of post given a
 	// post of the other kind (#0738).
 	ErrWrongKind = errors.New("guideposts: post is not of this kind")
+	// ErrBadPostGroup is a post group that is not 8 to 64 lowercase letters,
+	// digits and hyphens (#0744).
+	ErrBadPostGroup = errors.New("guideposts: post_group may use only lowercase letters, digits and hyphens, 8 to 64 characters")
 )
+
+var postGroupPattern = regexp.MustCompile(`^[a-z0-9-]{8,64}$`)
+
+// NewPostGroup returns a fresh post group (#0744): 32 lowercase hex
+// characters. Whoever starts a multi-channel create picks one and passes it
+// to every per-channel insert, so the posts feed folds them into one item.
+func NewPostGroup() string {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		panic("guideposts: crypto/rand: " + err.Error())
+	}
+	return hex.EncodeToString(b[:])
+}
+
+// NormalizePostGroup trims s. Empty means no group (the column default
+// gives the row one of its own); anything else must match postGroupPattern.
+func NormalizePostGroup(s string) (string, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return "", nil
+	}
+	if !postGroupPattern.MatchString(s) {
+		return "", ErrBadPostGroup
+	}
+	return s, nil
+}
 
 // Post kinds (#0738). A guide post links a topic guide; a standalone post
 // stands on its own, with an optional link.

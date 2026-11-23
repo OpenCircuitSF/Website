@@ -232,7 +232,7 @@ func (h *PublicWorkshopsHandler) GetBySlug(w http.ResponseWriter, r *http.Reques
 // (the caller maps ErrNotFound to 404 itself) all 404, deliberately
 // indistinguishable.
 func workshopPageStatus(wk workshops.Workshop) int {
-	if wk.Status == workshops.StatusDraft || wk.PublishedAt == nil {
+	if !wk.IsPublic() {
 		return http.StatusNotFound
 	}
 	return http.StatusOK
