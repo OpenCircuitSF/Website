@@ -15,12 +15,12 @@ func strp(s string) *string { return &s }
 
 func TestChannelTable(t *testing.T) {
 	want := []Channel{
-		{"bluesky", "Bluesky", "bluesky", "social", 300, true},
-		{"mastodon", "Mastodon", "mastodon", "social", 500, true},
-		{"discord", "Discord", "discord", "social", 2000, true},
-		{"instagram", "Instagram", "instagram", "social", 0, false},
-		{"tiktok", "TikTok", "tiktok", "video", 0, false},
-		{"youtube", "YouTube Shorts", "youtube", "video", 0, false},
+		{"bluesky", "Bluesky", "bluesky", "social", 300, true, true},
+		{"mastodon", "Mastodon", "mastodon", "social", 500, true, true},
+		{"discord", "Discord", "discord", "social", 2000, true, false},
+		{"instagram", "Instagram", "instagram", "social", 0, false, false},
+		{"tiktok", "TikTok", "tiktok", "video", 0, false, false},
+		{"youtube", "YouTube Shorts", "youtube", "video", 0, false, false},
 	}
 	got := Channels()
 	if len(got) != len(want) {

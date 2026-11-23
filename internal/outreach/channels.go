@@ -28,6 +28,10 @@ type Channel struct {
 	// Automatic channels are posted by the site (#0545); the rest are copied
 	// and posted by hand.
 	Automatic bool `json:"automatic"`
+	// PublicPermalink is true when a posted copy's stored URL opens for anyone
+	// (#0746). Discord's discord.com/channels/... URL opens only for server
+	// members, so the posts feed links Discord's icon to the invite instead.
+	PublicPermalink bool `json:"public_permalink"`
 }
 
 // Wave is one point in the promotion timeline.
@@ -40,8 +44,8 @@ type Wave struct {
 }
 
 var channels = []Channel{
-	{Name: "bluesky", Label: "Bluesky", UTMSource: "bluesky", UTMMedium: "social", CharLimit: 300, Automatic: true},
-	{Name: "mastodon", Label: "Mastodon", UTMSource: "mastodon", UTMMedium: "social", CharLimit: 500, Automatic: true},
+	{Name: "bluesky", Label: "Bluesky", UTMSource: "bluesky", UTMMedium: "social", CharLimit: 300, Automatic: true, PublicPermalink: true},
+	{Name: "mastodon", Label: "Mastodon", UTMSource: "mastodon", UTMMedium: "social", CharLimit: 500, Automatic: true, PublicPermalink: true},
 	{Name: "discord", Label: "Discord", UTMSource: "discord", UTMMedium: "social", CharLimit: discord.MaxContent, Automatic: true},
 	{Name: "instagram", Label: "Instagram", UTMSource: "instagram", UTMMedium: "social"},
 	{Name: "tiktok", Label: "TikTok", UTMSource: "tiktok", UTMMedium: "video"},

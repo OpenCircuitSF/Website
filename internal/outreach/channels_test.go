@@ -50,3 +50,24 @@ func TestSuggestedAtAcrossDST(t *testing.T) {
 		t.Errorf("day before the change = %v", got.UTC())
 	}
 }
+
+// TestPublicPermalinkChannels pins which channels store a URL anyone can open
+// (#0746): Bluesky and Mastodon do, Discord's members-only URL does not, and a
+// hand-posted channel stores no URL at all, so it can never be public.
+func TestPublicPermalinkChannels(t *testing.T) {
+	want := map[string]bool{"bluesky": true, "mastodon": true, "discord": false}
+	for name, w := range want {
+		c, ok := ChannelByName(name)
+		if !ok {
+			t.Fatalf("channel %q missing", name)
+		}
+		if c.PublicPermalink != w {
+			t.Errorf("%s PublicPermalink = %v, want %v", name, c.PublicPermalink, w)
+		}
+	}
+	for _, c := range Channels() {
+		if c.PublicPermalink && !c.Automatic {
+			t.Errorf("%s has PublicPermalink but is not Automatic", c.Name)
+		}
+	}
+}
