@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { ApiError } from '../lib/api';
 import type { FeedPage, FeedPost } from '../lib/feedPage';
+import { currentRoute, parsePath } from '../lib/router';
+import { get } from 'svelte/store';
+import { tick } from 'svelte';
 
 const apiGet = vi.fn();
 vi.mock('../lib/api', async (original) => ({
@@ -43,6 +46,8 @@ const page = (posts: FeedPost[], next_cursor: string | null = null): FeedPage =>
 describe('FeedIndex (#0747)', () => {
   beforeEach(() => {
     apiGet.mockReset();
+    window.history.replaceState(null, '', '/feed');
+    currentRoute.set(parsePath('/feed', ''));
   });
   afterEach(cleanup);
 
@@ -117,6 +122,130 @@ describe('FeedIndex (#0747)', () => {
     apiGet.mockImplementation(() => Promise.reject(new ApiError(500, 'boom', null)));
     render(FeedIndex);
     await screen.findByText("Couldn't load the feed right now. Try refreshing the page.");
+  });
+});
+
+// #0755: the Log view. jsdom, not a browser: layout and the fragment scroll
+// are not proved here.
+describe('FeedIndex log view (#0755)', () => {
+  beforeEach(() => {
+    apiGet.mockReset();
+    window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+    window.history.replaceState(null, '', '/feed');
+    currentRoute.set(parsePath('/feed', ''));
+  });
+  afterEach(cleanup);
+
+  const startOnLog = () => {
+    window.history.replaceState(null, '', '/feed?view=log');
+    currentRoute.set(parsePath('/feed', '?view=log'));
+  };
+
+  it('shows Cards by default with the toggle state exposed', async () => {
+    apiGet.mockResolvedValue(page([eventPost]));
+    const { container } = render(FeedIndex);
+    await screen.findByText('Solder night Friday');
+    expect(screen.getByRole('button', { name: 'Cards' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Log' }).getAttribute('aria-pressed')).toBe('false');
+    expect(container.querySelector('.feed-log')).toBeNull();
+  });
+
+  it('renders the log at ?view=log: header, one list item per post, newest first', async () => {
+    startOnLog();
+    apiGet.mockResolvedValue(page([eventPost, notePost]));
+    const { container } = render(FeedIndex);
+    await screen.findByText('Solder night Friday');
+    expect(screen.getByText('tail -f feed.log', { exact: false })).toBeTruthy();
+    const lines = container.querySelectorAll('ul.log-lines > li');
+    expect(lines).toHaveLength(2);
+    expect(Array.from(lines).map((li) => li.querySelector('a.ln-text')?.getAttribute('href'))).toEqual(['/feed#ev-1', '/feed#nt-2']);
+    expect(lines[0].querySelector('.ln-date')?.textContent).toBe('2026-11-21');
+    expect(lines[0].querySelector('.ln-kind')?.textContent).toBe('event');
+    expect(container.querySelector('article')).toBeNull();
+    expect(screen.getByRole('link', { name: 'This post on Bluesky' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Log' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('truncates long text and keeps the full text in title', async () => {
+    startOnLog();
+    const long = 'word '.repeat(60).trim();
+    apiGet.mockResolvedValue(page([{ ...eventPost, text: long }]));
+    const { container } = render(FeedIndex);
+    await waitFor(() => expect(container.querySelector('a.ln-text')).not.toBeNull());
+    const a = container.querySelector('a.ln-text')!;
+    expect(a.textContent!.endsWith('\u2026')).toBe(true);
+    expect(a.textContent!.length).toBeLessThan(long.length);
+    expect(a.getAttribute('title')).toBe(long);
+  });
+
+  it('toggles to Log and back, updating the URL', async () => {
+    apiGet.mockResolvedValue(page([eventPost]));
+    const { container } = render(FeedIndex);
+    await screen.findByText('Solder night Friday');
+    await fireEvent.click(screen.getByRole('button', { name: 'Log' }));
+    expect(location.search).toBe('?view=log');
+    expect(get(currentRoute).inPage).toBe(true);
+    expect(container.querySelector('.feed-log')).not.toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: 'Cards' }));
+    expect(location.search).toBe('');
+    expect(container.querySelectorAll('article')).toHaveLength(1);
+  });
+
+  it('follows back/forward via the route', async () => {
+    startOnLog();
+    apiGet.mockResolvedValue(page([eventPost]));
+    const { container } = render(FeedIndex);
+    await waitFor(() => expect(container.querySelector('.feed-log')).not.toBeNull());
+    currentRoute.set(parsePath('/feed', ''));
+    await tick();
+    expect(container.querySelector('.feed-log')).toBeNull();
+    expect(container.querySelectorAll('article')).toHaveLength(1);
+  });
+
+  it('keeps the filter and loaded posts across the toggle', async () => {
+    apiGet
+      .mockResolvedValueOnce(page([eventPost], 'c1'))
+      .mockResolvedValueOnce(page([notePost], 'c2'))
+      .mockResolvedValueOnce(page([eventPost, { ...eventPost, id: 'ev-3', posted_at: '2026-11-18T20:00:00Z' }], 'c3'))
+      .mockResolvedValueOnce(page([], null));
+    const { container } = render(FeedIndex);
+    await fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+    await screen.findByText('A note');
+    await fireEvent.click(screen.getByRole('button', { name: 'Events' }));
+    await waitFor(() => expect(container.querySelectorAll('article')).toHaveLength(2));
+    const calls = apiGet.mock.calls.length;
+    await fireEvent.click(screen.getByRole('button', { name: 'Log' }));
+    expect(apiGet.mock.calls.length).toBe(calls);
+    expect(screen.getByRole('button', { name: 'Events' }).getAttribute('aria-pressed')).toBe('true');
+    expect(Array.from(container.querySelectorAll('a.ln-text')).map((a) => a.getAttribute('href'))).toEqual(['/feed#ev-1', '/feed#ev-3']);
+    await fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    await waitFor(() => expect(apiGet).toHaveBeenLastCalledWith(expect.stringContaining('before=c3')));
+  });
+
+  it("opens a line's card on a plain click", async () => {
+    startOnLog();
+    apiGet.mockResolvedValue(page([eventPost, notePost]));
+    const { container } = render(FeedIndex);
+    await waitFor(() => expect(container.querySelector('a.ln-text')).not.toBeNull());
+    await fireEvent.click(container.querySelector('a.ln-text')!);
+    await tick();
+    await tick();
+    expect(location.search).toBe('');
+    expect(location.hash).toBe('#ev-1');
+    expect(container.querySelector('article#ev-1')).not.toBeNull();
+    expect(document.activeElement).toBe(container.querySelector('#ev-1 a.item-time'));
+  });
+
+  it('leaves a modified click to the browser', async () => {
+    startOnLog();
+    apiGet.mockResolvedValue(page([eventPost]));
+    const { container } = render(FeedIndex);
+    await waitFor(() => expect(container.querySelector('a.ln-text')).not.toBeNull());
+    const link = container.querySelector('a.ln-text')!;
+    // true: not defaultPrevented, so the browser opens /feed#ev-1 itself.
+    expect(await fireEvent.click(link, { metaKey: true })).toBe(true);
+    expect(location.search).toBe('?view=log');
+    expect(container.querySelector('.feed-log')).not.toBeNull();
   });
 });
 

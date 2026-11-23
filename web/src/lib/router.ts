@@ -60,6 +60,10 @@ export interface Route {
    * /preferences per the acceptance criteria. Always present, even when
    * empty, so callers never need to null-check it. */
   query: URLSearchParams;
+  /** #0755: set only by navigate(…, { inPage: true }), a URL-recorded state
+   * change within the same view (the feed's Cards/Log toggle). App.svelte's
+   * route effect then leaves title, meta and focus alone. */
+  inPage?: boolean;
 }
 
 /** Static path -> route name. Mirrors PRD §5.1's public routes table plus the
@@ -295,6 +299,8 @@ interface NavigateOptions {
    * should not add a back-button stop (e.g. stripping a one-time token from
    * a magic-link landing URL). */
   replace?: boolean;
+  /** #0755: keep scroll and focus; see Route.inPage. */
+  inPage?: boolean;
 }
 
 /**
@@ -327,7 +333,7 @@ let lastPathSearch: string =
  * listener is what covers an entry left by a history *traversal*, where
  * navigate() never runs at all.
  */
-export function navigate(path: string, { replace = false }: NavigateOptions = {}): void {
+export function navigate(path: string, { replace = false, inPage = false }: NavigateOptions = {}): void {
   const requested = new URL(path, window.location.origin);
   const legacy = legacyRedirectTarget(requested.pathname, requested.search);
   const url = legacy === null ? requested : new URL(legacy, window.location.origin);
@@ -350,8 +356,8 @@ export function navigate(path: string, { replace = false }: NavigateOptions = {}
 
   lastPathSearch = url.pathname + url.search;
 
-  currentRoute.set(route);
-  window.scrollTo(0, 0);
+  currentRoute.set(inPage ? { ...route, inPage: true } : route);
+  if (!inPage) window.scrollTo(0, 0);
 }
 
 /** Stamp the *current* history entry's state with the current scroll offset,

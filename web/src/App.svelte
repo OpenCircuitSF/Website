@@ -124,6 +124,9 @@
     const route = $currentRoute;
     if (!sessionChecked) return;
     if (!shouldAnnounceNavigation()) return;
+    // #0755: an in-page toggle (navigate's inPage) is not a new page: keep
+    // focus on the control the user pressed, and the title and meta as they are.
+    if (route.inPage) return;
 
     document.title = titleForRoute(route);
     // #0711: refresh the preview meta (og:*, description, canonical) from the

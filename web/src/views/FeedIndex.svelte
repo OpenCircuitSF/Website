@@ -11,6 +11,7 @@
   import Button from '../lib/Button.svelte';
   import ChannelIcons from '../lib/ChannelIcons.svelte';
   import { apiGet } from '../lib/api';
+  import { currentRoute, navigate } from '../lib/router';
   import {
     FEED_FILTERS,
     anchorId,
@@ -20,11 +21,13 @@
     groupByPacificDay,
     isFeedUnavailable,
     mergePosts,
+    pacificDayKey,
     pacificTimeLabel,
     type FeedFilter,
     type FeedPage,
     type FeedPost,
   } from '../lib/feedPage';
+  import { FEED_VIEWS, cardHref, feedViewFromQuery, feedViewHref, isPlainClick, logText, type FeedView } from '../lib/feedLog';
 
   let filter = $state<FeedFilter>('all');
   let posts = $state<FeedPost[]>([]);
@@ -34,6 +37,25 @@
   let seq = 0;
 
   const days = $derived(groupByPacificDay(posts));
+  const view = $derived(feedViewFromQuery($currentRoute.query));
+
+  function chooseView(v: FeedView) {
+    if (v === view) return;
+    navigate(feedViewHref(v, location.search), { inPage: true });
+  }
+
+  // #0755: a log line opens its card in the posts already loaded (even ones
+  // from Load more). navigate() drops the hash, so the fragment is applied
+  // after, as a same-document replace: one history entry, :target set.
+  function openCard(e: MouseEvent, id: string) {
+    if (!isPlainClick(e)) return;
+    e.preventDefault();
+    navigate(feedViewHref('cards', location.search), { inPage: true });
+    void tick().then(() => {
+      location.replace(cardHref(id));
+      document.getElementById(id)?.querySelector<HTMLElement>('a.item-time')?.focus({ preventScroll: true });
+    });
+  }
 
   async function load(reset: boolean): Promise<void> {
     const mine = ++seq;
@@ -92,6 +114,11 @@
   </TerminalPanel>
 
   <div class="feed-controls">
+    <div class="feed-views" role="group" aria-label="View">
+      {#each FEED_VIEWS as v (v.value)}
+        <button type="button" class="chip" aria-pressed={view === v.value} onclick={() => chooseView(v.value)}>{v.label}</button>
+      {/each}
+    </div>
     <div class="feed-filters" role="group" aria-label="Show">
       {#each FEED_FILTERS as f (f.value)}
         <button type="button" class="chip" aria-pressed={filter === f.value} onclick={() => choose(f.value)}>{f.label}</button>
@@ -115,6 +142,22 @@
       <p class="text-muted">{filterEmptyText(filter)}</p>
     {/if}
   {:else}
+    {#if view === 'log'}
+      <div class="feed-log">
+        <p class="log-cmd"><span class="log-prompt" aria-hidden="true">&gt;</span> tail -f feed.log</p>
+        <ul class="log-lines" aria-label="Posts">
+          {#each posts as post (post.id)}
+            <li class="ln">
+              <time class="ln-date" datetime={post.posted_at}>{pacificDayKey(post.posted_at)}</time>
+              <span class="ln-kind">{post.kind}</span>
+              <a class="ln-text" href={cardHref(post.id)} title={post.text} onclick={(e) => openCard(e, post.id)}>{logText(post.text)}</a>
+              <div class="ln-channels"><ChannelIcons channels={post.channels} /></div>
+            </li>
+          {/each}
+        </ul>
+        <span class="log-cursor" aria-hidden="true"></span>
+      </div>
+    {:else}
     {#each days as day (day.key)}
       <section class="feed-day">
         <h2 class="day-label">{day.label}</h2>
@@ -141,6 +184,7 @@
         {/each}
       </section>
     {/each}
+    {/if}
     {#if nextCursor !== null}
       {#if more === 'error'}
         <p class="text-error">Couldn't load more posts. Try again.</p>
@@ -286,5 +330,82 @@
     align-items: center;
     gap: var(--space-2);
     flex-wrap: wrap;
+  }
+
+  .feed-views {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .feed-log {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    background: var(--bg-panel);
+    border: var(--border-w) solid var(--border);
+    border-radius: var(--radius);
+    padding: var(--space-3) var(--space-4);
+  }
+  .log-cmd {
+    margin: 0 0 var(--space-2);
+    color: var(--text-muted);
+  }
+  .log-prompt {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .log-lines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .ln {
+    display: grid;
+    grid-template-columns: 10ch 5ch minmax(0, 1fr) auto;
+    grid-template-areas: 'date kind text icons';
+    column-gap: var(--space-3);
+    align-items: center;
+    border-top: var(--border-w) dashed var(--border);
+  }
+  .ln-date {
+    grid-area: date;
+    color: var(--text-faint);
+  }
+  .ln-kind {
+    grid-area: kind;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .ln-text {
+    grid-area: text;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .ln-text:hover {
+    text-decoration: underline;
+  }
+  .ln-channels {
+    grid-area: icons;
+  }
+  .log-cursor {
+    display: block;
+    width: 7px;
+    height: 13px;
+    margin-top: var(--space-2);
+    background: var(--accent);
+  }
+  @media (max-width: 480px) {
+    .ln {
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      grid-template-areas: 'date kind . icons' 'text text text icons';
+      padding: var(--space-1) 0;
+    }
+    .ln-text {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
   }
 </style>
