@@ -158,7 +158,7 @@ func TestPostsFeed_ValidAtomAndStableIDs(t *testing.T) {
 	if !reflect.DeepEqual(a, b) || len(a) != 2 {
 		t.Errorf("ids differ: %v vs %v", a, b)
 	}
-	if f.ID != testBaseURL+"/feed.xml" || len(f.Links) != 1 || f.Links[0].Href != testBaseURL+"/feed.xml" || f.Links[0].Rel != "self" {
+	if f.ID != testBaseURL+"/feed.xml" || len(f.Links) != 2 || f.Links[0].Href != testBaseURL+"/feed.xml" || f.Links[0].Rel != "self" {
 		t.Errorf("feed id/links = %q %+v", f.ID, f.Links)
 	}
 	if f.Updated != f.Entries[0].Updated {

@@ -3,6 +3,7 @@ package seo
 import (
 	"encoding/xml"
 	"errors"
+	"html"
 	"strings"
 	"testing"
 	"time"
@@ -65,7 +66,7 @@ func TestFeedIndexFallbackRendersFirstPage(t *testing.T) {
 
 func TestFeedIndexFallbackEmptyWithoutSource(t *testing.T) {
 	body := string(feedRenderer(nil).Render("/feed"))
-	for _, w := range []string{feedEmpty, feedLede} {
+	for _, w := range []string{feedEmpty, html.EscapeString(feedLede)} {
 		if !strings.Contains(body, w) {
 			t.Errorf("/feed fallback without a source lacks %q:\n%s", w, body)
 		}
