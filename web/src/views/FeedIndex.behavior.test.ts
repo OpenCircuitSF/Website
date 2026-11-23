@@ -119,3 +119,13 @@ describe('FeedIndex (#0747)', () => {
     await screen.findByText("Couldn't load the feed right now. Try refreshing the page.");
   });
 });
+
+// #0747 bounce (#0535): link focus comes from app.css's global rule. A
+// component :focus-visible rule here would paint a green outline on links.
+import feedIndexSource from './FeedIndex.svelte?raw';
+
+describe('FeedIndex focus styling', () => {
+  it('declares no :focus-visible rule of its own (#0535)', () => {
+    expect(feedIndexSource).not.toContain(':focus-visible');
+  });
+});

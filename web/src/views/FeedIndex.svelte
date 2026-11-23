@@ -195,13 +195,6 @@
     color: var(--accent);
   }
 
-  .chip:focus-visible,
-  .link-card:focus-visible,
-  .item-time:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
   .feed-xml {
     margin-left: auto;
     min-height: 44px;
