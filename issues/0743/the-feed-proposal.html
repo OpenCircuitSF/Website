@@ -1,0 +1,608 @@
+<title>The Feed Proposal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* Layout: one reading column; each view is a pair of framed mockups (desktop above, phone beside its pros and cons). Tokens are opencircuitsf.com's own app.css values. */
+:root {
+  --bg: #F4F6F3; --panel: #FFFFFF; --subtle: #E9EEE6; --header: #E1E8DE;
+  --fg: #10140F; --muted: #4C574A; --faint: #5F6A5C;
+  --border: #CFD8CA; --border-strong: #87977F;
+  --accent: #2F7D0C; --accent-subtle: #E4F1DB; --accent-dim: #79C34A; --accent-text: #FFFFFF;
+  --warn: #8A5A00;
+  --display: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0A0D0B; --panel: #121712; --subtle: #182018; --header: #1B231C;
+  --fg: #E8F0E8; --muted: #9AA79E; --faint: #7E8D82;
+  --border: #243028; --border-strong: #4E6553;
+  --accent: #68FF23; --accent-subtle: #142B0C; --accent-dim: #3C9E0F; --accent-text: #0A0D0B;
+  --warn: #E5B22C; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0A0D0B; --panel: #121712; --subtle: #182018; --header: #1B231C;
+  --fg: #E8F0E8; --muted: #9AA79E; --faint: #7E8D82;
+  --border: #243028; --border-strong: #4E6553;
+  --accent: #68FF23; --accent-subtle: #142B0C; --accent-dim: #3C9E0F; --accent-text: #0A0D0B;
+  --warn: #E5B22C; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--display); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 48px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, h4 { text-wrap: balance; margin: 0; }
+h1 { font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1; }
+h2 { font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em; font-size: 1.5rem; line-height: 1.15; }
+h3 { font-weight: 700; font-size: 1.15rem; }
+h4 { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+.prompt { font-family: var(--mono); color: var(--muted); font-size: 0.9rem; }
+.prompt b { color: var(--accent); }
+.hero { display: grid; gap: 18px; padding-bottom: 36px; border-bottom: 1px solid var(--border); }
+.lede { font-size: 1.15rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 20px; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+.sec { display: grid; gap: 18px; padding-block: 40px; border-bottom: 1px solid var(--border); }
+.sec > * { min-width: 0; }
+.sec.last { border-bottom: 0; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+ul.plain, ol.plain { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; max-width: 68ch; }
+.note { border-left: 3px solid var(--accent-dim); padding: 4px 0 4px 14px; color: var(--muted); font-size: 0.95rem; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.two > * { min-width: 0; }
+.box { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 18px; display: grid; gap: 10px; align-content: start; }
+.tblwrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 4px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); background: var(--subtle); }
+td:first-child { font-weight: 700; white-space: nowrap; }
+pre { margin: 0; overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 14px 16px; font-family: var(--mono); font-size: 0.8rem; line-height: 1.55; color: var(--fg); }
+.pick { display: inline-block; font-family: var(--mono); font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; background: var(--accent); color: var(--accent-text); vertical-align: middle; }
+.later { display: inline-block; font-family: var(--mono); font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; border: 1px solid var(--border-strong); color: var(--muted); vertical-align: middle; }
+.pc { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+.pc ul { margin: 6px 0 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: 0.95rem; }
+
+/* ---------- mockups ---------- */
+.view { display: grid; gap: 16px; padding-top: 12px; }
+.view > * { min-width: 0; }
+.scroll { overflow-x: auto; padding-bottom: 4px; }
+.mock { border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg); overflow: hidden; font-size: 13.5px; line-height: 1.5; }
+.mock.desk { min-width: 700px; }
+.mock.phone { width: 320px; max-width: 100%; border-radius: 18px; }
+.chrome { display: flex; gap: 10px; align-items: center; padding: 6px 12px; background: var(--subtle); border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.chrome i { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); display: inline-block; }
+.chrome span { margin-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 10px 18px; background: var(--header); border-bottom: 1px solid var(--border); }
+.brand { font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em; font-size: 14px; }
+.brand b { color: var(--accent); font-family: var(--mono); }
+.snav { display: flex; gap: 14px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.snav .on { color: var(--fg); border-bottom: 2px solid var(--accent); }
+.mbody { padding: 22px 18px 26px; display: grid; gap: 16px; }
+.phone .mbody { padding: 16px 14px 20px; }
+.mh1 { font-weight: 900; text-transform: uppercase; font-size: 26px; line-height: 1; letter-spacing: -0.02em; }
+.phone .mh1 { font-size: 22px; }
+.mh2 { font-weight: 900; text-transform: uppercase; font-size: 16px; letter-spacing: -0.01em; }
+.msub { color: var(--muted); max-width: 54ch; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--mono); font-size: 11.5px; }
+.chip { padding: 3px 10px; border: 1px solid var(--border-strong); border-radius: 3px; color: var(--muted); }
+.chip.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.chip.rss { margin-left: auto; border-style: dashed; }
+.day { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); display: flex; gap: 10px; align-items: center; }
+.day::after { content: ""; flex: 1; border-top: 1px dashed var(--border-strong); }
+.tl { display: grid; gap: 12px; max-width: 560px; }
+.fi { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.fi-top { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.kind { font-weight: 700; color: var(--accent); }
+.fi-body { color: var(--fg); overflow-wrap: anywhere; }
+.tags { color: var(--faint); font-family: var(--mono); font-size: 11.5px; }
+.card { display: flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; background: var(--bg); min-width: 0; }
+.thumb { flex: 0 0 74px; background: var(--accent-subtle); border-right: 1px solid var(--border); display: grid; place-items: center; font-family: var(--mono); font-size: 10px; color: var(--accent); padding: 4px; text-align: center; }
+.card-t { padding: 8px 12px; min-width: 0; display: grid; gap: 1px; }
+.card-t b { font-size: 13px; }
+.card-t span { font-family: var(--mono); font-size: 11px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fi-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.also { display: flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.ico { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 4px; color: var(--fg); text-decoration: none; }
+a.ico:hover { background: var(--subtle); }
+.ico svg { width: 17px; height: 17px; display: block; }
+.ico.nolink { color: var(--faint); }
+.ico.txt { font-family: var(--mono); font-size: 10px; font-weight: 700; border: 1px solid var(--border-strong); width: auto; padding: 0 5px; height: 20px; }
+.plink { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.phone .strip { grid-template-columns: 1fr; }
+.strip .fi { padding: 12px; gap: 8px; }
+.more { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+.ghost { border: 1px dashed var(--border); border-radius: 4px; padding: 10px 14px; color: var(--faint); font-family: var(--mono); font-size: 11px; }
+.log { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; font-family: var(--mono); font-size: 12px; padding: 12px 14px; display: grid; gap: 0; }
+.log .cmd { color: var(--muted); padding-bottom: 8px; }
+.log .cmd b { color: var(--accent); }
+.ln { display: grid; grid-template-columns: 11ch 7ch minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 5px 0; border-top: 1px dashed var(--border); }
+.ln .d { color: var(--faint); }
+.ln .k { color: var(--accent); font-weight: 700; }
+.ln .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ln .c { display: flex; }
+.ln .ico { width: 24px; height: 24px; }
+.ln .ico svg { width: 15px; height: 15px; }
+.phone .ln { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
+.phone .ln .d { grid-column: 1; }
+.phone .ln .k { display: none; }
+.phone .ln .t { grid-column: 1; white-space: normal; }
+.phone .ln .c { grid-column: 2; grid-row: 1 / span 2; }
+.cursor { display: inline-block; width: 7px; height: 13px; background: var(--accent); vertical-align: -2px; }
+.side { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 760px) { .side { grid-template-columns: 1fr; } }
+.cap { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.flow { display: grid; gap: 6px; font-family: var(--mono); font-size: 0.8rem; }
+.flow div { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 8px 12px; }
+.flow .arrow { background: none; border: 0; padding: 0 12px; color: var(--accent); }
+.q { display: grid; gap: 4px; }
+.q b { font-weight: 700; }
+.q span { color: var(--muted); font-size: 0.95rem; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-bsky" viewBox="0 0 24 24"><path fill="currentColor" d="M12 10.9C10.9 8.7 7.9 4.7 5.1 3.3 2.9 2.2 2 3.200 2 4.7c0 1 .5 5.300.9 6.200.900 2.500 3.500 3.200 6 2.800-3.600.600-4.800 2.500-2.600 4.700 3.700 3.800 5.300-1 5.700-2.300.4 1.300 1.400 6.200 5.700 2.300 2.200-2.200 1-4.100-2.600-4.700 2.500.4 5.100-.3 6-2.800.4-.9.900-5.200.900-6.200 0-1.500-.9-2.500-3.100-1.400C16.100 4.700 13.100 8.700 12 10.900z"/></symbol>
+    <symbol id="i-masto" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 9.500C4 5.500 6.500 3.500 12 3.500s8 2 8 6v3.200c0 3.300-2.400 4.800-6.500 4.800H9.500c0 1.600 1.500 2.200 5.500 1.700-.800 1.500-3 1.800-5 1.800-4.300 0-6-2.400-6-6.500z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 13.500V9.600c0-1 .7-1.700 1.800-1.700 1.200 0 2.200.9 2.200 2.300 0-1.400 1-2.300 2.200-2.300 1.100 0 1.800.7 1.800 1.700v3.900"/></symbol>
+    <symbol id="i-discord" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M8.300 5.500C6.800 5.800 5.600 6.300 4.700 6.900 3 9.800 2.300 13 2.600 16.700c1.500 1.200 3.100 1.900 4.700 2.300l1.100-1.900M15.700 5.500c1.500.3 2.700.800 3.600 1.400 1.700 2.900 2.400 6.100 2.100 9.800-1.500 1.200-3.100 1.900-4.700 2.300l-1.100-1.900M7.500 16.600c3 1.200 6 1.200 9 0M8.300 5.500c2.500-.5 4.900-.5 7.400 0"/><circle cx="9" cy="12.300" r="1.500" fill="currentColor"/><circle cx="15" cy="12.300" r="1.500" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="prompt"><b>&gt;</b> design proposal · opencircuitsf.com</div>
+  <h1>The Feed</h1>
+  <p class="lede">Every post the site already sends to Bluesky and Mastodon would also appear on opencircuitsf.com, in one place, readable without an account on either network. The same list would be available to programs through the public API and to AI assistants through the public MCP server.</p>
+  <div class="meta"><span>22 Nov 2026</span><span>status: proposal, nothing built</span><span>mockups use example posts, not real copy</span></div>
+</header>
+
+<section class="sec">
+  <div class="eyebrow">In short</div>
+  <h2>What is being proposed</h2>
+  <div class="two">
+    <div class="box">
+      <h3>What a visitor sees</h3>
+      <p>A page at <code>/feed</code> listing what Open Circuit SF has posted, newest first: event announcements, guide posts and short notes. Each item is shown once, with small icons for the networks it went out on. Each icon opens that network's copy of the post.</p>
+      <p>The three newest items also appear on the home page.</p>
+    </div>
+    <div class="box">
+      <h3>What it is not</h3>
+      <p>It is not a new place to write. Nothing is authored for the Feed; it mirrors posts that already went out. It shows no replies, no likes and nothing about subscribers. It loads nothing from Bluesky, Mastodon or Discord, so the site stays self-contained.</p>
+    </div>
+  </div>
+  <h3>Recommended first version <span class="pick">v1</span></h3>
+  <ul class="plain">
+    <li><strong>View A, the timeline page at <code>/feed</code></strong>, plus <strong>View B, a three-item strip on the home page</strong>.</li>
+    <li>Only posts that have actually been sent. Scheduled posts stay private until they go out.</li>
+    <li>One item per post, however many networks it went to, with a channel icon for each.</li>
+    <li>A public endpoint <code>GET /api/public/v1/feed</code> and the matching MCP tool <code>list_feed_posts</code>, built once and served both ways, as the existing public operations are.</li>
+    <li>An Atom feed at <code>/feed.xml</code> for feed readers.</li>
+  </ul>
+  <p class="note">Deferred: feed items on event and guide pages (View C), the terminal log view (View D), JSON Feed, like and repost counts, and any preview of upcoming scheduled posts.</p>
+</section>
+
+<section class="sec">
+  <div class="eyebrow">Part 1</div>
+  <h2>What a feed item is</h2>
+  <p>Today the site stores one database row per network. A guide post sent to Bluesky and Mastodon is two rows in <code>guide_posts</code>, each with its own text, short link and <code>remote_url</code>. An event announcement is one row per channel and wave in <code>outreach_posts</code>. The Feed folds those rows into one item.</p>
+  <div class="tblwrap"><table>
+    <tr><th>Question</th><th>Proposed answer</th><th>Why</th></tr>
+    <tr><td>Which posts</td><td>Rows with <code>status = 'posted'</code> and a <code>remote_id</code>, from both tables: guide posts, standalone posts, and event outreach posts on automatic channels.</td><td>The Feed mirrors what is public. Hand-posted channels (Instagram, TikTok, YouTube, status <code>manual</code>) have no stored permalink and are left out.</td></tr>
+    <tr><td>Scheduled posts</td><td>Not shown.</td><td>A scheduled post can still be edited, moved or unscheduled. Showing it would publish a draft and reveal the posting calendar.</td></tr>
+    <tr><td>One per post</td><td>Rows are grouped: event posts by <code>(outreach_id, wave)</code>; guide and standalone posts by a new <code>post_group</code> value written when <code>create_guide_posts</code> or <code>create_standalone_posts</code> makes its per-channel rows.</td><td>Readers should not see the same announcement three times. Event rows already share a natural key; guide rows do not, so they need one.</td></tr>
+    <tr><td>Which text</td><td>The copy from the highest-ranked channel that was sent, by a fixed order (Mastodon, then Bluesky, then Discord). The trailing short link is removed from the text and shown as a link card instead; hashtags stay as plain text.</td><td>Mastodon's copy has the most room (500 characters against Bluesky's 300). Per-channel copies differ by design, so one has to be chosen.</td></tr>
+    <tr><td>Links</td><td>The item links to the canonical page: <code>/events/{slug}</code>, <code>/guides/{slug}</code>, or a standalone post's own <code>link_url</code>. No short link, no UTM tags.</td><td>Each short link is minted per channel with <code>utm_source=bluesky</code> and so on. Reusing one on the site would count site clicks as Bluesky clicks in <code>get_post_performance</code>. The site has no analytics to read a UTM tag anyway.</td></tr>
+    <tr><td>Pictures</td><td>Guide items use the existing <code>/guides/{slug}/thumb.jpg</code>. Event items use the event's cover image and its alt text when it has both. Standalone items are text only.</td><td>All of these are already served by this site. Nothing is fetched from another host.</td></tr>
+    <tr><td>Takedown</td><td>Taking a post down on a network already returns its row to draft and clears <code>remote_id</code>, so that channel's icon disappears. When no sent copy is left, the item disappears.</td><td>Falls out of the "posted rows only" rule with no extra code. See the gap below for guide posts.</td></tr>
+    <tr><td>Unpublished events</td><td>An item whose event is no longer public, or whose guide left the catalog, is dropped.</td><td>The public registry already re-checks <code>workshopPageStatus</code> on every read so nothing hidden on the website can come back through the API. The Feed follows the same rule.</td></tr>
+    <tr><td>Item id</td><td>A readable public id with no database numbers, such as <code>hack-night-december-announce</code> or <code>esp32-c3-wont-upload-2026-11-16</code>.</td><td>The newsletter Atom feed already keeps internal ids out of public output. The id also serves as the page anchor and the Atom entry id.</td></tr>
+  </table></div>
+  <p class="note"><strong>A gap worth knowing.</strong> Takedown exists for event outreach posts (<code>takedown_outreach_post</code>). Guide and standalone posts have no takedown, and <code>guideposts.Store.Delete</code> refuses a posted row. So a sent guide post cannot currently be removed from anything. The proposal adds a <code>feed_hidden</code> flag on both tables so an admin can hide an item from the Feed without touching the networks.</p>
+
+  <h3>Channel icons</h3>
+  <p>Every item shows one icon per channel it was sent on, in the channel list's own order. The set is open-ended: Bluesky and Mastodon today, Discord once <code>#0739</code> is deployed, others later.</p>
+  <div class="tblwrap"><table>
+    <tr><th>Case</th><th>What the item shows</th></tr>
+    <tr><td>Public permalink</td><td>The icon is a link to that network's copy (<code>remote_url</code>). Bluesky and Mastodon both store one.</td></tr>
+    <tr><td>No public permalink</td><td>Discord's stored URL is <code>discord.com/channels/{guild}/{channel}/{id}</code>, which only opens for server members. The icon links to the Discord invite from the About page's links instead, labelled "Posted in our Discord. Join to read it there." If no invite is configured, the icon is shown unlinked and dimmed.</td></tr>
+    <tr><td>Unknown channel</td><td>A channel the web app has no icon for yet falls back to a small text chip with the channel's label, so a new channel never breaks the page.</td></tr>
+    <tr><td>Taken down on one network</td><td>That icon is removed; the others stay.</td></tr>
+  </table></div>
+  <p class="note">The icons in the mockups below are simplified stand-ins drawn for this proposal. The real ones would be each brand's official mark.</p>
+</section>
+
+<section class="sec">
+  <div class="eyebrow">Part 2</div>
+  <h2>Four ways to view it</h2>
+  <p>Each mockup uses the site's own colors and type and follows this page's light or dark theme. The desktop frame scrolls sideways on a narrow screen.</p>
+
+  <!-- ===== View A ===== -->
+  <div class="view">
+    <h3>A. Timeline page at <code>/feed</code> <span class="pick">v1</span></h3>
+    <p>A dedicated page, one card per post, grouped by day, with filter chips for Events, Guides and Notes. "Feed" joins the header navigation.</p>
+    <div class="cap">Desktop</div>
+    <div class="scroll"><div class="mock desk">
+      <div class="chrome"><i></i><i></i><i></i><span>www.opencircuitsf.com/feed</span></div>
+      <div class="shead"><div class="brand"><b>&gt;</b> Open Circuit SF</div><div class="snav"><span>Events</span><span>Guides</span><span class="on">Feed</span><span>About</span><span>Subscribe</span></div></div>
+      <div class="mbody">
+        <div class="mh1">The Feed</div>
+        <div class="msub">What we've posted lately. The same posts go out on Bluesky and Mastodon; follow there, or read here.</div>
+        <div class="chips"><span class="chip on">All</span><span class="chip">Events</span><span class="chip">Guides</span><span class="chip">Notes</span><span class="chip rss">feed.xml</span></div>
+        <div class="tl">
+          <div class="day">Fri 20 Nov</div>
+          <div class="fi">
+            <div class="fi-top"><span class="kind">[event]</span><span>9:00 AM</span></div>
+            <div class="fi-body">Hack Night is back on Thursday 10 December. Bring a project, borrow a soldering iron, or just come see what people are building. Free, all levels. <span class="tags">#sanfrancisco #electronics</span></div>
+            <div class="card"><div class="thumb">cover</div><div class="card-t"><b>Hack Night: December</b><span>opencircuitsf.com/events/hack-night-december</span></div></div>
+            <div class="fi-foot"><div class="also"><span>also on</span>
+              <a class="ico" href="#view-a" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a>
+              <a class="ico" href="#view-a" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a>
+              <a class="ico" href="#view-a" aria-label="Posted in our Discord. Join to read it there."><svg><use href="#i-discord"/></svg></a>
+            </div><span class="plink">#link</span></div>
+          </div>
+          <div class="day">Mon 16 Nov</div>
+          <div class="fi">
+            <div class="fi-top"><span class="kind">[guide]</span><span>9:00 AM</span></div>
+            <div class="fi-body">ESP32-C3 won't take an upload? It is usually the boot button, the cable, or the port. A short checklist that fixes most of them. <span class="tags">#esp32 #electronics</span></div>
+            <div class="card"><div class="thumb">thumb</div><div class="card-t"><b>ESP32-C3 won't upload</b><span>opencircuitsf.com/guides/esp32-c3-wont-upload</span></div></div>
+            <div class="fi-foot"><div class="also"><span>also on</span>
+              <a class="ico" href="#view-a" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a>
+              <a class="ico" href="#view-a" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a>
+            </div><span class="plink">#link</span></div>
+          </div>
+          <div class="fi">
+            <div class="fi-top"><span class="kind">[note]</span><span>4:30 PM</span></div>
+            <div class="fi-body">Thanks to everyone who came out on Saturday. Twelve LED strips left the building lit. Next month's dates go to the mailing list first.</div>
+            <div class="fi-foot"><div class="also"><span>also on</span>
+              <a class="ico" href="#view-a" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a>
+            </div><span class="plink">#link</span></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <div class="side" id="view-a">
+      <div style="display:grid;gap:8px"><div class="cap">Phone</div>
+      <div class="mock phone">
+        <div class="shead"><div class="brand"><b>&gt;</b> Open Circuit SF</div><div class="snav"><span>Events</span><span>Guides</span><span class="on">Feed</span><span>About</span></div></div>
+        <div class="mbody">
+          <div class="mh1">The Feed</div>
+          <div class="chips"><span class="chip on">All</span><span class="chip">Events</span><span class="chip">Guides</span><span class="chip">Notes</span></div>
+          <div class="day">Fri 20 Nov</div>
+          <div class="fi">
+            <div class="fi-top"><span class="kind">[event]</span><span>9:00 AM</span></div>
+            <div class="fi-body">Hack Night is back on Thursday 10 December. Bring a project, borrow a soldering iron, or just come see what people are building. <span class="tags">#sanfrancisco #electronics</span></div>
+            <div class="card"><div class="thumb">cover</div><div class="card-t"><b>Hack Night: December</b><span>/events/hack-night-december</span></div></div>
+            <div class="fi-foot"><div class="also"><span>also on</span>
+              <a class="ico" href="#view-a" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a>
+              <a class="ico" href="#view-a" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a>
+              <a class="ico" href="#view-a" aria-label="Posted in our Discord. Join to read it there."><svg><use href="#i-discord"/></svg></a>
+            </div></div>
+          </div>
+        </div>
+      </div></div>
+      <div class="pc">
+        <div><h4>For</h4><ul>
+          <li>One address to share and to point feed readers, the API and the MCP tool at.</li>
+          <li>Gives people without a Bluesky or Mastodon account the same updates.</li>
+          <li>A crawlable page of fresh, dated copy that links into events and guides.</li>
+          <li>Same shape as the newsletter archive index, so the server-rendered fallback has a pattern to follow.</li>
+        </ul></div>
+        <div><h4>Against</h4><ul>
+          <li>A fifth navigation item. On a phone the nav already wraps to its own row.</li>
+          <li>Looks thin until there is a steady run of posts.</li>
+          <li>A new static public view means updates to the SEO fallback and its guards (Part 4).</li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== View B ===== -->
+  <div class="view" id="view-b">
+    <h3>B. "Latest from the feed" on the home page <span class="pick">v1</span></h3>
+    <p>Three compact items between "Next up" and "Stay in the loop", with a link to the full page. The section is left out entirely when there is nothing to show.</p>
+    <div class="cap">Desktop</div>
+    <div class="scroll"><div class="mock desk">
+      <div class="chrome"><i></i><i></i><i></i><span>www.opencircuitsf.com</span></div>
+      <div class="shead"><div class="brand"><b>&gt;</b> Open Circuit SF</div><div class="snav"><span>Events</span><span>Guides</span><span>Feed</span><span>About</span><span>Subscribe</span></div></div>
+      <div class="mbody">
+        <div class="ghost">Next up · event cards (existing section)</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><div class="mh2">Latest from the feed</div><span class="more">all posts →</span></div>
+        <div class="strip">
+          <div class="fi"><div class="fi-top"><span class="kind">[event]</span><span>20 Nov</span></div><div class="fi-body">Hack Night is back on Thursday 10 December. Bring a project or just come see what people are building.</div><div class="also">
+            <a class="ico" href="#view-b" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a><a class="ico" href="#view-b" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a><a class="ico" href="#view-b" aria-label="Posted in our Discord. Join to read it there."><svg><use href="#i-discord"/></svg></a></div></div>
+          <div class="fi"><div class="fi-top"><span class="kind">[guide]</span><span>16 Nov</span></div><div class="fi-body">ESP32-C3 won't take an upload? It is usually the boot button, the cable, or the port.</div><div class="also">
+            <a class="ico" href="#view-b" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a><a class="ico" href="#view-b" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a></div></div>
+          <div class="fi"><div class="fi-top"><span class="kind">[note]</span><span>16 Nov</span></div><div class="fi-body">Thanks to everyone who came out on Saturday. Twelve LED strips left the building lit.</div><div class="also">
+            <a class="ico" href="#view-b" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a></div></div>
+        </div>
+        <div class="ghost">Stay in the loop · subscribe form (existing section)</div>
+      </div>
+    </div></div>
+    <div class="side">
+      <div style="display:grid;gap:8px"><div class="cap">Phone</div>
+      <div class="mock phone">
+        <div class="shead"><div class="brand"><b>&gt;</b> Open Circuit SF</div></div>
+        <div class="mbody">
+          <div class="ghost">Next up</div>
+          <div class="mh2">Latest from the feed</div>
+          <div class="strip">
+            <div class="fi"><div class="fi-top"><span class="kind">[event]</span><span>20 Nov</span></div><div class="fi-body">Hack Night is back on Thursday 10 December. Bring a project or just come see what people are building.</div><div class="also">
+              <a class="ico" href="#view-b" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a><a class="ico" href="#view-b" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a><a class="ico" href="#view-b" aria-label="Posted in our Discord. Join to read it there."><svg><use href="#i-discord"/></svg></a></div></div>
+            <div class="fi"><div class="fi-top"><span class="kind">[guide]</span><span>16 Nov</span></div><div class="fi-body">ESP32-C3 won't take an upload? It is usually the boot button, the cable, or the port.</div><div class="also">
+              <a class="ico" href="#view-b" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a><a class="ico" href="#view-b" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a></div></div>
+          </div>
+          <span class="more">all posts →</span>
+        </div>
+      </div></div>
+      <div class="pc">
+        <div><h4>For</h4><ul>
+          <li>Makes the home page look alive between events, with no extra work for anyone.</li>
+          <li>Seen by every visitor; the <code>/feed</code> page is only seen by those who look for it.</li>
+          <li>Small: one fetch of three items, reusing View A's item component.</li>
+        </ul></div>
+        <div><h4>Against</h4><ul>
+          <li>Lengthens the home page and pushes the subscribe form further down.</li>
+          <li>An event announcement here can repeat the event card just above it. The strip could skip items for events already in "Next up".</li>
+          <li><code>Home.svelte</code> is one of the views whose copy the SEO guard pins, so the heading must be mirrored in the fallback.</li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== View C ===== -->
+  <div class="view" id="view-c">
+    <h3>C. On the related event and guide pages <span class="later">later</span></h3>
+    <p>An event page or a guide page shows the posts made about it. No separate destination; the post appears where its subject lives.</p>
+    <div class="cap">Desktop</div>
+    <div class="scroll"><div class="mock desk">
+      <div class="chrome"><i></i><i></i><i></i><span>www.opencircuitsf.com/guides/esp32-c3-wont-upload</span></div>
+      <div class="shead"><div class="brand"><b>&gt;</b> Open Circuit SF</div><div class="snav"><span>Events</span><span class="on">Guides</span><span>About</span><span>Subscribe</span></div></div>
+      <div class="mbody">
+        <div class="ghost">Guide content · steps, diagrams (existing page)</div>
+        <div class="mh2">Shared on</div>
+        <div class="tl">
+          <div class="fi">
+            <div class="fi-top"><span>16 Nov 2026</span></div>
+            <div class="fi-body">ESP32-C3 won't take an upload? It is usually the boot button, the cable, or the port. A short checklist that fixes most of them.</div>
+            <div class="fi-foot"><div class="also"><span>reply or repost on</span>
+              <a class="ico" href="#view-c" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a>
+              <a class="ico" href="#view-c" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a>
+            </div></div>
+          </div>
+        </div>
+        <div class="ghost">Guide end · next guide, subscribe (existing GuideEnd section)</div>
+      </div>
+    </div></div>
+    <div class="side">
+      <div style="display:grid;gap:8px"><div class="cap">Phone</div>
+      <div class="mock phone">
+        <div class="shead"><div class="brand"><b>&gt;</b> Open Circuit SF</div></div>
+        <div class="mbody">
+          <div class="ghost">Event details · Hack Night: December</div>
+          <div class="mh2">Shared on</div>
+          <div class="fi">
+            <div class="fi-top"><span class="kind">[announce]</span><span>20 Nov</span></div>
+            <div class="fi-body">Hack Night is back on Thursday 10 December. Bring a project, borrow a soldering iron, or just come see what people are building.</div>
+            <div class="also"><span>reply or repost on</span>
+              <a class="ico" href="#view-c" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a>
+              <a class="ico" href="#view-c" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a>
+              <a class="ico" href="#view-c" aria-label="Posted in our Discord. Join to read it there."><svg><use href="#i-discord"/></svg></a>
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <div class="pc">
+        <div><h4>For</h4><ul>
+          <li>Gives readers a place to reply or repost, which the site itself does not offer.</li>
+          <li>No new navigation and no new page.</li>
+          <li>The data already carries the link: <code>guide_slug</code> and <code>outreach_id</code>.</li>
+        </ul></div>
+        <div><h4>Against</h4><ul>
+          <li>The post mostly repeats the page it sits on, so it adds little to read.</li>
+          <li>Standalone notes have no page to live on, so this cannot be the only view.</li>
+          <li>Touches the guide and event detail views and their fallback HTML, including the guarded <code>GuideEnd.svelte</code>.</li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== View D ===== -->
+  <div class="view" id="view-d">
+    <h3>D. Terminal log <span class="later">later</span></h3>
+    <p>The same list as one dense line per post, styled as a log file being followed. It fits the brand's terminal motif and could be a "compact" toggle on <code>/feed</code> instead of its own page.</p>
+    <div class="cap">Desktop</div>
+    <div class="scroll"><div class="mock desk">
+      <div class="chrome"><i></i><i></i><i></i><span>www.opencircuitsf.com/feed?view=log</span></div>
+      <div class="shead"><div class="brand"><b>&gt;</b> Open Circuit SF</div><div class="snav"><span>Events</span><span>Guides</span><span class="on">Feed</span><span>About</span><span>Subscribe</span></div></div>
+      <div class="mbody">
+        <div class="mh1">The Feed</div>
+        <div class="chips"><span class="chip">Cards</span><span class="chip on">Log</span></div>
+        <div class="log">
+          <div class="cmd"><b>&gt;</b> tail -f feed.log</div>
+          <div class="ln"><span class="d">2026-11-20</span><span class="k">event</span><span class="t">Hack Night is back on Thursday 10 December. Bring a project, borrow a soldering iron…</span><span class="c">
+            <a class="ico" href="#view-d" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a><a class="ico" href="#view-d" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a><a class="ico" href="#view-d" aria-label="Posted in our Discord. Join to read it there."><svg><use href="#i-discord"/></svg></a></span></div>
+          <div class="ln"><span class="d">2026-11-16</span><span class="k">guide</span><span class="t">ESP32-C3 won't take an upload? It is usually the boot button, the cable, or the port.</span><span class="c">
+            <a class="ico" href="#view-d" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a><a class="ico" href="#view-d" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a></span></div>
+          <div class="ln"><span class="d">2026-11-16</span><span class="k">note</span><span class="t">Thanks to everyone who came out on Saturday. Twelve LED strips left the building lit.</span><span class="c">
+            <a class="ico" href="#view-d" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a></span></div>
+          <div class="ln"><span class="d">2026-11-13</span><span class="k">guide</span><span class="t">Header pins not sitting flat? Tack one corner first, then check before you commit.</span><span class="c">
+            <a class="ico" href="#view-d" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a><a class="ico" href="#view-d" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a></span></div>
+          <div class="ln"><span class="d">2026-11-09</span><span class="k">event</span><span class="t">Last call: LED strip workshop this Saturday. Three seats left.</span><span class="c">
+            <a class="ico" href="#view-d" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a><a class="ico" href="#view-d" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a></span></div>
+          <div class="cmd" style="padding:8px 0 0;border-top:1px dashed var(--border)"><span class="cursor"></span></div>
+        </div>
+      </div>
+    </div></div>
+    <div class="side">
+      <div style="display:grid;gap:8px"><div class="cap">Phone</div>
+      <div class="mock phone">
+        <div class="shead"><div class="brand"><b>&gt;</b> Open Circuit SF</div></div>
+        <div class="mbody">
+          <div class="mh1">The Feed</div>
+          <div class="log">
+            <div class="cmd"><b>&gt;</b> tail -f feed.log</div>
+            <div class="ln"><span class="d">2026-11-20 · event</span><span class="k">event</span><span class="t">Hack Night is back on Thursday 10 December.</span><span class="c">
+              <a class="ico" href="#view-d" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a><a class="ico" href="#view-d" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a><a class="ico" href="#view-d" aria-label="Posted in our Discord. Join to read it there."><svg><use href="#i-discord"/></svg></a></span></div>
+            <div class="ln"><span class="d">2026-11-16 · guide</span><span class="k">guide</span><span class="t">ESP32-C3 won't take an upload? It is usually the boot button, the cable, or the port.</span><span class="c">
+              <a class="ico" href="#view-d" aria-label="This post on Bluesky"><svg><use href="#i-bsky"/></svg></a><a class="ico" href="#view-d" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a></span></div>
+            <div class="ln"><span class="d">2026-11-16 · note</span><span class="k">note</span><span class="t">Thanks to everyone who came out on Saturday.</span><span class="c">
+              <a class="ico" href="#view-d" aria-label="This post on Mastodon"><svg><use href="#i-masto"/></svg></a></span></div>
+          </div>
+        </div>
+      </div></div>
+      <div class="pc">
+        <div><h4>For</h4><ul>
+          <li>The most on-brand of the four, and quick to scan: months of posts on one screen.</li>
+          <li>Cheap once View A exists; it is a second layout over the same data.</li>
+          <li>The home page's CRT screen already types out a scripted session from <code>crt_commands</code>. A <code>feed</code> command there could print the latest lines.</li>
+        </ul></div>
+        <div><h4>Against</h4><ul>
+          <li>Truncated lines hide most of each post, so it works as an index and not as a reader.</li>
+          <li>Small icon targets. On a phone the icons need 44-pixel touch areas, which costs the density that is the point.</li>
+          <li>Novelty. Visitors who are not terminal users get less from it than from cards.</li>
+        </ul></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="view">
+    <h3>E. Feed readers, no page at all <span class="pick">v1: Atom</span></h3>
+    <p>An Atom document at <code>/feed.xml</code>, advertised from every page with a <code>&lt;link rel="alternate"&gt;</code> tag. The site already serves the newsletter archive this way at <code>/archive/feed.xml</code> (<code>internal/seo/feed.go</code>), which settled on Atom over RSS 2.0 for its strict dates and stable entry ids. The posts feed reuses those structs. JSON Feed adds little while the JSON API exists, so it waits.</p>
+    <p class="note">Channel icons cannot travel in Atom. Each entry instead carries one <code>&lt;link rel="related" title="Bluesky"&gt;</code> per public permalink, and the entry's main link is the canonical page.</p>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="eyebrow">Part 3</div>
+  <h2>REST API and MCP</h2>
+  <p>The public API and the public MCP server are already one registry served two ways. <code>handlers.BuildPublicRegistry</code> (<code>internal/handlers/public_v1.go</code>) defines six read-only operations with <code>publicapi.Define</code>; <code>internal/publicapi</code> serves them as REST under <code>/api/public/v1/</code> and <code>internal/publicmcp</code> serves them as tools on the <code>opencircuitsf</code> server. The Feed is a seventh operation, and the web page reads the same endpoint.</p>
+  <div class="tblwrap"><table>
+    <tr><th>Surface</th><th>Shape</th></tr>
+    <tr><td>REST</td><td><code>GET /api/public/v1/feed?limit=20&amp;before=&lt;cursor&gt;&amp;kind=event|guide|note</code>. No key. Appears in <code>openapi.json</code> automatically.</td></tr>
+    <tr><td>MCP</td><td><code>list_feed_posts</code> on <code>opencircuitsf</code>, same arguments, read-only and idempotent like the other six tools. It is picked up by <code>/.well-known/mcp.json</code> and <code>ai-catalog.json</code> through the server card.</td></tr>
+    <tr><td>Paging</td><td><code>limit</code> defaults to 10, maximum 50 (<code>publicapi.ClampLimit</code>). The response carries <code>next_cursor</code>, an opaque value encoding the last item's time and id; pass it back as <code>before</code>.</td></tr>
+    <tr><td>Caching</td><td><code>.WithCache()</code>: the registry's 60-second result cache plus <code>Cache-Control: public, max-age=60</code>. A new post or a takedown calls <code>publicReg.Invalidate</code>, as page saves already do through <code>site.OnInvalidate</code>.</td></tr>
+    <tr><td>Rate limit</td><td>The existing public limiter (<code>internal/publicapi/ratelimit.go</code>) applies unchanged.</td></tr>
+  </table></div>
+  <pre>{
+  "posts": [
+    {
+      "id": "hack-night-december-announce",
+      "kind": "event",
+      "posted_at": "2026-11-20T09:00:00-08:00",
+      "text": "Hack Night is back on Thursday 10 December. …",
+      "hashtags": ["sanfrancisco", "electronics"],
+      "url": "https://www.opencircuitsf.com/feed#hack-night-december-announce",
+      "link": {
+        "url": "https://www.opencircuitsf.com/events/hack-night-december",
+        "title": "Hack Night: December",
+        "image_url": "https://www.opencircuitsf.com/events/hack-night-december/og.png",
+        "image_alt": "…"
+      },
+      "channels": [
+        { "name": "bluesky",  "label": "Bluesky",  "url": "https://bsky.app/profile/…/post/…" },
+        { "name": "mastodon", "label": "Mastodon", "url": "https://…/@opencircuitsf/…" },
+        { "name": "discord",  "label": "Discord",  "url": null }
+      ]
+    }
+  ],
+  "next_cursor": "…"
+}</pre>
+  <p>Left out on purpose: database ids, short links, campaign slugs, UTM tags, <code>remote_id</code>, engagement counts, <code>last_error</code>, and Discord's guild and channel ids.</p>
+  <h3>The admin <code>ocsf</code> server</h3>
+  <p>No new tools are required to make the Feed work. Two small additions keep an admin informed and in control:</p>
+  <ul class="plain">
+    <li>The post list tools (<code>list_guide_posts</code>, <code>list_standalone_posts</code>, <code>get_event_outreach</code>) gain an <code>on_feed</code> flag and <code>feed_url</code> per row.</li>
+    <li>The update tools gain a <code>hide_from_feed</code> field, under the existing <code>guide_posts:write</code> and outreach scopes, so no new scope is added.</li>
+    <li>The descriptions of tools marked PUBLIC should say that a sent post also appears on the website's Feed. The <code>ocsf-ops</code> skill's confirm-before-public rule already covers it.</li>
+  </ul>
+</section>
+
+<section class="sec">
+  <div class="eyebrow">Part 4</div>
+  <h2>How it fits the codebase</h2>
+  <h3>Data path</h3>
+  <div class="flow">
+    <div>guide_posts (kind guide | standalone) + outreach_posts ⨝ outreach ⨝ workshops · posted rows only</div>
+    <div class="arrow">↓ one UNION query, newest first, then grouped in Go</div>
+    <div>internal/feed (new, read-only): Item, Store.List(before, limit, kind)</div>
+    <div class="arrow">↓ behind a narrow interface, per the handler convention</div>
+    <div>handlers.BuildPublicRegistry → list_feed_posts</div>
+    <div class="arrow">↓</div>
+    <div>REST /api/public/v1/feed · MCP list_feed_posts · Atom /feed.xml · internal/seo fallback HTML · FeedIndex.svelte</div>
+  </div>
+  <h3>Schema</h3>
+  <p>One new migration, <code>000061</code>. Production's applied version must be re-read on the box first, as <code>AGENTS.md</code> §1 requires; <code>000059</code> and <code>000060</code> may or may not have been applied yet, and a new file is correct either way.</p>
+  <ul class="plain">
+    <li><code>guide_posts.post_group TEXT</code>, set by the create operations when they insert one row per channel, and backfilled for existing rows from <code>(kind, guide_slug, campaign_slug, scheduled_at)</code>.</li>
+    <li><code>feed_hidden BOOLEAN NOT NULL DEFAULT false</code> on <code>guide_posts</code> and <code>outreach_posts</code>.</li>
+    <li>A partial index on <code>posted_at DESC</code> where <code>status = 'posted'</code> on each table.</li>
+  </ul>
+  <p class="note">Not verified in this pass: whether <code>create_guide_posts</code> inserts its per-channel rows in a single transaction, which decides how simply <code>post_group</code> can be assigned. The planning pass for the first slice should check.</p>
+
+  <h3>Channel icons</h3>
+  <div class="tblwrap"><table>
+    <tr><th>Concern</th><th>Approach</th></tr>
+    <tr><td>Source</td><td>Each brand's official mark, copied into the repo as SVG path data and rendered inline. Nothing is loaded from another host, which the site's no-CDN rule requires. No icon font and no icon package dependency.</td></tr>
+    <tr><td>Registry</td><td>A new <code>web/src/lib/channelIcons.ts</code>: a map from channel name to <code>{ label, viewBox, path }</code>, plus one <code>ChannelIcons.svelte</code> component used by every view. On the Go side, <code>outreach.Channel</code> gains a <code>PublicPermalink bool</code> next to <code>Automatic</code> (true for Bluesky and Mastodon, false for Discord).</td></tr>
+    <tr><td>Adding a channel</td><td>Add the channel to <code>internal/outreach/channels.go</code> as today, then add its entry to <code>channelIcons.ts</code>. A parity test in the style of <code>TestAPITokenScopesMatchWeb</code> reads the TypeScript file and fails if any name from <code>outreach.AutomaticChannelNames()</code> has no icon. Until the icon lands, the text-chip fallback keeps the page correct.</td></tr>
+    <tr><td>Light and dark</td><td>Icons are single-color and drawn with <code>currentColor</code> from <code>--text</code>, so they follow the theme with no second asset. They are not tinted brand green.</td></tr>
+    <tr><td>Brand rules</td><td>Bluesky, Mastodon and Discord each publish usage rules for their marks. The common requirements are to use the mark unaltered, keep clear space, and not imply endorsement; Discord also limits its mark to a short list of colors that includes black and white. Drawing the marks in the page's text color fits a monochrome treatment, and recoloring them accent green likely would not. Each brand's current guidelines should be read when the icons are added, and the source and date noted beside each path in <code>channelIcons.ts</code>.</td></tr>
+    <tr><td>Accessibility</td><td>A linked icon is an <code>&lt;a&gt;</code> with <code>aria-label="This post on Bluesky"</code> and the SVG marked <code>aria-hidden</code>. An unlinked icon is a <code>&lt;span role="img"&gt;</code> with its own label. Touch targets are at least 44 pixels on public pages. Focus rings use <code>--accent</code>, never <code>--border-strong</code>. A shape is never the only signal: the label is also the tooltip.</td></tr>
+    <tr><td>No-script fallback</td><td>The server-rendered HTML from <code>internal/seo</code> lists the channels as text links ("Bluesky · Mastodon"), so crawlers and readers without JavaScript get the same permalinks.</td></tr>
+  </table></div>
+
+  <h3>SEO, guards and docs</h3>
+  <ul class="plain">
+    <li><strong>Route.</strong> <code>/feed</code> is added to <code>STATIC_ROUTES</code> in <code>web/src/lib/router.ts</code>, to <code>marketingRoutes</code> in <code>internal/seo/sitemap.go</code> (with <code>lastmod</code> from the newest item), and to <code>pagemeta.go</code>. It uses the default Open Graph card; items do not get their own pages or cards in v1, only anchors.</li>
+    <li><strong>Fallback HTML.</strong> <code>internal/seo/fallback.go</code> renders the first page of items server-side, the way <code>buildArchiveIndexItems</code> does for the archive, so the page has real content before the app loads.</li>
+    <li><strong>Copy guard.</strong> <code>TestStaticFallbackCopyMatchesSvelteViews</code> pins the static views' copy against the fallback. A new <code>FeedIndex.svelte</code> joins that list, and the home strip's heading is mirrored for <code>Home.svelte</code>. <code>TestFallbackNavCoversHeaderNav</code> needs the new nav item in the fallback nav.</li>
+    <li><strong>Guard table.</strong> The <code>internal/seo</code> row of the table in <code>AGENTS.md</code> §5 is updated by hand to name the new view. Any slice touching these files runs <code>internal/seo</code>, and editing <code>AGENTS.md</code> means running <code>internal/db</code> and <code>internal/handlers</code>.</li>
+    <li><strong>Docs.</strong> <code>docs/api.md</code> and <code>docs/mcp.md</code> gain the operation and tool. <code>TestV1DocsNameEveryOperation</code> checks v1 operations and MCP tool names against those files; whether it also covers the public registry was not confirmed here. <code>docs/social-posts.md</code> gets a line saying post copy is also read on the website, so it should make sense without the network's context.</li>
+    <li><strong>Naming.</strong> "Feed" already means the newsletter Atom feed in code (<code>site.FeedHandler</code>, <code>/archive/feed.xml</code>). New code should say "posts feed" to keep the two apart.</li>
+    <li><strong>Dev mode.</strong> <code>STORAGE=json</code> has no outreach tables, so the route is omitted there and the view shows its empty state, as the CRT session does.</li>
+  </ul>
+
+  <h3>Privacy and performance</h3>
+  <ul class="plain">
+    <li><strong>Privacy.</strong> Every field is something the organisation itself already published. Nothing comes from <code>subscribers</code>, nothing from replies or followers, and the page makes no request to any network, so reading the Feed tells Bluesky, Mastodon and Discord nothing about the visitor. No engagement counts are shown.</li>
+    <li><strong>Performance.</strong> One indexed query for a page of items, cached for 60 seconds. The view is lazy-loaded like the other routes, items are text, and thumbnails use <code>loading="lazy"</code> with fixed dimensions. The home strip is one small request that does not block the hero.</li>
+  </ul>
+</section>
+
+<section class="sec">
+  <div class="eyebrow">Part 5</div>
+  <h2>Slices that could become issues</h2>
+  <div class="tblwrap"><table>
+    <tr><th>#</th><th>Slice</th><th>Covers</th></tr>
+    <tr><td>1</td><td>Posts feed read model</td><td>Migration <code>000061</code>; new <code>internal/feed</code> with grouping, canonical text, link and image resolution, public ids, visibility re-checks; DB-backed tests.</td></tr>
+    <tr><td>2</td><td>Public operation</td><td><code>list_feed_posts</code> in <code>BuildPublicRegistry</code>, cursor paging, cache invalidation from the two publishers and from takedown, <code>docs/api.md</code> and <code>docs/mcp.md</code>.</td></tr>
+    <tr><td>3</td><td>Channel icon registry</td><td><code>channelIcons.ts</code>, <code>ChannelIcons.svelte</code>, <code>PublicPermalink</code> on <code>outreach.Channel</code>, the parity test, the Discord invite fallback.</td></tr>
+    <tr><td>4</td><td>The <code>/feed</code> page (View A)</td><td><code>FeedIndex.svelte</code>, router, header nav, fallback HTML, sitemap, page meta, copy and nav guards, <code>AGENTS.md</code> §5 row. Depends on 2 and 3.</td></tr>
+    <tr><td>5</td><td>Home strip (View B)</td><td>Section in <code>Home.svelte</code> and its fallback copy. Depends on 4.</td></tr>
+    <tr><td>6</td><td>Atom at <code>/feed.xml</code></td><td>Handler beside the archive feed, autodiscovery link. Depends on 1.</td></tr>
+    <tr><td>7</td><td>Admin control</td><td>Hide-from-feed toggle in the admin post lists (desktop only), <code>on_feed</code> and <code>hide_from_feed</code> on v1 and <code>ocsf</code>, PUBLIC tool descriptions updated.</td></tr>
+  </table></div>
+  <p>Slices 1 to 3 touch disjoint files and could be pipelined. Later candidates: View C, the log view, a CRT <code>feed</code> command, JSON Feed, and a guide-post takedown to match the outreach one.</p>
+</section>
+
+<section class="sec last">
+  <div class="eyebrow">Decisions needed</div>
+  <h2>Open questions</h2>
+  <div class="q"><b>1. Do event outreach posts belong, and all three waves?</b><span>Proposed: yes, all of announce, reminder and last call, with the Events filter to hide them. The alternative is announce only, since reminders repeat the event.</span></div>
+  <div class="q"><b>2. Should a post sent only to Discord appear?</b><span>Proposed: no. An item needs at least one channel with a public permalink, on the reasoning that a Discord-only post was meant for members.</span></div>
+  <div class="q"><b>3. Is "hide from feed" enough, or should guide and standalone posts get a real takedown?</b><span>Proposed: the hide flag for v1; takedown as its own issue.</span></div>
+  <div class="q"><b>4. Does "Feed" go in the header navigation?</b><span>Proposed: yes. The alternative is to reach it only from the home strip and the footer, which keeps the phone nav at four items.</span></div>
+  <div class="q"><b>5. Should clicks from the Feed be counted?</b><span>Proposed: no, link straight to the page. Counting would mean minting one more short link per item with <code>utm_source=feed</code> in ShortLinks.</span></div>
+  <div class="q"><b>6. Does the Feed start with history?</b><span>Proposed: yes, every post already sent appears on day one. The alternative is a start date.</span></div>
+  <div class="q"><b>7. Which copy is shown when the networks' texts differ?</b><span>Proposed: Mastodon's, then Bluesky's, then Discord's. An admin-chosen "feed text" per post is possible but adds authoring work the idea set out to avoid.</span></div>
+  <div class="q"><b>8. Show like and repost counts?</b><span>Proposed: no. The numbers exist in <code>guide_post_engagement</code>, but small counts on a public page do the posts no favors.</span></div>
+  <div class="q"><b>9. Is <code>/feed.xml</code> acceptable next to the existing <code>/archive/feed.xml</code>?</b><span>Two feeds with different content. The alternative is one combined feed of posts and newsletter issues.</span></div>
+</section>
+
+</div>
