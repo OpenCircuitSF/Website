@@ -105,8 +105,8 @@ func TestFeed_EntryShape(t *testing.T) {
 	if e.ID != testBaseURL+"/archive/09-2026" {
 		t.Errorf("id = %q, want the canonical archive URL", e.ID)
 	}
-	if e.Link.Href != testBaseURL+"/archive/09-2026" || e.Link.Type != "text/html" {
-		t.Errorf("link = %+v, want the archive page URL", e.Link)
+	if len(e.Links) != 1 || e.Links[0].Href != testBaseURL+"/archive/09-2026" || e.Links[0].Type != "text/html" {
+		t.Errorf("links = %+v, want only the archive page URL", e.Links)
 	}
 	if e.Published != "2026-09-01T18:00:00Z" || e.Updated != "2026-09-01T18:00:00Z" {
 		t.Errorf("published/updated = %q/%q, want archived_at for both", e.Published, e.Updated)

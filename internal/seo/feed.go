@@ -60,9 +60,10 @@ type atomFeed struct {
 
 // atomLink is one Atom link element.
 type atomLink struct {
-	Rel  string `xml:"rel,attr,omitempty"`
-	Href string `xml:"href,attr"`
-	Type string `xml:"type,attr,omitempty"`
+	Rel   string `xml:"rel,attr,omitempty"`
+	Href  string `xml:"href,attr"`
+	Type  string `xml:"type,attr,omitempty"`
+	Title string `xml:"title,attr,omitempty"` // #0749: the posts feed's related links
 }
 
 // atomAuthor is the feed-level author, inherited by every entry (RFC 4287
@@ -84,7 +85,7 @@ type atomAuthor struct {
 type atomEntry struct {
 	Title     string       `xml:"title"`
 	ID        string       `xml:"id"`
-	Link      atomLink     `xml:"link"`
+	Links     []atomLink   `xml:"link"` // #0749: a slice so the posts feed can add related links
 	Published string       `xml:"published"`
 	Updated   string       `xml:"updated"`
 	Summary   string       `xml:"summary"`
@@ -181,7 +182,7 @@ func (f *Feed) Build() ([]byte, error) {
 		feed.Entries = append(feed.Entries, atomEntry{
 			Title:     e.Subject,
 			ID:        f.baseURL + "/archive/" + e.Slug,
-			Link:      atomLink{Href: f.baseURL + "/archive/" + e.Slug, Type: "text/html"},
+			Links:     []atomLink{{Href: f.baseURL + "/archive/" + e.Slug, Type: "text/html"}},
 			Published: archived,
 			Updated:   archived,
 			Summary:   archiveDescription(e),

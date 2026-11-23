@@ -142,6 +142,7 @@ func TestInvalidatorSatisfierSet(t *testing.T) {
 		"Site":      true,  // intended satisfier -- the only type actually passed into either seam
 		"Renderer":  true,  // pre-existing, harmless accidental satisfier, explicitly scoped out by #0337
 		"Sitemap":   false, // #0337's fix: must NOT satisfy handlers.seoCacheInvalidator or mailing.ArchiveCacheInvalidator
+		"PostsFeed": false, // #0749: unexported invalidate() like Feed (postsfeed.go) -- must NOT satisfy either seam; the row records the intent
 		"cardCache": false, // #0273: unexported invalidate() by design (card.go) -- must NOT satisfy either seam; would stay green without this row (an unexported method never matches), but the row records the intent so a later rename to Invalidate fails loudly
 	}
 

@@ -16,13 +16,14 @@ import (
 // and the per-workshop Open Graph card generator (#0273) into the HTTP
 // server. It is the single type cmd/opencircuit's mountAndServe constructs
 // and mounts. #0532 added the per-archive card generator; #0531 added the
-// archive's Atom feed.
+// archive's Atom feed; #0749 added the posts feed at /feed.xml.
 type Site struct {
 	renderer *Renderer
 	sitemap  *Sitemap
 	robots   []byte
 	cards    *cardCache
 	feed     *Feed
+	posts    *PostsFeed
 	hooksMu  sync.Mutex
 	hooks    []func() // OnInvalidate's, run by Invalidate (#0730)
 	guideArt map[string]guideArt
@@ -52,6 +53,7 @@ func newSite(indexHTML []byte, baseURL string, source WorkshopSource, archive Ar
 		robots:   BuildRobotsTxt(baseURL),
 		cards:    newCardCache(mustCardRenderer()),
 		feed:     NewFeed(baseURL, archive),
+		posts:    NewPostsFeed(baseURL, nil),
 	}
 }
 
@@ -78,6 +80,7 @@ func (s *Site) Invalidate() {
 	s.sitemap.invalidate()
 	s.cards.invalidate()
 	s.feed.invalidate()
+	s.posts.invalidate()
 	s.runInvalidateHooks()
 }
 

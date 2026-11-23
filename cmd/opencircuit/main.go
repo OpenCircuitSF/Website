@@ -42,6 +42,7 @@ import (
 	"github.com/brennanMKE/OpenCircuitSF/internal/devstore"
 	"github.com/brennanMKE/OpenCircuitSF/internal/events"
 	"github.com/brennanMKE/OpenCircuitSF/internal/eventtypes"
+	"github.com/brennanMKE/OpenCircuitSF/internal/feed"
 	"github.com/brennanMKE/OpenCircuitSF/internal/guideposts"
 	"github.com/brennanMKE/OpenCircuitSF/internal/handlers"
 	"github.com/brennanMKE/OpenCircuitSF/internal/inbound"
@@ -327,6 +328,10 @@ func servePostgres(cfg *config.Config) error {
 	if err != nil {
 		return err
 	}
+	// The posts feed at /feed.xml (#0749) reads the internal/feed store
+	// (#0744). One instance, so #0745's public operation can reuse it.
+	postsFeedStore := feed.NewStore(pool, cfg.BaseURL)
+	site.SetPostsFeed(postsFeedStore)
 	adminWorkshopsH := handlers.NewAdminWorkshopsHandler(workshopsStore, site, campaignsStore, auditLogger, cfg.BaseURL)
 	// #0614: type names appear in server-rendered pages, so a type change
 	// invalidates the same *seo.Site a listing change does.
@@ -2155,6 +2160,10 @@ func mountAndServe(
 	// same ArchiveSource as the sitemap, and Site.Invalidate drops a
 	// withheld campaign from it the same way.
 	mux.Handle("GET /archive/feed.xml", site.FeedHandler())
+	// The posts feed (#0749): Atom over every sent social post. Unconditional,
+	// like the archive feed; under STORAGE=json the source is nil and it
+	// serves a valid empty feed.
+	mux.Handle("GET /feed.xml", site.PostsFeedHandler())
 
 	// Svelte SPA — built here, registered LAST below as the catch-all. Under the Go 1.22 mux this
 	// "GET /" pattern is the least specific, so every explicit route above wins

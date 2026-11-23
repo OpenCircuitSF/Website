@@ -479,11 +479,32 @@ no `DTEND` when `ends_at` is unset. The shared SPA head links it with
 `middleware.Compress` gzips it. In `STORAGE=json` dev mode the route is absent,
 the same as `/api/workshops`.
 
+## Posts feed (`#0749`)
+
+`GET /feed.xml` (`internal/seo/postsfeed.go`) is an Atom feed of every sent
+social post, built from `internal/feed` (`#0744`). It is separate from the
+newsletter's `/archive/feed.xml` and reuses that feed's Atom structs in
+`internal/seo/feed.go`. Each entry's id is `<base>/feed#<public id>`, the
+same anchor the `/feed` page uses. The main link is the post's direct URL
+(the event, guide or note link), or its first permalink when a note has no
+link. Then there is one `<link rel="related" title="Bluesky">` (or
+`Mastodon`) per public permalink. Discord has none and is skipped. Entries
+are capped at 20, newest first, and carry only title, time and text: no
+hashtags, images, short links or UTM tags. The body is cached for 60 s and
+cleared by `Site.Invalidate`, and the response sends
+`Cache-Control: public, max-age=60`. Under `STORAGE=json` the source is nil,
+so the route serves a valid empty feed, the same as the archive feed there.
+
 ## Deliberate limits
 
 These are settled decisions, not gaps waiting to be closed. A doc that
 lists only capabilities invites someone to "fix" a choice that was made on
 purpose — read the linked issue before reopening any of these.
+
+- **The posts feed's discovery link is a static literal (`#0749`).** Like
+  the archive feed's, it sits in `web/index.html` and the tracked
+  `web/dist/index.html` placeholder, so every page advertises it whether or
+  not there are posts yet.
 
 - **No cover-image upload endpoint in v1 (`#0153`).** `cover_image` is
   path-or-URL text entry, validated as an absolute same-origin path with

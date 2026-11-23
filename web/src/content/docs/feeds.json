@@ -1,11 +1,11 @@
 {
   "title": "Feeds — Open Circuit SF",
-  "description": "Follow Open Circuit SF with the newsletter archive's Atom feed and the events calendar feed.",
+  "description": "Follow Open Circuit SF with the newsletter archive's Atom feed, the posts feed, and the events calendar feed.",
   "h1": "Feeds",
   "intro": [
     {
       "type": "p",
-      "text": "Two feeds let you follow along without visiting the site."
+      "text": "Three feeds let you follow along without visiting the site."
     }
   ],
   "sections": [
@@ -20,6 +20,20 @@
           "type": "code",
           "label": "Feed URL",
           "text": "https://www.opencircuitsf.com/archive/feed.xml"
+        }
+      ]
+    },
+    {
+      "heading": "Posts feed",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "An Atom feed of what Open Circuit SF posts on Bluesky and Mastodon, linking straight to each event or guide. Add it to a feed reader."
+        },
+        {
+          "type": "code",
+          "label": "Feed URL",
+          "text": "https://www.opencircuitsf.com/feed.xml"
         }
       ]
     },
