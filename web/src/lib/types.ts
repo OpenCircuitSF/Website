@@ -638,6 +638,8 @@ export interface AdminWorkshop {
   cover_image?: string;
   /** The cover's alt text (#0572). */
   cover_alt?: string | null;
+  /** #0650: the pinned Luma event link; absent or null when unset. */
+  luma_pin_url?: string | null;
   status: string; // draft | published | canceled
   published_at?: string;
   interest_ids: number[];
@@ -898,12 +900,16 @@ export interface OutreachLumaEvent {
   luma_url: string | null;
   luma_title: string | null;
   diffs: OutreachLumaDiff[];
+  /** #0650: the event carries a pinned Luma link, matched or not. */
+  pinned: boolean;
 }
 /** A Luma event that matches no event on the site. */
 export interface OutreachLumaLeftover {
   title: string;
   starts_at: string;
   luma_url: string | null;
+  /** #0650: the site draft this Luma event matches, or null. */
+  site_draft_id: number | null;
 }
 /** GET /admin/outreach-luma (#0648). Unless status is ok, events and leftovers are empty. */
 export interface OutreachLuma {
@@ -929,6 +935,8 @@ export interface WorkshopOutreach {
     cover_image?: string | null;
     /** #0572: the cover's alt text, when the workshop exposes it. */
     cover_alt?: string | null;
+    /** #0650: the pinned Luma event link, '' when unset. */
+    luma_pin_url?: string;
   };
   /** #0583: which URL the Bluesky card points at. */
   bluesky_card?: 'short' | 'canonical';
@@ -1496,7 +1504,7 @@ export interface CoverageLuma {
     luma_title: string | null;
     diffs: { field: string; label: string; site: string; luma: string }[];
   }[];
-  only_on_luma: { title: string; starts_at: string; luma_url: string | null }[];
+  only_on_luma: { title: string; starts_at: string; luma_url: string | null; site_draft_id: number | null }[];
   note: string | null;
 }
 

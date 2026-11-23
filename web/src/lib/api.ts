@@ -1345,6 +1345,8 @@ export interface PatchWorkshopFields {
   cover_alt?: string;
   status?: string;
   interest_ids?: number[];
+  /** #0650: a Luma event link for the Luma check; '' clears it. */
+  luma_pin_url?: string;
 }
 
 /** GET /admin/workshops — every workshop regardless of status, newest-created first (admin only). */

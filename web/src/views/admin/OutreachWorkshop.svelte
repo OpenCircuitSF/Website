@@ -30,8 +30,8 @@
   import Button from '../../lib/Button.svelte';
   import { onMount, tick } from 'svelte';
   import { setUnsaved } from '../../lib/unsavedWork';
-  import { resetOutreach, listOutreachFlyers, getOutreachLuma, ApiError } from '../../lib/api';
-  import { lumaByWorkshop, lumaEventLine, lumaStatusLine, OPEN_ON_LUMA } from '../../lib/outreachLuma';
+  import { resetOutreach, listOutreachFlyers, getOutreachLuma, updateWorkshop, ApiError } from '../../lib/api';
+  import { lumaByWorkshop, lumaEventLine, lumaStatusLine, lumaPinNote, validateLumaPin, OPEN_ON_LUMA } from '../../lib/outreachLuma';
   import type { OutreachLuma } from '../../lib/types';
   import { defaultOpenSection, flyerLinkFor, sectionHeadId } from '../../lib/outreachCards';
   import { linkReportMessage } from '../../lib/outreachLinks';
@@ -56,6 +56,42 @@
   let luma = $state<OutreachLuma | null>(null);
   let lumaFailed = $state(false);
   const lumaEntry = $derived(lumaByWorkshop(luma).get(workshopId));
+  const lumaPin = $derived(lumaPinNote(lumaEntry));
+
+  // The pinned Luma link (#0650), set here where a wrong match is seen.
+  let pinDraft = $state('');
+  let pinDirty = $state(false);
+  let pinBusy = $state(false);
+  let pinError = $state<string | null>(null);
+  let pinNote = $state('');
+
+  async function savePin(e: SubmitEvent): Promise<void> {
+    e.preventDefault();
+    pinError = null;
+    pinNote = '';
+    const checked = validateLumaPin(pinDraft);
+    if ('error' in checked) {
+      pinError = checked.error;
+      return;
+    }
+    pinBusy = true;
+    try {
+      const saved = await updateWorkshop(workshopId, { luma_pin_url: checked.value });
+      pinDraft = saved.luma_pin_url ?? '';
+      pinDirty = false;
+      pinNote = 'Saved.';
+      try {
+        luma = await getOutreachLuma();
+        lumaFailed = false;
+      } catch {
+        lumaFailed = true;
+      }
+    } catch (err) {
+      pinError = err instanceof ApiError ? err.message : 'Could not save the Luma link. Please try again.';
+    } finally {
+      pinBusy = false;
+    }
+  }
   onMount(async () => {
     try {
       flyers = (await listOutreachFlyers()).flyers;
@@ -120,6 +156,7 @@
 
   function onLoaded(v: WorkshopOutreach): void {
     view = v;
+    if (!pinDirty) pinDraft = v.workshop.luma_pin_url ?? '';
     if (openFor !== v.workshop.id || !v.waves.some((w) => w.name === openWave)) {
       openFor = v.workshop.id;
       const named = !sectionUsed && section !== null && v.waves.some((w) => w.name === section);
@@ -210,6 +247,17 @@
   {:else if lumaFailed || (luma && luma.status !== 'ok')}
     <p class="text-muted">{lumaStatusLine(luma, lumaFailed)}</p>
   {/if}
+  {#if lumaPin}<p class="text-muted">{lumaPin}</p>{/if}
+  <form class="luma-pin" onsubmit={savePin}>
+    <label for="luma-pin-url">Luma link</label>
+    <span class="row luma-pin-row">
+      <input id="luma-pin-url" type="text" placeholder="https://luma.com/…" bind:value={pinDraft} oninput={() => { pinDirty = true; pinNote = ''; }} />
+      <Button type="submit" disabled={pinBusy}>Save</Button>
+    </span>
+    <span class="text-muted">Set this when Outreach matches the wrong Luma event, or none. Leave it empty to match by date and title.</span>
+    {#if pinError}<p class="text-error" role="alert">{pinError}</p>{/if}
+    {#if pinNote}<p class="text-muted">{pinNote}</p>{/if}
+  </form>
 {/if}
 
 <Panel pinnable>
@@ -274,5 +322,18 @@
   }
   .links-row {
     gap: var(--space-3);
+  }
+  .luma-pin {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-3);
+  }
+  .luma-pin-row {
+    gap: var(--space-2);
+  }
+  .luma-pin-row input {
+    flex: 1;
+    max-width: 32rem;
   }
 </style>

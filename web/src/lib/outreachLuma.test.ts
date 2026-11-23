@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { lumaByWorkshop, lumaChip, lumaDiffText, lumaEventLine, lumaStatusLine, lumaTitleNote } from './outreachLuma';
+import { lumaByWorkshop, lumaChip, lumaDiffText, lumaEventLine, lumaPinNote, lumaStatusLine, lumaTitleNote, validateLumaPin } from './outreachLuma';
 import { formatDateTime } from './admin';
 import type { OutreachLuma, OutreachLumaEvent } from './types';
 
 const ev = (over: Partial<OutreachLumaEvent> = {}): OutreachLumaEvent => ({
-  workshop_id: 1, state: 'on_luma', luma_url: 'https://luma.com/a', luma_title: 'Hack Night', diffs: [], ...over,
+  workshop_id: 1, state: 'on_luma', luma_url: 'https://luma.com/a', luma_title: 'Hack Night', diffs: [], pinned: false, ...over,
 });
 const feed = (over: Partial<OutreachLuma> = {}): OutreachLuma => ({
   status: 'ok', read_at: '2026-11-07T23:41:00Z', last_good_at: '2026-11-07T23:41:00Z', events: [], leftovers: [], ...over,
@@ -55,6 +55,24 @@ describe('outreachLuma (#0648)', () => {
     expect(m.get(9)?.state).toBe('differs');
     expect(m.get(1)).toBeUndefined();
     expect(lumaByWorkshop(null).size).toBe(0);
+  });
+
+  it('notes a pinned match and a pinned link Luma does not list (#0650)', () => {
+    expect(lumaPinNote(ev())).toBeNull();
+    expect(lumaPinNote(null)).toBeNull();
+    expect(lumaPinNote(ev({ pinned: true }))).toBe('Matched by the pinned Luma link.');
+    expect(lumaPinNote(ev({ pinned: true, state: 'differs' }))).toBe('Matched by the pinned Luma link.');
+    expect(lumaPinNote(ev({ pinned: true, state: 'not_on_luma', luma_url: null }))).toBe("The pinned Luma link is not on Luma's calendar.");
+  });
+
+  it('checks a pinned Luma link (#0650)', () => {
+    expect(validateLumaPin('')).toEqual({ value: '' });
+    expect(validateLumaPin('  ')).toEqual({ value: '' });
+    expect(validateLumaPin('lu.ma/abc')).toEqual({ value: 'lu.ma/abc' });
+    expect(validateLumaPin(' https://luma.com/abc/ ')).toEqual({ value: 'https://luma.com/abc/' });
+    for (const bad of ['https://bookwhen.com/x', 'https://luma.com/event/evt-1', 'hello']) {
+      expect('error' in validateLumaPin(bad), bad).toBe(true);
+    }
   });
 
   it('never calls Luma from the browser', () => {

@@ -500,6 +500,9 @@ empty string clears a text field. `"clear_capacity": true` removes the limit,
 and `"no_venue": true` removes the location. `interest_ids` replaces the list.
 `status` is refused, because status changes go through the three calls below.
 Changing `cover_image` without sending `cover_alt` clears the old alt text.
+`luma_pin_url` pins a Luma event link (`https://luma.com/…` or `lu.ma/…`);
+Outreach's Luma check then pairs the event with that Luma event, and `""`
+clears it.
 
 ```sh
 curl -s -X PATCH $B/events/17 \
@@ -634,7 +637,7 @@ curl -s -X POST $B/cadence-rules \
 - **`get_outreach_results`**, `GET /events/{id}/outreach/results`: clicks per post and channel, each post's latest likes/reposts/replies/quotes, flyers and mentions. Always `200` for a known event; `status` says whether the clicks are real (`ok`, `not_configured`, `not_started`, `campaign_missing`, `rejected`, `unreachable`).
 - **`outreach_results_summary`**, `GET /outreach/results`: one row per event with outreach (posts, clicks, reactions) plus recent mentions; `status` as above.
 - **`outreach_timeline`**, `GET /outreach/timeline`: published events starting in the next 30 days with their outreach and posts; no network call.
-- **`outreach_luma`**, `GET /outreach/luma`: each upcoming event against the Luma calendar (`on_luma`, `differs` with the fields, `not_on_luma`) and unmatched Luma events; `status` is `off`, `ok` or a failure.
+- **`outreach_luma`**, `GET /outreach/luma`: each upcoming event against the Luma calendar (`on_luma`, `differs` with the fields, `not_on_luma`) and unmatched Luma events; each event carries `pinned`, and each unmatched Luma event `site_draft_id` when it matches a site draft; `status` is `off`, `ok` or a failure.
 - **`list_outreach_locations`**, `GET /outreach/locations`: the places flyers are put up, active and inactive.
 - **`create_outreach_location`**, `POST /outreach/locations`: `name`, `code` (2–16 lowercase letters, digits or dashes), optional `address`, `notes`, `active`. Takes `Idempotency-Key`; `201`; `409` when the code is taken.
 - **`update_outreach_location`**, `PATCH /outreach/locations/{id}`: only the fields sent change; `409` when changing a code a flyer link already uses.

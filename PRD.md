@@ -748,6 +748,7 @@ CREATE TABLE workshops (
     signup_url       TEXT,                  -- external RSVP link if used
     cover_image      TEXT,                  -- path under /media
     cover_alt        TEXT,                  -- cover's alt text, <= 1500 chars (#0572)
+    luma_pin_url     TEXT,                  -- pinned Luma event link, https://luma.com/<id> (#0650)
     status           TEXT NOT NULL DEFAULT 'draft',  -- draft | published | canceled
     published_at     TIMESTAMPTZ,
     event_type_id    BIGINT NOT NULL DEFAULT event_types_default_id()

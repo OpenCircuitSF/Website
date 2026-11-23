@@ -205,7 +205,9 @@ type Workshop struct {
 	SignupURL       *string
 	CoverImage      *string
 	// CoverAlt is the cover's alt text (#0572); nil means none.
-	CoverAlt           *string
+	CoverAlt *string
+	// LumaPinURL is the pinned Luma event link (#0650); nil means match automatically.
+	LumaPinURL         *string
 	Status             string
 	PublishedAt        *time.Time
 	EventTypeID        int64
@@ -264,15 +266,17 @@ type CreateInput struct {
 // PATCH, so this is the sole transition path; see the package doc comment
 // for what each transition does to PublishedAt.
 type UpdateInput struct {
-	Title       string
-	Summary     *string
-	BodyMD      *string
-	StartsAt    *time.Time
-	EndsAt      *time.Time
-	Capacity    *int
-	SignupURL   *string
-	CoverImage  *string
-	CoverAlt    *string
+	Title      string
+	Summary    *string
+	BodyMD     *string
+	StartsAt   *time.Time
+	EndsAt     *time.Time
+	Capacity   *int
+	SignupURL  *string
+	CoverImage *string
+	CoverAlt   *string
+	// LumaPinURL is the pinned Luma event link (#0650); nil clears it.
+	LumaPinURL  *string
 	Status      string
 	InterestIDs []int64
 	// EventTypeID nil keeps the listing's current type (#0613).
@@ -302,7 +306,7 @@ const workshopColumns = `id, slug, title, summary, body_md, starts_at, ends_at,
 	(SELECT slug FROM event_types et WHERE et.id = workshops.event_type_id),
 	(SELECT name FROM event_types et WHERE et.id = workshops.event_type_id),
 	(SELECT sort_order FROM event_types et WHERE et.id = workshops.event_type_id),
-	venue_id, cover_alt`
+	venue_id, cover_alt, luma_pin_url`
 
 func scanWorkshop(row pgx.Row) (Workshop, error) {
 	var w Workshop
@@ -311,7 +315,7 @@ func scanWorkshop(row pgx.Row) (Workshop, error) {
 		&w.LocationName, &w.LocationAddress, &w.LocationNote, &w.Capacity, &w.SignupURL,
 		&w.CoverImage, &w.Status, &w.PublishedAt, &w.CreatedAt, &w.UpdatedAt,
 		&w.EventTypeID, &w.EventTypeSlug, &w.EventTypeName, &w.EventTypeSortOrder,
-		&w.VenueID, &w.CoverAlt,
+		&w.VenueID, &w.CoverAlt, &w.LumaPinURL,
 	); err != nil {
 		return Workshop{}, err
 	}
@@ -862,12 +866,13 @@ func (s *Store) Update(ctx context.Context, id int64, in UpdateInput) (Workshop,
 		        END,
 		        event_type_id = COALESCE($12::bigint, event_type_id),
 		        cover_alt = $13,
+		        luma_pin_url = $14,
 		        updated_at = now()
 		  WHERE id = $1
 		  RETURNING `+workshopColumns,
 		id, title, in.Summary, in.BodyMD, in.StartsAt, in.EndsAt,
 		in.VenueID, in.Capacity, in.SignupURL, in.CoverImage,
-		in.Status, in.EventTypeID, in.CoverAlt,
+		in.Status, in.EventTypeID, in.CoverAlt, in.LumaPinURL,
 	)
 	updated, err := scanWorkshop(row)
 	switch {

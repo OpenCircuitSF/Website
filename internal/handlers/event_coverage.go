@@ -134,6 +134,8 @@ type coverageLumaOnlyV1 struct {
 	Title    string    `json:"title"`
 	StartsAt time.Time `json:"starts_at"`
 	LumaURL  *string   `json:"luma_url"`
+	// SiteDraftID is the site draft this Luma event matches (#0650).
+	SiteDraftID *int64 `json:"site_draft_id" jsonschema:"the site draft this Luma event matches, or null"`
 }
 
 type coverageLumaV1 struct {
@@ -142,7 +144,7 @@ type coverageLumaV1 struct {
 	LastGoodAt *string              `json:"last_good_at"`
 	NotOnLuma  []coverageEventV1    `json:"not_on_luma" jsonschema:"published events with no Luma copy"`
 	Differs    []coverageLumaDiffV1 `json:"differs" jsonschema:"published events whose Luma copy has different details"`
-	OnlyOnLuma []coverageLumaOnlyV1 `json:"only_on_luma" jsonschema:"Luma events in the month that match no published event"`
+	OnlyOnLuma []coverageLumaOnlyV1 `json:"only_on_luma" jsonschema:"Luma events in the month that match no published event; site_draft_id names a draft one matches"`
 	Note       *string              `json:"note"`
 }
 
@@ -333,7 +335,8 @@ func (h *EventCadenceHandler) report(ctx context.Context, month string) (coverag
 	return out, nil
 }
 
-// lumaPart compares the month's published events with the Luma feed.
+// lumaPart compares the month's published events with the Luma feed, and
+// marks the Luma events left over that match a draft in the month (#0650).
 func (h *EventCadenceHandler) lumaPart(ctx context.Context, all []workshops.Workshop, from, to, now time.Time) coverageLumaV1 {
 	out := coverageLumaV1{Status: luma.StatusOff, NotOnLuma: []coverageEventV1{}, Differs: []coverageLumaDiffV1{}, OnlyOnLuma: []coverageLumaOnlyV1{}}
 	if h.luma == nil {
@@ -354,6 +357,12 @@ func (h *EventCadenceHandler) lumaPart(ctx context.Context, all []workshops.Work
 		list = append(list, lumaWorkshopFor(w))
 		byID[w.ID], _ = cadenceEvent(w)
 	}
+	var drafts []luma.Workshop
+	for _, w := range all {
+		if w.Status == workshops.StatusDraft && w.StartsAt != nil && !w.StartsAt.Before(from) && w.StartsAt.Before(to) {
+			drafts = append(drafts, lumaWorkshopFor(w))
+		}
+	}
 	results, left := luma.Compare(list, snap.Events, now)
 	for _, res := range results {
 		ev := h.event(byID[res.WorkshopID])
@@ -368,11 +377,16 @@ func (h *EventCadenceHandler) lumaPart(ctx context.Context, all []workshops.Work
 			out.Differs = append(out.Differs, d)
 		}
 	}
-	for _, e := range left {
-		if e.Start.Before(from) || !e.Start.Before(to) {
+	for _, l := range luma.MatchDrafts(left, drafts) {
+		if l.Start.Before(from) || !l.Start.Before(to) {
 			continue
 		}
-		out.OnlyOnLuma = append(out.OnlyOnLuma, coverageLumaOnlyV1{Title: e.Summary, StartsAt: *inPacific(&e.Start), LumaURL: strOrNil(e.URL)})
+		o := coverageLumaOnlyV1{Title: l.Summary, StartsAt: *inPacific(&l.Start), LumaURL: strOrNil(l.URL)}
+		if l.DraftID != 0 {
+			id := l.DraftID
+			o.SiteDraftID = &id
+		}
+		out.OnlyOnLuma = append(out.OnlyOnLuma, o)
 	}
 	if from.Before(now) {
 		note := "only_on_luma lists Luma events from now on; earlier ones in the month are not compared"

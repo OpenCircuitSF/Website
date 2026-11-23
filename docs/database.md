@@ -1,7 +1,7 @@
 # Database Schema & Migrations
 
 PostgreSQL, schema managed by [`golang-migrate`](https://github.com/golang-migrate/migrate)
-(`migrations/`, numbered `000001`–`000061`). No ORM — every
+(`migrations/`, numbered `000001`–`000062`). No ORM — every
 store issues hand-written SQL through `pgx/v5`.
 
 ## Applying migrations
@@ -131,6 +131,7 @@ why the activity log is not a second package of its own.
 | `000059_guide_posts_standalone` | Lets `guide_posts` hold standalone social posts (`#0738`): adds `kind` (`guide`/`standalone`), nullable `link_url` and `tracked`, makes `destination_url` nullable, adds `guide_posts_kind_check`, `guide_posts_kind_shape_check`, `guide_posts_link_url_check` and `guide_posts_tracked_check`, and relaxes `guide_posts_link_check` to tracked rows. An `ALTER TABLE` because `000052` is frozen |
 | `000060_discord_channel` | Adds Discord as an outreach channel (`#0739`): widens `guide_posts_channel_check` with `discord` and `outreach_connection_values_key_check` with `discord_webhook_url`. An `ALTER TABLE` because `000037` and `000052` are frozen |
 | `000061_posts_feed` | Adds the posts feed's columns (`#0744`): `guide_posts.post_group` (one value shared by the per-channel rows a create makes; backfilled from `(kind, guide_slug, campaign_slug, scheduled_at)`; default `gen_random_uuid()`), `feed_hidden` on `guide_posts` and `outreach_posts`, and partial indexes `idx_guide_posts_feed` and `idx_outreach_posts_feed` on `posted_at DESC` where `status = 'posted'`. Read by `internal/feed`. An `ALTER TABLE` because both tables are frozen |
+| `000062_add_workshop_luma_pin_url` | Adds nullable `workshops.luma_pin_url` (`#0650`), an admin-pinned Luma event link in the form `https://luma.com/<id>` (CHECK-constrained); the Outreach Luma check pairs the event with that Luma event before any matching by date and title. An `ALTER TABLE` because `000020` is frozen |
 
 `internal/subscribers` (`imports.go`) owns `subscriber_imports`, alongside
 every other table that package already owns — see that file's doc comment.

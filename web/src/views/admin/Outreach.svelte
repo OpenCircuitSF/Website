@@ -11,6 +11,7 @@
   import { listOutreach, listAdminWorkshops, getOutreachTimeline, getOutreachLuma, ApiError } from '../../lib/api';
   import {
     adminOutreachWorkshopHash,
+    adminWorkshopHash,
     adminOutreachHash,
     adminOutreachResultsHash,
     adminOutreachFlyersHash,
@@ -22,7 +23,7 @@
   } from '../../lib/adminRouter';
   import { formatDateTime } from '../../lib/admin';
   import { upcomingPublished, summariesByWorkshop, outreachChip, outreachRowButtonLabel, outreachRowAriaLabel, pastWithOutreach } from '../../lib/outreachList';
-  import { lumaByWorkshop, lumaChip, lumaDiffText, lumaTitleNote, lumaStatusLine, OPEN_ON_LUMA } from '../../lib/outreachLuma';
+  import { lumaByWorkshop, lumaChip, lumaDiffText, lumaTitleNote, lumaStatusLine, lumaPinNote, LUMA_DRAFT_NOTE, OPEN_ON_LUMA } from '../../lib/outreachLuma';
   import type { OutreachSummary, AdminWorkshop, OutreachTimeline as Timeline, OutreachLuma } from '../../lib/types';
   import OutreachTimeline from './OutreachTimeline.svelte';
   import Button from '../../lib/Button.svelte';
@@ -146,6 +147,7 @@
             {@const lev = lumaBy.get(w.id)}
             {@const lchip = lumaChip(lev)}
             {@const tnote = lumaTitleNote(lev, w.title)}
+            {@const pnote = lumaPinNote(lev)}
             <tr>
               <td>{w.title}</td>
               <td>{w.starts_at ? formatDateTime(w.starts_at) : 'Date TBA'}</td>
@@ -159,6 +161,7 @@
                     {/each}
                   {/if}
                   {#if tnote}<div class="luma-note text-muted">{tnote}</div>{/if}
+                  {#if pnote}<div class="luma-note text-muted">{pnote}</div>{/if}
                   {#if lev.luma_url}
                     <div class="luma-note"><a href={lev.luma_url} target="_blank" rel="noopener noreferrer">{OPEN_ON_LUMA}</a></div>
                   {/if}
@@ -178,7 +181,7 @@
       <ul class="luma-leftovers">
         {#each luma.leftovers as l, i (i)}
           <li>
-            {formatDateTime(l.starts_at)} · {l.title}{#if l.luma_url}{' · '}<a href={l.luma_url} target="_blank" rel="noopener noreferrer">{OPEN_ON_LUMA}</a>{/if}
+            {formatDateTime(l.starts_at)} · {l.title}{#if l.site_draft_id}{' · '}<a href={adminWorkshopHash(l.site_draft_id)}>{LUMA_DRAFT_NOTE}</a>{/if}{#if l.luma_url}{' · '}<a href={l.luma_url} target="_blank" rel="noopener noreferrer">{OPEN_ON_LUMA}</a>{/if}
           </li>
         {/each}
       </ul>

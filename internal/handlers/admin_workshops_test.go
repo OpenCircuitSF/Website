@@ -1692,3 +1692,36 @@ func TestAdminWorkshops_CoverChangeClearsAlt(t *testing.T) {
 		t.Fatalf("same cover resent: cover_alt = %q, want kept (body=%s)", altOf(got), raw)
 	}
 }
+
+// TestPatchWorkshopLumaPinURL is #0650: PATCH luma_pin_url stores the
+// canonical link, other patches keep it, a non-Luma link is a 400 naming the
+// field, and "" clears it.
+func TestPatchWorkshopLumaPinURL(t *testing.T) {
+	pool := interestsTestPool(t)
+	srv := httptest.NewServer(adminWorkshopsMux(pool, nil))
+	defer srv.Close()
+	admin := seedAdmin(t, pool, "admin-workshops-lumapin@example.com")
+	const tok = "workshops-admin-lumapin-token"
+	seedSession(t, pool, admin, tok)
+
+	code, created, raw := coverAltDo(t, srv, http.MethodPost, srv.URL+"/admin/workshops", tok,
+		fmt.Sprintf(`{"title":%q}`, uniqueAdminWorkshopTitle(t)))
+	if code != http.StatusCreated {
+		t.Fatalf("create status = %d (body=%s)", code, raw)
+	}
+	cleanupAdminWorkshop(t, pool, created.ID)
+	u := fmt.Sprintf("%s/admin/workshops/%d", srv.URL, created.ID)
+	const want = `"luma_pin_url":"https://luma.com/abc123"`
+	if code, _, raw := coverAltDo(t, srv, http.MethodPatch, u, tok, `{"luma_pin_url":"https://lu.ma/abc123"}`); code != http.StatusOK || !strings.Contains(string(raw), want) {
+		t.Fatalf("PATCH pin status = %d body=%s, want %s", code, raw, want)
+	}
+	if code, _, raw := coverAltDo(t, srv, http.MethodPatch, u, tok, fmt.Sprintf(`{"title":%q}`, uniqueAdminWorkshopTitle(t))); code != http.StatusOK || !strings.Contains(string(raw), want) {
+		t.Fatalf("PATCH title status = %d body=%s, want the pin kept", code, raw)
+	}
+	if code, _, raw := coverAltDo(t, srv, http.MethodPatch, u, tok, `{"luma_pin_url":"https://bookwhen.com/x"}`); code != http.StatusBadRequest || !strings.Contains(string(raw), "luma_pin_url") {
+		t.Fatalf("PATCH bad pin status = %d body=%s, want 400 naming luma_pin_url", code, raw)
+	}
+	if code, _, raw := coverAltDo(t, srv, http.MethodPatch, u, tok, `{"luma_pin_url":""}`); code != http.StatusOK || strings.Contains(string(raw), "luma_pin_url") {
+		t.Fatalf(`PATCH pin "" status = %d body=%s, want it cleared`, code, raw)
+	}
+}

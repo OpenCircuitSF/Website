@@ -18,6 +18,7 @@ const ensureOutreachHandLinks = vi.fn();
 const takedownOutreachPost = vi.fn();
 const listOutreachFlyers = vi.fn<() => Promise<{ flyers: { id: number; workshop_id: number }[] }>>();
 const getOutreachLuma = vi.fn(() => Promise.resolve({ status: 'ok', read_at: null, last_good_at: null, events: [], leftovers: [] } as unknown));
+const updateWorkshop = vi.fn<(id: number, fields: Record<string, unknown>) => Promise<unknown>>();
 vi.mock('../../lib/api', () => ({
   getWorkshopOutreach: (id: number) => getWorkshopOutreach(id),
   startOutreach: (id: number) => startOutreach(id),
@@ -27,6 +28,7 @@ vi.mock('../../lib/api', () => ({
   resetOutreach: (id: number) => resetOutreach(id),
   listOutreachFlyers: () => listOutreachFlyers(),
   getOutreachLuma: () => getOutreachLuma(),
+  updateWorkshop: (id: number, fields: Record<string, unknown>) => updateWorkshop(id, fields),
   createOutreachPost: vi.fn(),
   takedownOutreachPost: (id: number) => takedownOutreachPost(id),
   ApiError: class ApiError extends Error {
@@ -54,6 +56,8 @@ afterEach(() => {
   draftAllOutreach.mockReset();
   takedownOutreachPost.mockReset();
   ensureOutreachHandLinks.mockReset();
+  updateWorkshop.mockReset();
+  getOutreachLuma.mockClear();
   scrollSpy.mockClear();
 });
 
@@ -97,6 +101,32 @@ describe('OutreachWorkshop', () => {
     expect(screen.getByText(/published/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Edit event' }).getAttribute('href')).toBe('#/workshops/5');
     expect(screen.getByRole('link', { name: 'All outreach' }).getAttribute('href')).toBe('#/outreach');
+  });
+
+  it('saves a pinned Luma link and re-reads the Luma check (#0650)', async () => {
+    getWorkshopOutreach.mockResolvedValue(view());
+    getWorkshopOutreachResults.mockResolvedValue({ status: 'not_started', posts: [], totals: null } as unknown as OutreachResults);
+    updateWorkshop.mockResolvedValue({ id: 5, luma_pin_url: 'https://luma.com/abc123' });
+    render(OutreachWorkshop, { workshopId: 5 });
+    const input = (await screen.findByLabelText('Luma link')) as HTMLInputElement;
+    await waitFor(() => expect(getOutreachLuma).toHaveBeenCalledTimes(1));
+    await fireEvent.input(input, { target: { value: 'https://luma.com/abc123' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(updateWorkshop).toHaveBeenCalledWith(5, { luma_pin_url: 'https://luma.com/abc123' }));
+    await waitFor(() => expect(getOutreachLuma).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Saved.')).toBeTruthy();
+    expect(input.value).toBe('https://luma.com/abc123');
+  });
+
+  it('refuses a link that is not a Luma event without a request (#0650)', async () => {
+    getWorkshopOutreach.mockResolvedValue(view());
+    getWorkshopOutreachResults.mockResolvedValue({ status: 'not_started', posts: [], totals: null } as unknown as OutreachResults);
+    render(OutreachWorkshop, { workshopId: 5 });
+    const input = await screen.findByLabelText('Luma link');
+    await fireEvent.input(input, { target: { value: 'hello' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect((await screen.findByText('Paste a Luma event link, like https://luma.com/abc123.')).getAttribute('role')).toBe('alert');
+    expect(updateWorkshop).not.toHaveBeenCalled();
   });
 
   it("shows the event's Luma line", async () => {

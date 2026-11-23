@@ -77,6 +77,11 @@ func TestCompareFixtureAgainstProduction(t *testing.T) {
 	if len(left) != 0 {
 		t.Errorf("leftovers = %+v", left)
 	}
+	for _, r := range rs {
+		if r.Pinned {
+			t.Errorf("workshop %d is Pinned without a pin", r.WorkshopID)
+		}
+	}
 }
 
 func TestCompareTitleWordingAlone(t *testing.T) {
@@ -126,6 +131,10 @@ func TestCompareLocation(t *testing.T) {
 		{"production, no comma after St", prodAddrStNoComma, lumaFixtureAddr, false},
 		{"production, ZIP+4", prodAddrZip4, lumaFixtureAddr, false},
 		{"production form, other number", "1740 18th St San Francisco, CA 94107", lumaFixtureAddr, true},
+		{"no street type, city without comma", "3 Embarcadero Center San Francisco", "Embarcadero Center, 3 Embarcadero Center, San Francisco, CA 94111, USA", false},
+		{"suite differs", "1736 18th St Ste 200, San Francisco, CA 94107", "1736 18th St Suite 300, San Francisco, CA 94107", true},
+		{"suite on one side", "1736 18th St Ste 200, San Francisco, CA 94107", lumaFixtureAddr, true},
+		{"same suite, other spelling", "1736 18th St #200, San Francisco", "1736 18th Street, Suite 200, San Francisco, CA 94107", false},
 	}
 	for _, c := range cases {
 		rs, _ := Compare([]Workshop{{ID: 1, Title: "Hack Night", Start: start, Address: c.site}},
@@ -149,11 +158,20 @@ const lumaFixtureAddr = "Sequoia Fabrica Community Workshop, 1736 18th St, San F
 
 func TestStreetPart(t *testing.T) {
 	for in, want := range map[string]string{
-		prodAddrNoComma:       "1736 18th st",
-		prodAddrStNoComma:     "1736 18th st",
-		prodAddrZip4:          "1736 18th st",
-		lumaFixtureAddr:       "1736 18th st",
-		"100 St Francis Blvd": "100 st francis blvd",
+		prodAddrNoComma:                      "1736 18th st",
+		prodAddrStNoComma:                    "1736 18th st",
+		prodAddrZip4:                         "1736 18th st",
+		lumaFixtureAddr:                      "1736 18th st",
+		"100 St Francis Blvd":                "100 st francis blvd",
+		"3 Embarcadero Center San Francisco": "3 embarcadero center",
+		"3 Embarcadero Center San Francisco CA 94111":          "3 embarcadero center",
+		"3 Embarcadero Center, San Francisco, CA 94111":        "3 embarcadero center",
+		"3 Embarcadero Center Ste 100 San Francisco":           "3 embarcadero center 100",
+		"1736 18th St Ste 200, San Francisco, CA 94107":        "1736 18th st 200",
+		"1736 18th Street, Suite 200, San Francisco, CA 94107": "1736 18th st 200",
+		"1736 18th St #200 San Francisco, CA 94107":            "1736 18th st 200",
+		"400 Grand Ave, Oakland, CA 94610":                     "400 grand ave",
+		"1 Dr Carlton B Goodlett Pl":                           "1 dr carlton b goodlett pl",
 	} {
 		if got := streetPart(in); got != want {
 			t.Errorf("streetPart(%q) = %q, want %q", in, got, want)
@@ -197,6 +215,97 @@ func TestTitleScore(t *testing.T) {
 	for _, c := range cases {
 		if got := titleScore(c.a, c.b); got != c.want {
 			t.Errorf("titleScore(%q, %q) = %v, want %v", c.a, c.b, got, c.want)
+		}
+	}
+}
+
+func TestEventURL(t *testing.T) {
+	const want = "https://luma.com/k9aszuib"
+	for _, in := range []string{
+		"https://luma.com/k9aszuib",
+		"https://lu.ma/k9aszuib",
+		"luma.com/k9aszuib/",
+		" https://www.LUMA.com/k9aszuib?tk=x ",
+	} {
+		if got, ok := EventURL(in); !ok || got != want {
+			t.Errorf("EventURL(%q) = %q, %v; want %q", in, got, ok, want)
+		}
+	}
+	for _, in := range []string{"https://bookwhen.com/x", "https://luma.com/", "https://luma.com/event/evt-1", ""} {
+		if got, ok := EventURL(in); ok {
+			t.Errorf("EventURL(%q) = %q, ok; want failure", in, got)
+		}
+	}
+}
+
+func hasLeftover(left []Event, id string) bool {
+	for _, e := range left {
+		if e.URL == "https://luma.com/"+id {
+			return true
+		}
+	}
+	return false
+}
+
+func TestComparePinBeatsDateAndTitle(t *testing.T) {
+	w := ws(5, "Hack Night", pt(11, 9, 19, 0), pt(11, 9, 22, 0))
+	w.Pin = "https://lu.ma/6ssnei53"
+	rs, left := Compare([]Workshop{w}, loadFixture(t), time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC))
+	r := rs[0]
+	if !r.Pinned || r.Event == nil || r.Event.URL != "https://luma.com/6ssnei53" || r.State != StateDiffers {
+		t.Fatalf("result = %+v", r)
+	}
+	if want := (Diff{"start", "Start", "Nov 9, 7:00 PM", "Nov 16, 6:30 PM"}); len(r.Diffs) == 0 || r.Diffs[0] != want {
+		t.Errorf("diffs = %+v, want first %+v", r.Diffs, want)
+	}
+	if !hasLeftover(left, "k9aszuib") {
+		t.Errorf("leftovers lack the Nov 9 Hack Night: %+v", left)
+	}
+}
+
+func TestComparePinNotInFeed(t *testing.T) {
+	w := ws(5, "Hack Night", pt(11, 9, 19, 0), pt(11, 9, 22, 0))
+	w.Pin = "https://luma.com/gone1234"
+	rs, left := Compare([]Workshop{w}, loadFixture(t), time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC))
+	r := rs[0]
+	if r.State != StateNotOnLuma || !r.Pinned || r.Event != nil {
+		t.Fatalf("result = %+v", r)
+	}
+	if !hasLeftover(left, "k9aszuib") {
+		t.Errorf("a fallback ran: leftovers = %+v", left)
+	}
+}
+
+func TestMatchDrafts(t *testing.T) {
+	var left []Event
+	for _, e := range loadFixture(t) {
+		if dateKey(e.Start) == "2026-11-16" {
+			left = append(left, e)
+		}
+	}
+	if len(left) != 2 {
+		t.Fatalf("fixture events on Nov 16 = %d", len(left))
+	}
+	drafts := []Workshop{ws(20, "Programming LEDs", pt(11, 16, 18, 30), pt(11, 16, 20, 30))}
+	out := MatchDrafts(left, drafts)
+	if len(out) != len(left) {
+		t.Fatalf("len = %d", len(out))
+	}
+	for j, l := range out {
+		if l.UID != left[j].UID {
+			t.Fatalf("order changed: %+v", out)
+		}
+		want := int64(0)
+		if l.Summary == "Programming LEDs" {
+			want = 20
+		}
+		if l.DraftID != want {
+			t.Errorf("%s: DraftID = %d, want %d", l.Summary, l.DraftID, want)
+		}
+	}
+	for _, l := range MatchDrafts(left, nil) {
+		if l.DraftID != 0 {
+			t.Errorf("nil drafts: %+v", l)
 		}
 	}
 }

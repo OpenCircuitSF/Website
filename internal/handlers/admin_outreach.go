@@ -84,6 +84,8 @@ type outreachWorkshopReader interface {
 	GetByID(ctx context.Context, id int64) (workshops.Workshop, error)
 	// ListVisible feeds the home timeline (#0646).
 	ListVisible(ctx context.Context, now time.Time) (upcoming, past []workshops.Workshop, err error)
+	// List finds the drafts the Luma check marks (#0650).
+	List(ctx context.Context) ([]workshops.Workshop, error)
 }
 
 // shortLinker is the slice of *shortlinks.Client the handler uses. A nil
@@ -592,6 +594,8 @@ type outreachWorkshopView struct {
 	Summary    *string `json:"summary"`
 	CoverImage *string `json:"cover_image"`
 	CoverAlt   string  `json:"cover_alt"`
+	// LumaPinURL is the pinned Luma event link, "" when unset (#0650).
+	LumaPinURL string `json:"luma_pin_url"`
 }
 
 type outreachPanelView struct {
@@ -630,7 +634,7 @@ type outreachPanelView struct {
 
 // workshopView is the workshop part of the panel and of a timeline event.
 func (h *AdminOutreachHandler) workshopView(wk workshops.Workshop) outreachWorkshopView {
-	return outreachWorkshopView{ID: wk.ID, Slug: wk.Slug, Title: wk.Title, Status: wk.Status, StartsAt: rfc3339(wk.StartsAt), Summary: nonEmptyPtr(wk.Summary), CoverImage: nonEmptyPtr(wk.CoverImage), CoverAlt: derefOrEmpty(wk.CoverAlt)}
+	return outreachWorkshopView{ID: wk.ID, Slug: wk.Slug, Title: wk.Title, Status: wk.Status, StartsAt: rfc3339(wk.StartsAt), Summary: nonEmptyPtr(wk.Summary), CoverImage: nonEmptyPtr(wk.CoverImage), CoverAlt: derefOrEmpty(wk.CoverAlt), LumaPinURL: derefOrEmpty(wk.LumaPinURL)}
 }
 
 // waveViews lists every section with its suggested time for wk.

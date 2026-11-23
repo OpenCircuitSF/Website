@@ -538,6 +538,30 @@ func TestV1UpdateEvent_CoverAlt(t *testing.T) {
 	e.wantField(t, e.call(t, http.MethodPatch, path, e.write, fmt.Sprintf(`{"cover_alt":%q}`, strings.Repeat("a", 1501))), "cover_alt")
 }
 
+// TestV1UpdateEventLumaPinURL is #0650: update_event sets luma_pin_url in
+// its canonical form, get_event returns it, a non-Luma link is a validation
+// error, and an update carrying only luma_pin_url "" is accepted.
+func TestV1UpdateEventLumaPinURL(t *testing.T) {
+	e := newV1EventsEnv(t)
+	ev := e.create(t, v1EventTitle("V1 Pin"), "")
+	path := fmt.Sprintf("/api/v1/events/%d", ev.ID)
+	if rec := e.call(t, http.MethodPatch, path, e.write, `{"luma_pin_url":"luma.com/abc123"}`); rec.Code != http.StatusOK {
+		t.Fatalf("update luma_pin_url = %d %s", rec.Code, rec.Body)
+	}
+	rec := e.call(t, http.MethodGet, path, e.read, "")
+	if want := `"luma_pin_url":"https://luma.com/abc123"`; !strings.Contains(rec.Body.String(), want) {
+		t.Fatalf("get_event = %s, want %s", rec.Body, want)
+	}
+	e.wantField(t, e.call(t, http.MethodPatch, path, e.write, `{"luma_pin_url":"nope"}`), "luma_pin_url")
+	if rec := e.call(t, http.MethodPatch, path, e.write, `{"luma_pin_url":""}`); rec.Code != http.StatusOK {
+		t.Fatalf("update luma_pin_url \"\" only = %d %s", rec.Code, rec.Body)
+	}
+	rec = e.call(t, http.MethodGet, path, e.read, "")
+	if want := `"luma_pin_url":null`; !strings.Contains(rec.Body.String(), want) {
+		t.Fatalf("get_event after clear = %s, want %s", rec.Body, want)
+	}
+}
+
 // TestV1Event_CoverImageDotSegment is #0708: "/media/../admin" is refused on
 // update_event and create_event.
 func TestV1Event_CoverImageDotSegment(t *testing.T) {

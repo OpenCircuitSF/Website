@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -26,11 +27,13 @@ type lumaJSON struct {
 		LumaURL    *string     `json:"luma_url"`
 		LumaTitle  *string     `json:"luma_title"`
 		Diffs      []luma.Diff `json:"diffs"`
+		Pinned     bool        `json:"pinned"`
 	} `json:"events"`
 	Leftovers []struct {
-		Title    string  `json:"title"`
-		StartsAt string  `json:"starts_at"`
-		LumaURL  *string `json:"luma_url"`
+		Title       string  `json:"title"`
+		StartsAt    string  `json:"starts_at"`
+		LumaURL     *string `json:"luma_url"`
+		SiteDraftID *int64  `json:"site_draft_id"`
 	} `json:"leftovers"`
 }
 
@@ -105,7 +108,7 @@ func TestAdminOutreachLuma_DiffersAndLeftover(t *testing.T) {
 	found = false
 	for _, l := range got.Leftovers {
 		if l.Title == stray {
-			found = l.StartsAt == "2031-03-10T03:00:00Z" && l.LumaURL != nil && *l.LumaURL == "https://luma.com/stray1"
+			found = l.StartsAt == "2031-03-10T03:00:00Z" && l.LumaURL != nil && *l.LumaURL == "https://luma.com/stray1" && l.SiteDraftID == nil
 		}
 	}
 	if !found {
@@ -155,4 +158,54 @@ func TestAdminOutreachLuma_RequiresAdmin(t *testing.T) {
 			t.Errorf("token=%q status = %d, want %d", token, resp.StatusCode, want)
 		}
 	}
+}
+
+// TestAdminOutreachLuma_LeftoverMatchesDraft: a Luma event whose site event
+// is still a draft stays a leftover, marked with the draft's id (#0650).
+func TestAdminOutreachLuma_LeftoverMatchesDraft(t *testing.T) {
+	e := newOutreachEnv(t, true)
+	w := seedOutreachWorkshop(t, e.pool, e.ws, "draft")
+	moveWorkshop(t, e, w, time.Date(2031, 5, 7, 2, 30, 0, 0, time.UTC))
+	feed := lumaFeedServer(t, http.StatusOK, "BEGIN:VCALENDAR\r\n"+
+		icsEvent("u1", w.Title, "20310507T023000Z", "https://luma.com/draft01")+
+		"END:VCALENDAR\r\n")
+	got, raw := e.lumaRead(t, feed)
+	for _, ev := range got.Events {
+		if ev.WorkshopID == w.ID {
+			t.Errorf("draft compared as an event: %+v", ev)
+		}
+	}
+	for _, l := range got.Leftovers {
+		if l.Title == w.Title {
+			if l.SiteDraftID == nil || *l.SiteDraftID != w.ID {
+				t.Errorf("leftover = %+v, want site_draft_id %d", l, w.ID)
+			}
+			return
+		}
+	}
+	t.Fatalf("draft's Luma event not in leftovers: %s", raw)
+}
+
+// TestAdminOutreachLuma_Pinned: a pinned Luma link pairs the event whatever
+// the date and title say (#0650).
+func TestAdminOutreachLuma_Pinned(t *testing.T) {
+	e := newOutreachEnv(t, true)
+	w := seedOutreachWorkshop(t, e.pool, e.ws, "published")
+	moveWorkshop(t, e, w, time.Date(2031, 6, 4, 2, 30, 0, 0, time.UTC))
+	if _, err := e.pool.Exec(context.Background(), `UPDATE workshops SET luma_pin_url = 'https://luma.com/pin0001' WHERE id = $1`, w.ID); err != nil {
+		t.Fatal(err)
+	}
+	feed := lumaFeedServer(t, http.StatusOK, "BEGIN:VCALENDAR\r\n"+
+		icsEvent("u1", "Unrelated title", "20310620T023000Z", "https://luma.com/pin0001")+
+		"END:VCALENDAR\r\n")
+	got, raw := e.lumaRead(t, feed)
+	for _, ev := range got.Events {
+		if ev.WorkshopID == w.ID {
+			if ev.State != "differs" || !ev.Pinned || ev.LumaURL == nil || *ev.LumaURL != "https://luma.com/pin0001" {
+				t.Errorf("event = %+v", ev)
+			}
+			return
+		}
+	}
+	t.Fatalf("seeded workshop missing: %s", raw)
 }

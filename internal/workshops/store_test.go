@@ -1056,3 +1056,33 @@ func TestStore_CoverAltRoundTrip(t *testing.T) {
 		t.Fatalf("Update with nil CoverAlt left %q, want cleared", *updated.CoverAlt)
 	}
 }
+
+// TestUpdateLumaPinURL covers #0650's pinned Luma link: Update stores it,
+// nil clears it, and the column's CHECK refuses a non-canonical link.
+func TestUpdateLumaPinURL(t *testing.T) {
+	pool := testPool(t)
+	store := NewStore(pool)
+	ctx := context.Background()
+	w := createTestWorkshop(t, store, uniqueTitle(t))
+	pin := "https://luma.com/abc123"
+	if _, err := store.Update(ctx, w.ID, UpdateInput{Title: w.Title, Status: w.Status, LumaPinURL: &pin}); err != nil {
+		t.Fatalf("Update with pin: %v", err)
+	}
+	got, err := store.GetByID(ctx, w.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.LumaPinURL == nil || *got.LumaPinURL != pin {
+		t.Fatalf("LumaPinURL = %v, want %q", got.LumaPinURL, pin)
+	}
+	if _, err := store.Update(ctx, w.ID, UpdateInput{Title: w.Title, Status: w.Status}); err != nil {
+		t.Fatalf("Update clearing pin: %v", err)
+	}
+	if got, _ = store.GetByID(ctx, w.ID); got.LumaPinURL != nil {
+		t.Fatalf("LumaPinURL = %q after clearing, want nil", *got.LumaPinURL)
+	}
+	_, err = pool.Exec(ctx, `UPDATE workshops SET luma_pin_url = 'https://lu.ma/x' WHERE id = $1`, w.ID)
+	if err == nil || !strings.Contains(err.Error(), "23514") {
+		t.Fatalf("raw non-canonical pin: err = %v, want a check violation", err)
+	}
+}

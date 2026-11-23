@@ -223,6 +223,26 @@ describe('Outreach landing list: Luma (#0648)', () => {
     expect(item?.querySelector('a')?.getAttribute('href')).toBe('https://luma.com/3y6a2mnm');
   });
 
+  it('marks an On Luma only event that is a draft on the site (#0650)', async () => {
+    listAdminWorkshops.mockResolvedValue({ workshops: [ws(1)] });
+    listOutreach.mockResolvedValue({ outreach: [] });
+    getOutreachLuma.mockResolvedValueOnce({
+      ...lumaOK,
+      events: [],
+      leftovers: [
+        { title: 'Programming LEDs', starts_at: '2026-12-15T02:30:00Z', luma_url: 'https://luma.com/leds01', site_draft_id: 31 },
+        { title: 'Hack Night', starts_at: '2026-12-16T03:00:00Z', luma_url: 'https://luma.com/hack01', site_draft_id: null },
+      ],
+    });
+    render(Outreach);
+    expect(await screen.findByText('On Luma only')).toBeTruthy();
+    const [draft, other] = Array.from(document.querySelectorAll('.luma-leftovers li'));
+    expect(draft.textContent).toContain('· Programming LEDs · draft on the site · Open on Luma');
+    const mark = Array.from(draft.querySelectorAll('a')).find((a) => a.textContent === 'draft on the site');
+    expect(mark?.getAttribute('href')).toBe('#/workshops/31');
+    expect(other.textContent).not.toContain('draft on the site');
+  });
+
   it('shows two identical Luma-only events as two rows without breaking the list', async () => {
     listAdminWorkshops.mockResolvedValue({ workshops: [ws(1)] });
     listOutreach.mockResolvedValue({ outreach: [] });

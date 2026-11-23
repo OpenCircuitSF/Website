@@ -279,7 +279,7 @@ func TestV1Coverage_LumaComparison(t *testing.T) {
 		l.Differs[0].LumaURL == nil || *l.Differs[0].LumaURL != "https://luma.com/beta" {
 		t.Errorf("differs %+v", l.Differs)
 	}
-	if len(l.OnlyOnLuma) != 1 || l.OnlyOnLuma[0].Title != "Something only on Luma" {
+	if len(l.OnlyOnLuma) != 1 || l.OnlyOnLuma[0].Title != "Something only on Luma" || l.OnlyOnLuma[0].SiteDraftID != nil {
 		t.Errorf("only_on_luma %+v", l.OnlyOnLuma)
 	}
 	if l.Note != nil {

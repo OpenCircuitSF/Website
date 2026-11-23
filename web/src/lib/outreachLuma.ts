@@ -70,3 +70,23 @@ export function lumaEventLine(ev: OutreachLumaEvent): string {
 
 /** The link text for a Luma event page. */
 export const OPEN_ON_LUMA = 'Open on Luma';
+
+/** #0650: the mark on an On Luma only event that matches a site draft. */
+export const LUMA_DRAFT_NOTE = 'draft on the site';
+
+/** #0650: the note for an event matched by its pinned Luma link, or null. */
+export function lumaPinNote(ev: OutreachLumaEvent | undefined | null): string | null {
+  if (!ev?.pinned) return null;
+  if (ev.state === 'not_on_luma') return "The pinned Luma link is not on Luma's calendar.";
+  return 'Matched by the pinned Luma link.';
+}
+
+const LUMA_EVENT_LINK = /^(?:https?:\/\/)?(?:www\.)?(?:luma\.com|lu\.ma)\/[A-Za-z0-9_-]+\/?(?:[?#].*)?$/i;
+
+/** #0650: checks a pinned Luma link before it is sent; '' clears the pin. */
+export function validateLumaPin(raw: string): { value: string } | { error: string } {
+  const v = raw.trim();
+  if (v === '') return { value: '' };
+  if (LUMA_EVENT_LINK.test(v)) return { value: v };
+  return { error: 'Paste a Luma event link, like https://luma.com/abc123.' };
+}

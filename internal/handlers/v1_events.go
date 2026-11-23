@@ -119,6 +119,7 @@ type eventV1 struct {
 	PublicURL   string           `json:"public_url"`
 	Public      bool             `json:"public" jsonschema:"shown on the public site: published, or canceled after being published"`
 	LumaURL     *string          `json:"luma_url" jsonschema:"signup_url when it is a Luma link, else null"`
+	LumaPinURL  *string          `json:"luma_pin_url" jsonschema:"the Luma event link pinned for Outreach's Luma check, or null"`
 }
 
 type eventDetailV1 struct {
@@ -172,6 +173,7 @@ func (d V1Deps) toEventV1(w workshops.Workshop, names map[int64]interests.Intere
 		UpdatedAt:   *inPacific(&w.UpdatedAt),
 		Capacity:    w.Capacity,
 		SignupURL:   w.SignupURL,
+		LumaPinURL:  w.LumaPinURL,
 		Interests:   []interestRefV1{},
 		PublicURL:   strings.TrimRight(d.BaseURL, "/") + "/events/" + w.Slug,
 		Public:      w.PublishedAt != nil && w.Status != workshops.StatusDraft,
@@ -253,6 +255,7 @@ type updateEventIn struct {
 	EventTypeID   *int64   `json:"event_type_id,omitempty"`
 	VenueID       *int64   `json:"venue_id,omitempty"`
 	NoVenue       bool     `json:"no_venue,omitempty" jsonschema:"true removes the location"`
+	LumaPinURL    *string  `json:"luma_pin_url,omitempty" jsonschema:"a Luma event link (https://luma.com/…) that Outreach's Luma check pairs this event with, instead of matching by date and title; empty clears it"`
 }
 
 type duplicateEventIn struct {
@@ -414,11 +417,11 @@ func (in updateEventIn) patchRequest() (patchWorkshopRequest, error) {
 	req := patchWorkshopRequest{
 		Title: in.Title, Summary: in.Summary, BodyMD: in.BodyMD, StartsAt: in.StartsAt, EndsAt: in.EndsAt,
 		Capacity: capacity, SignupURL: in.SignupURL, CoverImage: in.CoverImage, CoverAlt: in.CoverAlt,
-		InterestIDs: in.InterestIDs, EventTypeID: in.EventTypeID, VenueID: venue,
+		InterestIDs: in.InterestIDs, EventTypeID: in.EventTypeID, VenueID: venue, LumaPinURL: in.LumaPinURL,
 	}
 	if req.Title == nil && req.Summary == nil && req.BodyMD == nil && req.StartsAt == nil && req.EndsAt == nil &&
 		!req.Capacity.Present && req.SignupURL == nil && req.CoverImage == nil && req.CoverAlt == nil && req.InterestIDs == nil &&
-		req.EventTypeID == nil && !req.VenueID.Present {
+		req.EventTypeID == nil && !req.VenueID.Present && req.LumaPinURL == nil {
 		return patchWorkshopRequest{}, api.Validation(map[string]string{"body": "send at least one field"})
 	}
 	return req, nil

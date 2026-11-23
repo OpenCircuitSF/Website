@@ -2,6 +2,7 @@ package luma
 
 import (
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -9,13 +10,15 @@ import (
 )
 
 // Workshop is the part of a site event the comparison reads. Address is ""
-// when the event has no venue.
+// when the event has no venue. Pin is the pinned Luma event link (#0650), or
+// "".
 type Workshop struct {
 	ID      int64
 	Title   string
 	Start   time.Time
 	End     *time.Time
 	Address string
+	Pin     string
 }
 
 // Diff is one field that differs between a site event and its Luma copy,
@@ -35,12 +38,50 @@ const (
 )
 
 // Result is one workshop's comparison. Event is nil for StateNotOnLuma; Diffs
-// is never nil.
+// is never nil. Pinned is true when the workshop carried a pin, matched or
+// not.
 type Result struct {
 	WorkshopID int64
 	State      string
 	Event      *Event
 	Diffs      []Diff
+	Pinned     bool
+}
+
+var eventURLPattern = regexp.MustCompile(`^(?i:https?://)?(?i:www\.)?(?i:luma\.com|lu\.ma)/([A-Za-z0-9_-]+)/?(?:[?#].*)?$`)
+
+// EventURL is the canonical form of a Luma event link (#0650), as stored in
+// workshops.luma_pin_url and compared with the feed's URLs:
+// "https://luma.com/<id>". It reports false for anything that is not a
+// one-segment luma.com or lu.ma link.
+func EventURL(s string) (string, bool) {
+	m := eventURLPattern.FindStringSubmatch(strings.TrimSpace(s))
+	if m == nil {
+		return "", false
+	}
+	return "https://luma.com/" + m[1], true
+}
+
+// Leftover is a Luma event that matches no published event. DraftID is the
+// site draft it matches by Compare's rule (#0650), or 0.
+type Leftover struct {
+	Event
+	DraftID int64
+}
+
+// MatchDrafts marks which leftovers match a site draft, keeping their order.
+func MatchDrafts(left []Event, drafts []Workshop) []Leftover {
+	wMatch, _, _ := match(drafts, left)
+	out := make([]Leftover, len(left))
+	for j, e := range left {
+		out[j] = Leftover{Event: e}
+	}
+	for i, j := range wMatch {
+		if j >= 0 {
+			out[j].DraftID = drafts[i].ID
+		}
+	}
+	return out
 }
 
 // pacific is the zone event dates and times are compared and shown in.
@@ -112,6 +153,56 @@ var streetWords = map[string]string{
 	"street": "st", "avenue": "ave", "boulevard": "blvd", "road": "rd", "drive": "dr",
 	"place": "pl", "lane": "ln", "court": "ct", "terrace": "ter", "highway": "hwy",
 	"north": "n", "south": "s", "east": "e", "west": "w", "suite": "ste",
+	"apartment": "apt", "room": "rm",
+}
+
+// unitWords are the normalised words that introduce a suite or unit number.
+var unitWords = map[string]bool{"ste": true, "unit": true, "apt": true, "rm": true}
+
+var zipWord = regexp.MustCompile(`^\d{5}(-\d{4})?$`)
+
+// cityTails are trailing place names dropped from a street line written
+// without a comma before the city (#0650), longest first.
+var cityTails = [][]string{
+	{"south", "san", "francisco"}, {"san", "francisco"}, {"daly", "city"}, {"san", "jose"},
+	{"palo", "alto"}, {"oakland"}, {"berkeley"}, {"emeryville"}, {"alameda"}, {"sf"},
+}
+
+// addrWords lowercases s, drops dots, treats "#" as a space, and splits it
+// into words.
+func addrWords(s string) []string {
+	s = strings.NewReplacer(".", "", "#", " ").Replace(strings.ToLower(s))
+	return strings.Fields(s)
+}
+
+func hasDigit(s string) bool {
+	return strings.ContainsFunc(s, unicode.IsDigit)
+}
+
+// trimPlace drops a trailing "usa", then a ZIP, then "ca"/"california",
+// then the first matching cityTails entry, each only when at least 2 words
+// remain.
+func trimPlace(words []string) []string {
+	drop := func(n int) bool { return len(words)-n >= 2 }
+	if n := len(words); n > 0 && words[n-1] == "usa" && drop(1) {
+		words = words[:n-1]
+	}
+	if n := len(words); n > 0 && zipWord.MatchString(words[n-1]) && drop(1) {
+		words = words[:n-1]
+	}
+	if n := len(words); n > 0 && (words[n-1] == "ca" || words[n-1] == "california") && drop(1) {
+		words = words[:n-1]
+	}
+	for _, tail := range cityTails {
+		n := len(words)
+		if n >= len(tail) && slices.Equal(words[n-len(tail):], tail) {
+			if drop(len(tail)) {
+				words = words[:n-len(tail)]
+			}
+			break
+		}
+	}
+	return words
 }
 
 // streetTypes are the normalised street-type words that end a street line.
@@ -121,29 +212,53 @@ var streetTypes = map[string]bool{
 }
 
 // streetPart is the normalised street line of an address ("1736 18th st"),
-// or "" when no comma-separated segment starts with a house number. The line
-// is cut after the first street-type word at index 2 or later, so an address
+// or "" when no comma-separated segment starts with a house number. A
+// trailing country, ZIP, state and Bay Area city are dropped from the segment
+// first (#0650), so a line written without a comma before the city ("3
+// Embarcadero Center San Francisco") compares without it. The line is then
+// cut after the first street-type word at index 2 or later, so an address
 // written without a comma after the street ("1736 18th St San Francisco")
 // gives the same line as one with it. Index 0 and 1 are skipped so a street
-// named after a saint ("100 St Francis Blvd") keeps its name.
+// named after a saint ("100 St Francis Blvd") keeps its name. A suite or unit
+// is kept as its bare number (#0650): the unit word is dropped, a word with a
+// digit right after the street type is kept, and a next segment that is a
+// unit (", Suite 200,") adds its number.
 func streetPart(addr string) string {
-	for _, seg := range strings.Split(addr, ",") {
+	segs := strings.Split(addr, ",")
+	for k, seg := range segs {
 		seg = strings.TrimSpace(seg)
 		if !streetStart.MatchString(seg) {
 			continue
 		}
-		seg = strings.ToLower(seg)
-		seg = strings.NewReplacer(".", "", "#", "").Replace(seg)
-		words := strings.Fields(seg)
+		words := trimPlace(addrWords(seg))
 		for i, w := range words {
 			if s, ok := streetWords[w]; ok {
 				words[i] = s
 			}
 		}
+		words = slices.DeleteFunc(words, func(w string) bool { return unitWords[w] })
+		unit := false
 		for i := 2; i < len(words); i++ {
 			if streetTypes[words[i]] {
-				words = words[:i+1]
+				end := i + 1
+				if end < len(words) && hasDigit(words[end]) {
+					end++
+					unit = true
+				}
+				words = words[:end]
 				break
+			}
+		}
+		if !unit && k+1 < len(segs) {
+			next := strings.TrimSpace(segs[k+1])
+			nw := addrWords(next)
+			if len(nw) > 0 && (strings.HasPrefix(next, "#") || unitWords[streetWords[nw[0]]] || unitWords[nw[0]]) {
+				for _, w := range nw {
+					if hasDigit(w) {
+						words = append(words, w)
+						break
+					}
+				}
 			}
 		}
 		return strings.Join(words, " ")
@@ -160,14 +275,33 @@ func abs(d time.Duration) time.Duration {
 	return d
 }
 
-// Compare pairs each workshop with at most one Luma event and reports what
-// differs. A Luma event is a candidate for a workshop when both start on the
-// same Pacific date and their titles score at least minTitleScore; candidate
-// pairs are taken best first (score, then closest start). Afterwards, a date
-// left with exactly one unmatched workshop and one unmatched Luma event pairs
-// them whatever the titles say. Results follow the order of ws; leftovers are
-// the unmatched Luma events starting at or after now, in start order.
-func Compare(ws []Workshop, evs []Event, now time.Time) ([]Result, []Event) {
+// match pairs workshops with Luma events: pins first (#0650), then candidate
+// pairs best first, then the one-each fallback. A pinned workshop never takes
+// a heuristic match.
+func match(ws []Workshop, evs []Event) (wMatch []int, eUsed []bool, pinned []bool) {
+	wMatch = make([]int, len(ws))
+	for i := range wMatch {
+		wMatch[i] = -1
+	}
+	eUsed = make([]bool, len(evs))
+	pinned = make([]bool, len(ws))
+	for i, w := range ws {
+		if w.Pin == "" {
+			continue
+		}
+		pinned[i] = true
+		want, ok := EventURL(w.Pin)
+		if !ok {
+			continue
+		}
+		for j, e := range evs {
+			if got, ok := EventURL(e.URL); ok && !eUsed[j] && got == want {
+				wMatch[i] = j
+				eUsed[j] = true
+				break
+			}
+		}
+	}
 	type pair struct {
 		w, e  int
 		score float64
@@ -175,8 +309,11 @@ func Compare(ws []Workshop, evs []Event, now time.Time) ([]Result, []Event) {
 	}
 	var pairs []pair
 	for i, w := range ws {
+		if pinned[i] {
+			continue
+		}
 		for j, e := range evs {
-			if dateKey(w.Start) != dateKey(e.Start) {
+			if eUsed[j] || dateKey(w.Start) != dateKey(e.Start) {
 				continue
 			}
 			if s := titleScore(w.Title, e.Summary); s >= minTitleScore {
@@ -197,11 +334,6 @@ func Compare(ws []Workshop, evs []Event, now time.Time) ([]Result, []Event) {
 		}
 		return evs[pa.e].UID < evs[pb.e].UID
 	})
-	wMatch := make([]int, len(ws))
-	for i := range wMatch {
-		wMatch[i] = -1
-	}
-	eUsed := make([]bool, len(evs))
 	for _, p := range pairs {
 		if wMatch[p.w] >= 0 || eUsed[p.e] {
 			continue
@@ -212,7 +344,7 @@ func Compare(ws []Workshop, evs []Event, now time.Time) ([]Result, []Event) {
 	// Fallback: one unmatched of each on the same date.
 	wByDate, eByDate := map[string][]int{}, map[string][]int{}
 	for i, w := range ws {
-		if wMatch[i] < 0 {
+		if !pinned[i] && wMatch[i] < 0 {
 			wByDate[dateKey(w.Start)] = append(wByDate[dateKey(w.Start)], i)
 		}
 	}
@@ -227,10 +359,24 @@ func Compare(ws []Workshop, evs []Event, now time.Time) ([]Result, []Event) {
 			eUsed[ej[0]] = true
 		}
 	}
+	return wMatch, eUsed, pinned
+}
 
+// Compare pairs each workshop with at most one Luma event and reports what
+// differs. A workshop with a pin (#0650) pairs with the feed event whose link
+// matches it, before any other matching, and never takes a heuristic match:
+// a pin missing from the feed reads StateNotOnLuma. Otherwise a Luma event is
+// a candidate for a workshop when both start on the same Pacific date and
+// their titles score at least minTitleScore; candidate pairs are taken best
+// first (score, then closest start). Afterwards, a date left with exactly one
+// unmatched workshop and one unmatched Luma event pairs them whatever the
+// titles say. Results follow the order of ws; leftovers are the unmatched
+// Luma events starting at or after now, in start order.
+func Compare(ws []Workshop, evs []Event, now time.Time) ([]Result, []Event) {
+	wMatch, eUsed, pinned := match(ws, evs)
 	results := make([]Result, len(ws))
 	for i, w := range ws {
-		r := Result{WorkshopID: w.ID, State: StateNotOnLuma, Diffs: []Diff{}}
+		r := Result{WorkshopID: w.ID, State: StateNotOnLuma, Diffs: []Diff{}, Pinned: pinned[i]}
 		if j := wMatch[i]; j >= 0 {
 			e := evs[j]
 			r.Event = &e

@@ -46,6 +46,7 @@ import (
 
 	"github.com/brennanMKE/OpenCircuitSF/internal/api"
 	"github.com/brennanMKE/OpenCircuitSF/internal/audit"
+	"github.com/brennanMKE/OpenCircuitSF/internal/luma"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mailing"
 	"github.com/brennanMKE/OpenCircuitSF/internal/middleware"
 	"github.com/brennanMKE/OpenCircuitSF/internal/workshops"
@@ -183,6 +184,7 @@ type workshopView struct {
 	SignupURL       *string `json:"signup_url,omitempty"`
 	CoverImage      *string `json:"cover_image,omitempty"`
 	CoverAlt        *string `json:"cover_alt,omitempty"`
+	LumaPinURL      *string `json:"luma_pin_url,omitempty"`
 	Status          string  `json:"status"`
 	PublishedAt     *string `json:"published_at,omitempty"`
 	InterestIDs     []int64 `json:"interest_ids"`
@@ -224,6 +226,7 @@ func toWorkshopView(w workshops.Workshop) workshopView {
 		SignupURL:       w.SignupURL,
 		CoverImage:      w.CoverImage,
 		CoverAlt:        w.CoverAlt,
+		LumaPinURL:      w.LumaPinURL,
 		Status:          w.Status,
 		PublishedAt:     formatTimePtr(w.PublishedAt),
 		InterestIDs:     ids,
@@ -504,6 +507,7 @@ type patchWorkshopRequest struct {
 	SignupURL   *string       `json:"signup_url,omitempty"`
 	CoverImage  *string       `json:"cover_image,omitempty"`
 	CoverAlt    *string       `json:"cover_alt,omitempty"`
+	LumaPinURL  *string       `json:"luma_pin_url,omitempty"`
 	Status      *string       `json:"status,omitempty"`
 	InterestIDs *[]int64      `json:"interest_ids,omitempty"`
 	EventTypeID *int64        `json:"event_type_id,omitempty"`
@@ -643,6 +647,18 @@ func (h *AdminWorkshopsHandler) patchWorkshop(ctx context.Context, ip string, ac
 	} else if derefOrEmpty(coverImage) != derefOrEmpty(current.CoverImage) {
 		coverAlt = nil
 	}
+	// luma_pin_url (#0650): sent → canonicalised with luma.EventURL, or
+	// cleared by "". Not sent → kept.
+	lumaPin := current.LumaPinURL
+	if req.LumaPinURL != nil {
+		if v := strings.TrimSpace(*req.LumaPinURL); v == "" {
+			lumaPin = nil
+		} else if c, ok := luma.EventURL(v); ok {
+			lumaPin = &c
+		} else {
+			return fail("luma_pin_url", lumaPinURLErrorMessage)
+		}
+	}
 	status := current.Status
 	if req.Status != nil {
 		status = strings.TrimSpace(*req.Status)
@@ -663,6 +679,7 @@ func (h *AdminWorkshopsHandler) patchWorkshop(ctx context.Context, ip string, ac
 		SignupURL:   signupURL,
 		CoverImage:  coverImage,
 		CoverAlt:    coverAlt,
+		LumaPinURL:  lumaPin,
 		Status:      status,
 		InterestIDs: interestIDs,
 		EventTypeID: req.EventTypeID,
@@ -789,6 +806,10 @@ const maxCoverAltChars = 1500
 
 // coverAltErrorMessage is the 400 body for an over-long cover_alt.
 const coverAltErrorMessage = "cover_alt must be 1500 characters or fewer"
+
+// lumaPinURLErrorMessage is the 400 body for a luma_pin_url that is not a
+// Luma event link (#0650).
+const lumaPinURLErrorMessage = "luma_pin_url must be a Luma event link, like https://luma.com/abc123"
 
 // normalizeCoverAlt trims cover_alt (blank → nil) and reports false when it
 // exceeds maxCoverAltChars runes.
