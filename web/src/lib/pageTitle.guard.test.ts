@@ -232,6 +232,7 @@ const GUARDED_VIEW: Record<
   'not-found': 'NotFound.svelte',
   'workshop-guide': 'GuideProgrammingLeds.svelte',
   guides: 'GuidesIndex.svelte',
+  feed: 'FeedIndex.svelte',
 };
 
 describe('pageTitle guard (#0238): titleForRoute is built from the SAME text as each view\'s own <h1>', () => {
@@ -270,6 +271,7 @@ describe('pageTitle guard (#0238): titleForRoute is built from the SAME text as 
       'not-found',
       'workshop-guide',
       'guides',
+      'feed',
       'topic-guide',
       'docs',
     ];
