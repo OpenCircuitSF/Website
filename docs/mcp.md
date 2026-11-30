@@ -487,6 +487,9 @@ at `https://www.opencircuitsf.com/.well-known/ai-catalog.json` points at it.
 The card holds connection details only (name, version, endpoint, protocol
 versions); by design it does not list tools. All three are built in
 `internal/publicmcp/servercard.go` from the server's own name and version.
+`https://www.opencircuitsf.com/llms.txt` lists the public pages, this server
+and its tools, the public REST API and the feeds in llmstxt.org form
+(`internal/seo/llmstxt.go`, `#0757`); it leaves out the admin server.
 
 The same operations are a REST API with no key at `/api/public/v1/`; see
 [`api.md`'s public API section](api.md#public-api-apipublicv1-no-key).

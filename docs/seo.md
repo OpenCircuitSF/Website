@@ -201,6 +201,12 @@ they stay disallowed because they only feed Home's `aria-hidden` canvas
 fallback; see `internal/seo/robots.go`'s `allowedAPIPaths` doc comment for
 the full route-by-route audit.
 
+`#0757` made it four: `Allow: /api/public/v1/` (`publicapi.Prefix`), so the
+public REST API that `/llms.txt` points agents at is not disallowed. The
+public registry only accepts scope-free GET operations under that prefix,
+the admin API lives under a different prefix it cannot match, and the JSON
+still carries `X-Robots-Tag: noindex`.
+
 The file deliberately carries no leading `Allow: /` (`#0526`): allowing
 everything is already a crawler's default, so the line was redundant under
 longest-match, and under first-match semantics it let every path —
@@ -221,6 +227,21 @@ file under `web/public/` (and therefore `web/dist/`), served by
 `handlers.SPAHandler`'s ordinary embedded-file lookup like any hashed
 asset. An earlier draft of this document listed it as something
 `internal/seo` generates; it doesn't.
+
+## llms.txt (`#0757`)
+
+`GET /llms.txt` is a Markdown file in the [llmstxt.org](https://llmstxt.org)
+shape, built by `seo.BuildLLMsTxt` once at mount from live sources: the H1 is
+`SiteName`, the blockquote is the About copy's first intro paragraph
+(`seo.About()`), the Pages section is `fallbackNav` (with optional notes from
+`llmsPageNotes`), the public MCP tools and REST paths are the public
+registry's `Ops()`, and the Optional section uses the same `email`,
+`discord` and `luma` About links `get_about` returns. A new public tool shows
+up with no edit to the file. It is served as `text/plain; charset=utf-8`:
+llmstxt.org names no media type, and browsers tend to download
+`text/markdown` instead of showing it. It is mounted only where the public
+MCP server is, so `STORAGE=json` 404s it. It lists public surfaces only; the
+admin MCP server and admin API never appear (a test asserts it).
 
 ## Cache invalidation
 
@@ -617,6 +638,7 @@ What the removed comments said, now recorded once here:
 | schema.org `Event` JSON-LD | `internal/seo/jsonld.go` |
 | `sitemap.xml` | `internal/seo/sitemap.go` |
 | `robots.txt` | `internal/seo/robots.go` |
+| `llms.txt` (`#0757`) | `internal/seo/llmstxt.go` |
 | Per-workshop OG card rendering (`#0273`) | `internal/seo/card.go` |
 | Embedded card fonts and base image | `internal/seo/cardassets/` |
 | `WorkshopSource`/`Workshop` shape | `internal/seo/workshop.go` |

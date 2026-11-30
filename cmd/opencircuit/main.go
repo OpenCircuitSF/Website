@@ -2055,7 +2055,8 @@ func mountAndServe(
 		publicmcp.Mount(mux, publicmcp.NewHandler(publicReg, slog.Default().With("component", "public-mcp"), publicLimiter))
 		// #0734: the same registry as REST, GET-only, CORS *, no auth.
 		publicapi.Mount(mux, publicapi.NewHTTPRouter(publicReg, cfg.BaseURL, publicLimiter))
-		publicmcp.MountDiscovery(mux, publicReg, cfg.BaseURL) // #0731: server card + AI catalog
+		publicmcp.MountDiscovery(mux, publicReg, cfg.BaseURL)                          // #0731: server card + AI catalog
+		mux.Handle("GET "+seo.LLMsTxtPath, seo.LLMsTxtHandler(cfg.BaseURL, publicReg)) // #0757
 	}
 
 	// Preference center (#0031) and confirmation (#0030) — public,

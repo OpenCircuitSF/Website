@@ -3,6 +3,8 @@ package seo
 import (
 	"net/http"
 	"strings"
+
+	"github.com/brennanMKE/OpenCircuitSF/internal/publicapi"
 )
 
 // disallowedPaths lists every namespace robots.txt excludes (#0020). Beyond
@@ -52,10 +54,22 @@ var disallowedPaths = []string{
 // prove first that the prefix cannot ALSO match a private route (a prefix
 // match on "/api/workshops" would, for example, catch a hypothetical
 // "/api/workshops-admin" too), then update this comment's route audit.
+//
+// #0757 adds publicapi.Prefix ("/api/public/v1/") so the public REST API
+// that llms.txt points agents at is not disallowed. The proof: the public
+// registry's Add rejects any operation outside that prefix or carrying a
+// scope or token, so everything under it is a scope-free public GET; the
+// admin API lives under "/api/v1/", which "/api/public/v1/" cannot
+// prefix-match; and no other route in mountAndServe starts with
+// "/api/public". The trailing slash keeps it from matching a hypothetical
+// "/api/public/v1x". The JSON still carries X-Robots-Tag: noindex
+// (NoIndexAPIMiddleware), so allowing the fetch does not make it a search
+// result.
 var allowedAPIPaths = []string{
 	"/api/workshops",
 	"/api/archive",
 	"/api/interests",
+	publicapi.Prefix,
 }
 
 // BuildRobotsTxt renders robots.txt: disallow the listed namespaces (carving

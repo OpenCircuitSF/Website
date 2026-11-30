@@ -5,6 +5,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/brennanMKE/OpenCircuitSF/internal/publicapi"
 )
 
 // TestBuildRobotsTxt_AllowsRootDisallowsSensitiveNamespaces is #0020's third
@@ -78,8 +80,10 @@ func TestBuildRobotsTxt_TokenAndPrivateAPIEndpointsStayDisallowed(t *testing.T) 
 		"/api/crt-session",
 		"/api/ses/notifications",
 		"/api/ses/inbound",
+		"/api/v1/",
+		"/api/v1/events",
 	}
-	allowed := []string{"/api/workshops", "/api/archive", "/api/interests"}
+	allowed := []string{"/api/workshops", "/api/archive", "/api/interests", publicapi.Prefix}
 
 	for _, p := range private {
 		for _, a := range allowed {
@@ -143,5 +147,24 @@ func TestNoIndexAPIMiddleware_SetsHeaderOnAPIRoutesOnly(t *testing.T) {
 		if got := rec.Header().Get("X-Robots-Tag"); got != "" {
 			t.Errorf("GET %s: X-Robots-Tag = %q, want unset -- this path must stay indexable", p, got)
 		}
+	}
+}
+
+// TestBuildRobotsTxt_AllowsLLMsTxt is #0757 criterion 4: no Disallow line
+// is a prefix of /llms.txt.
+func TestBuildRobotsTxt_AllowsLLMsTxt(t *testing.T) {
+	for _, l := range strings.Split(string(BuildRobotsTxt(testBaseURL)), "\n") {
+		if p, ok := strings.CutPrefix(l, "Disallow: "); ok && strings.HasPrefix(LLMsTxtPath, p) {
+			t.Errorf("%q disallows %s", l, LLMsTxtPath)
+		}
+	}
+}
+
+// TestBuildRobotsTxt_AllowsPublicAPI is #0757's robots decision: the public
+// REST API llms.txt lists is allowed, carved out of the blanket Disallow.
+func TestBuildRobotsTxt_AllowsPublicAPI(t *testing.T) {
+	body := string(BuildRobotsTxt(testBaseURL))
+	if !strings.Contains(body, "Allow: /api/public/v1/\n") || !strings.Contains(body, "Disallow: /api\n") {
+		t.Errorf("robots.txt must allow /api/public/v1/ and still disallow /api:\n%s", body)
 	}
 }

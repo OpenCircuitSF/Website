@@ -177,6 +177,7 @@ func TestMountAndServe_PublicMCPMounted(t *testing.T) {
 
 	checkPublicAPIMounted(t, baseURL)
 	checkServerCardMounted(t, baseURL)
+	checkLLMsTxtMounted(t, baseURL)
 
 	if err := syscall.Kill(os.Getpid(), syscall.SIGTERM); err != nil {
 		t.Fatalf("send SIGTERM: %v", err)
@@ -237,6 +238,45 @@ func checkPublicAPIMounted(t *testing.T, baseURL string) {
 		resp, body := do(c.method, c.path, false)
 		if resp.StatusCode != c.code || !strings.HasPrefix(resp.Header.Get("Content-Type"), "application/json") || strings.Contains(body, "<html") {
 			t.Errorf("%s %s = %d %q %.120s, want %d JSON", c.method, c.path, resp.StatusCode, resp.Header.Get("Content-Type"), body, c.code)
+		}
+	}
+}
+
+// checkLLMsTxtMounted is #0757's wiring check: the real mountAndServe
+// serves /llms.txt as text/plain listing the real registry's tools, with no
+// admin path, and every surface it links answers 200 on the same server.
+func checkLLMsTxtMounted(t *testing.T, baseURL string) {
+	t.Helper()
+	client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}, Timeout: wiringHTTPTimeout}
+	get := func(path string) (*http.Response, string) {
+		resp, err := client.Get(baseURL + path)
+		if err != nil {
+			t.Fatalf("GET %s: %v", path, err)
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return resp, string(b)
+	}
+	resp, body := get("/llms.txt")
+	if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "text/plain; charset=utf-8" {
+		t.Errorf("GET /llms.txt = %d %q", resp.StatusCode, resp.Header.Get("Content-Type"))
+	}
+	for _, name := range []string{"list_upcoming_events", "search_events", "get_event", "list_newsletter_issues", "get_newsletter_issue", "get_about", "list_feed_posts"} {
+		if !strings.Contains(body, "`"+name+"`") {
+			t.Errorf("llms.txt missing tool %q", name)
+		}
+	}
+	for _, bad := range []string{"/admin", "/api/v1"} {
+		if strings.Contains(body, bad) {
+			t.Errorf("llms.txt contains %q", bad)
+		}
+	}
+	for _, p := range []string{"/events.ics", "/feed.xml", "/archive/feed.xml", "/sitemap.xml", "/mcp/server-card", "/.well-known/ai-catalog.json", "/api/public/v1/openapi.json"} {
+		if !strings.Contains(body, baseURL+p) && !strings.Contains(body, p) {
+			t.Errorf("llms.txt does not list %s", p)
+		}
+		if resp, _ := get(p); resp.StatusCode != 200 {
+			t.Errorf("GET %s (listed in llms.txt) = %d", p, resp.StatusCode)
 		}
 	}
 }
