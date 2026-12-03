@@ -960,6 +960,23 @@ export interface WorkshopOutreach {
   hand_links?: OutreachHandLink[];
   /** #0623: outreach is available and a row in hand_links has no URL. */
   hand_links_pending?: boolean;
+  /** #0758: one row per listing site, short_url null until made. */
+  listing_links?: OutreachListingLink[];
+}
+
+/** #0758: the event's link for one listing site (Luma, Meetup, Eventbrite). */
+export interface OutreachListingLink {
+  source: string;
+  label: string;
+  short_url: string | null;
+}
+
+/** #0758: POST /admin/workshops/{id}/outreach/listing-links. */
+export interface OutreachListingLinkReport {
+  created: boolean;
+  link: OutreachListingLink;
+  failed: OutreachLinkFailure | null;
+  links: OutreachListingLink[];
 }
 
 export interface OutreachHandLink {
@@ -969,7 +986,7 @@ export interface OutreachHandLink {
 }
 
 export interface OutreachLinkFailure {
-  kind: 'post' | 'flyer';
+  kind: 'post' | 'flyer' | 'listing';
   channel?: string;
   wave?: string;
   location_id?: number;
@@ -1103,7 +1120,7 @@ export interface OutreachResults {
   window: { from: string; to: string } | null;
   partial_last_day: boolean;
   fetched_at: string | null;
-  totals: { clicks: number; excluded_bot_clicks: number; unmatched_clicks: number; flyer_clicks: number } | null;
+  totals: { clicks: number; excluded_bot_clicks: number; unmatched_clicks: number; flyer_clicks: number; listing_clicks?: number } | null;
   channels: OutreachResultsChannel[];
   posts: OutreachResultsPost[];
   series: OutreachResultsSeries[];
@@ -1115,6 +1132,8 @@ export interface OutreachResults {
   reactions: OutreachReactions | null;
   /** Mentions tied to this workshop's posts, newest first (#0547). */
   mentions: OutreachMention[];
+  /** #0758: one row per listing link made for the event. */
+  listing_links?: { source: string; label: string; short_url: string; clicks: number | null }[];
 }
 
 /** One row of the "Flyers by location" table (#0549). A null count means ShortLinks could not say. */
@@ -1147,6 +1166,8 @@ export interface OutreachResultsSummaryRow {
   clicks: number | null;
   status: OutreachResultsStatus;
   reactions: OutreachReactions | null;
+  /** #0758: clicks per listing site; empty while clicks are unknown. */
+  listing_clicks?: { source: string; label: string; clicks: number }[];
 }
 
 /** GET /admin/outreach-results. */

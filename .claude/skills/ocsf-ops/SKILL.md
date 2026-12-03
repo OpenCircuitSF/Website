@@ -152,6 +152,8 @@ tool.
    `unschedule_outreach_wave`.
 4. Hand-posted channels: `ensure_outreach_hand_links`, the user posts, then
    `mark_outreach_post_posted` with the `remote_url`.
+5. Luma listing: `ensure_event_listing_link {id}` (source `luma` by default)
+   returns the link to paste into the event's Luma description.
 
 ### Add a cover image
 

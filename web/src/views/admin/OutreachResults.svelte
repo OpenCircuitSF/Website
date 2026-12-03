@@ -24,6 +24,7 @@
     dayLabel,
     waveLabel,
   } from '../../lib/outreachResults';
+  import { listingClicksLine } from '../../lib/outreachListings';
   import type { OutreachResults as Results, OutreachResultsSummary } from '../../lib/types';
   import Panel from '../../lib/Panel.svelte';
   import OutreachClicksChart from './OutreachClicksChart.svelte';
@@ -118,7 +119,9 @@
                 <td><a href={adminOutreachResultsHash(row.workshop_id)}>{row.workshop_title}</a></td>
                 <td>{row.starts_at ? formatDateTime(row.starts_at) : 'Date TBA'}</td>
                 <td>{postsCellText(row, summaryLabels, channelEnabled)}</td>
-                <td>{formatClicks(row.clicks)}</td>
+                <td>
+                  {formatClicks(row.clicks)}{#if listingClicksLine(row.listing_clicks ?? [])}<span class="text-muted"> · {listingClicksLine(row.listing_clicks ?? [])}</span>{/if}
+                </td>
                 <td>{formatReactionTotal(row.reactions)}</td>
               </tr>
             {/each}
@@ -238,6 +241,29 @@
                 <td>{row.put_up_at ? formatDateTime(row.put_up_at) : 'Not marked'}</td>
                 <td>{formatClicks(row.clicks)}</td>
                 {#if showAll}<td>{formatClicks(row.clicks_all_workshops)}</td>{/if}
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    {/if}
+    {#if (results.listing_links ?? []).length > 0}
+      <h3>Event listings</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Site</th>
+              <th>Link</th>
+              <th>Clicks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each results.listing_links ?? [] as row (row.source)}
+              <tr>
+                <td>{row.label}</td>
+                <td class="mono">{row.short_url}</td>
+                <td>{formatClicks(row.clicks)}</td>
               </tr>
             {/each}
           </tbody>

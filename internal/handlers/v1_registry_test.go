@@ -27,6 +27,7 @@ func TestBuildV1RegistryListsOperations(t *testing.T) {
 		"list_outreach", "get_event_outreach", "outreach_connections_status",
 		"start_event_outreach", "create_outreach_post", "update_outreach_post", "delete_outreach_post",
 		"reset_event_outreach", "draft_event_outreach", "prepare_outreach_post", "ensure_outreach_hand_links",
+		"list_event_listing_links", "ensure_event_listing_link",
 		"schedule_outreach_wave", "unschedule_outreach_wave", "send_outreach_post", "mark_outreach_post_posted",
 		"unmark_outreach_post_posted", "takedown_outreach_post",
 		"get_outreach_results", "outreach_results_summary", "outreach_timeline", "outreach_luma",

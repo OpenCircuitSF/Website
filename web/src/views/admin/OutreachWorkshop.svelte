@@ -26,6 +26,7 @@
   import OutreachSection from './OutreachSection.svelte';
   import OutreachResetDialog from './OutreachResetDialog.svelte';
   import OutreachConfirmDialog from './OutreachConfirmDialog.svelte';
+  import OutreachListingLinks from './OutreachListingLinks.svelte';
   import { asksBeforeLeaving } from '../../lib/outreachLeave';
   import Button from '../../lib/Button.svelte';
   import { onMount, tick } from 'svelte';
@@ -273,6 +274,7 @@
         <span><strong>Flyers</strong> <span class="text-muted">· print and post at saved locations</span></span>
         <a href={adminOutreachFlyersHash()}>Open flyers</a>
       </div>
+      <OutreachListingLinks view={v} onChange={reloadAfterChange} />
       <div class="row-details">
         <p class="row spread">
           <span>

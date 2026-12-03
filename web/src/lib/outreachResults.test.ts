@@ -311,6 +311,17 @@ describe('resultsSummaryLine (#0568)', () => {
     expect(resultsSummaryLine(results({ status: 'unreachable' }))).toBe('');
     expect(resultsSummaryLine(results({ totals: null }))).toBe('');
   });
+  it('resultsSummaryLine counts listing clicks', () => {
+    expect(
+      resultsSummaryLine(results({ totals: { clicks: 10, excluded_bot_clicks: 0, unmatched_clicks: 0, flyer_clicks: 5, listing_clicks: 3 } })),
+    ).toBe('10 clicks since outreach started (5 from flyers, 3 from listings).');
+    expect(
+      resultsSummaryLine(results({ totals: { clicks: 3, excluded_bot_clicks: 0, unmatched_clicks: 0, flyer_clicks: 0, listing_clicks: 3 } })),
+    ).toBe('3 clicks since outreach started (3 from listings).');
+    expect(resultsSummaryLine(results({ totals: { clicks: 7, excluded_bot_clicks: 0, unmatched_clicks: 0, flyer_clicks: 2 } }))).toBe(
+      '7 clicks since outreach started (2 from flyers).',
+    );
+  });
 });
 
 describe('batch 10 (#0590)', () => {

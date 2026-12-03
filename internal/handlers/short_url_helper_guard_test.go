@@ -16,8 +16,8 @@ import (
 // redirects only at /u/{key}, and this repo once stored base+"/"+key, which
 // produced dead links in live posts. Rather than hunt for every spelling of a
 // bad concatenation, assert the narrow fact that matters: the short-URL
-// argument of every non-test InsertPostLink / InsertFlyerLink call is built by
-// shortlinks.ShortURL. The one other accepted shape is a dereferenced
+// argument of every non-test InsertPostLink / InsertFlyerLink /
+// InsertListingLink (#0758) call is built by shortlinks.ShortURL. The one other accepted shape is a dereferenced
 // ShortURL field, which re-records a value an existing row already carries.
 func TestShortLinkInsertsUseShortURLHelper(t *testing.T) {
 	_, thisFile, _, ok := runtime.Caller(0)
@@ -49,7 +49,7 @@ func TestShortLinkInsertsUseShortURLHelper(t *testing.T) {
 					return true
 				}
 				sel, isSel := call.Fun.(*ast.SelectorExpr)
-				if !isSel || (sel.Sel.Name != "InsertPostLink" && sel.Sel.Name != "InsertFlyerLink") || len(call.Args) == 0 {
+				if !isSel || (sel.Sel.Name != "InsertPostLink" && sel.Sel.Name != "InsertFlyerLink" && sel.Sel.Name != "InsertListingLink") || len(call.Args) == 0 {
 					return true
 				}
 				last := call.Args[len(call.Args)-1]

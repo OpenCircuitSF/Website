@@ -25,6 +25,7 @@ import type {
   ConnectionTestResult,
   OutreachDraftAllResult,
   OutreachLinkReport,
+  OutreachListingLinkReport,
   OutreachLocation,
   FlyerLinkInfo,
   FlyerRow,
@@ -1426,6 +1427,11 @@ export function startOutreach(workshopId: number): Promise<WorkshopOutreach> {
 /** POST /admin/workshops/{id}/outreach/hand-links — make missing hand-posted links, and a draft with each where the wave is written (#0623). */
 export function ensureOutreachHandLinks(workshopId: number): Promise<OutreachLinkReport> {
   return apiPost<OutreachLinkReport>(`/admin/workshops/${workshopId}/outreach/hand-links`);
+}
+
+/** POST /admin/workshops/{id}/outreach/listing-links — make the event's link for one listing site, once (#0758). */
+export function ensureOutreachListingLink(workshopId: number, source: string): Promise<OutreachListingLinkReport> {
+  return apiPost<OutreachListingLinkReport>(`/admin/workshops/${workshopId}/outreach/listing-links`, { source });
 }
 
 /** POST /admin/workshops/{id}/outreach/draft-all — draft every empty cell; never overwrites a post. */

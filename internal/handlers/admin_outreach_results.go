@@ -58,6 +58,40 @@ type resultsTotalsView struct {
 	// FlyerClicks is the clicks on this workshop's flyer links (#0549). It
 	// is part of Clicks, and no longer part of UnmatchedClicks.
 	FlyerClicks int64 `json:"flyer_clicks"`
+	// ListingClicks is the clicks on this event's listing links (#0758). It
+	// is part of Clicks, and no longer part of UnmatchedClicks.
+	ListingClicks int64 `json:"listing_clicks"`
+}
+
+// resultsListingLinkView is one listing link and its clicks (#0758); a nil
+// count means ShortLinks could not say.
+type resultsListingLinkView struct {
+	Source   string `json:"source"`
+	Label    string `json:"label"`
+	ShortURL string `json:"short_url"`
+	Clicks   *int64 `json:"clicks"`
+	key      string
+}
+
+// listingResultsRows is one row per stored listing link, in listing-site
+// order; a source no longer in the list comes last, labelled with its name.
+func listingResultsRows(links []outreach.ListingLink) []resultsListingLinkView {
+	out := []resultsListingLinkView{}
+	used := map[int64]bool{}
+	for _, src := range outreach.ListingSources() {
+		for _, l := range links {
+			if l.Source == src.Name {
+				out = append(out, resultsListingLinkView{Source: l.Source, Label: src.Label, ShortURL: l.ShortURL, key: l.Key})
+				used[l.ID] = true
+			}
+		}
+	}
+	for _, l := range links {
+		if !used[l.ID] {
+			out = append(out, resultsListingLinkView{Source: l.Source, Label: l.Source, ShortURL: l.ShortURL, key: l.Key})
+		}
+	}
+	return out
 }
 
 // resultsFlyerLocationView is one row of the "Flyers by location" table: a
@@ -186,6 +220,8 @@ type outreachResultsView struct {
 	// database, so they are filled for every status but not_started.
 	Reactions *reactionsView `json:"reactions"`
 	Mentions  []mentionView  `json:"mentions"`
+	// ListingLinks is one row per listing link made for the event (#0758).
+	ListingLinks []resultsListingLinkView `json:"listing_links"`
 }
 
 // sortPostsForDisplay orders posts channel order x wave order, as the panel.
@@ -259,6 +295,7 @@ func (h *AdminOutreachHandler) resultsFor(ctx context.Context, id int64) (outrea
 		Workshop: outreachWorkshopView{ID: wk.ID, Slug: wk.Slug, Title: wk.Title, Status: wk.Status, StartsAt: rfc3339(wk.StartsAt)},
 		Channels: []resultsChannelView{}, Posts: []resultsPostView{}, Series: []resultsSeriesView{},
 		FlyerLocations: []resultsFlyerLocationView{}, Mentions: []mentionView{},
+		ListingLinks: []resultsListingLinkView{},
 	}
 	for _, c := range outreach.Channels() {
 		v.Channels = append(v.Channels, resultsChannelView{Name: c.Name, Label: c.Label})
@@ -317,6 +354,12 @@ func (h *AdminOutreachHandler) resultsFor(ctx context.Context, id int64) (outrea
 		})
 	}
 
+	listings, err := h.store.ListListingLinks(ctx, o.ID)
+	if err != nil {
+		return outreachResultsView{}, err
+	}
+	v.ListingLinks = listingResultsRows(listings)
+
 	if !h.linksEnabled() {
 		v.Status = resultsNotConfigured
 		v.FlyerAllStatus = resultsNotConfigured
@@ -345,6 +388,19 @@ func (h *AdminOutreachHandler) resultsFor(ctx context.Context, id int64) (outrea
 	// Flyer links are not posts, so BuildResults counted their clicks as
 	// unmatched; they are matched now.
 	res.UnmatchedClicks = max(0, res.UnmatchedClicks-flyerTotal)
+	// Listing links (#0758) are matched the same way.
+	keys := make([]string, 0, len(v.ListingLinks))
+	for _, l := range v.ListingLinks {
+		keys = append(keys, l.key)
+	}
+	lc := outreach.ClicksByKey(keys, rollup)
+	var listingTotal int64
+	for i := range v.ListingLinks {
+		n := lc[v.ListingLinks[i].key]
+		v.ListingLinks[i].Clicks = &n
+		listingTotal += n
+	}
+	res.UnmatchedClicks = max(0, res.UnmatchedClicks-listingTotal)
 	v.FlyerAllStatus = h.flyerAllWorkshops(ctx, v.FlyerLocations, allLinks, now)
 	atLocation := map[int64]map[int64]bool{}
 	for _, l := range allLinks {
@@ -362,7 +418,7 @@ func (h *AdminOutreachHandler) resultsFor(ctx context.Context, id int64) (outrea
 	}
 	fa := fetchedAt.UTC().Format(time.RFC3339)
 	v.FetchedAt = &fa
-	v.Totals = &resultsTotalsView{Clicks: res.ClickCount, ExcludedBotClicks: res.ExcludedBotCount, UnmatchedClicks: res.UnmatchedClicks, FlyerClicks: flyerTotal}
+	v.Totals = &resultsTotalsView{Clicks: res.ClickCount, ExcludedBotClicks: res.ExcludedBotCount, UnmatchedClicks: res.UnmatchedClicks, FlyerClicks: flyerTotal, ListingClicks: listingTotal}
 	for i, c := range res.Channels {
 		clicks := c.Clicks
 		v.Channels[i].Clicks = &clicks
@@ -454,6 +510,16 @@ type resultsSummaryRow struct {
 	// Reactions is the sum of the workshop's posts' latest snapshots (#0547);
 	// null when none has one.
 	Reactions *reactionsView `json:"reactions"`
+	// ListingClicks is the clicks per listing site (#0758); never null, and
+	// empty while clicks are unknown.
+	ListingClicks []summaryListingClicks `json:"listing_clicks"`
+}
+
+// summaryListingClicks is one listing site's clicks in a summary row (#0758).
+type summaryListingClicks struct {
+	Source string `json:"source"`
+	Label  string `json:"label"`
+	Clicks int64  `json:"clicks"`
 }
 
 // ResultsSummary handles GET /admin/outreach-results: one row per workshop
@@ -495,6 +561,14 @@ func (h *AdminOutreachHandler) resultsSummary(ctx context.Context) (resultsSumma
 	if err != nil {
 		return resultsSummaryView{}, err
 	}
+	ids := make([]int64, 0, len(sums))
+	for _, s := range sums {
+		ids = append(ids, s.OutreachID)
+	}
+	listingsBy, err := h.store.ListListingLinksByOutreach(ctx, ids)
+	if err != nil {
+		return resultsSummaryView{}, err
+	}
 	status := resultsOK
 	if !h.linksEnabled() {
 		status = resultsNotConfigured
@@ -506,6 +580,7 @@ func (h *AdminOutreachHandler) resultsSummary(ctx context.Context) (resultsSumma
 		row := resultsSummaryRow{
 			WorkshopID: s.WorkshopID, WorkshopSlug: s.WorkshopSlug, WorkshopTitle: s.WorkshopTitle, StartsAt: rfc3339(s.StartsAt),
 			PostsPosted: s.Counts["posted"], Scheduled: s.Counts["scheduled"], PostedChannels: []string{},
+			ListingClicks: []summaryListingClicks{},
 		}
 		posts := postsBy[s.OutreachID]
 		// A switched-off channel's drafts are not counted (#0588): totals come
@@ -539,7 +614,7 @@ func (h *AdminOutreachHandler) resultsSummary(ctx context.Context) (resultsSumma
 		case stopped != "":
 			row.Status = stopped
 		default:
-			row.Status = h.summaryClicks(ctx, &row, s, now)
+			row.Status = h.summaryClicks(ctx, &row, s, listingsBy[s.OutreachID], now)
 			if row.Status == resultsUnreachable || row.Status == resultsRejected {
 				stopped = row.Status
 				if status == resultsOK {
@@ -552,9 +627,9 @@ func (h *AdminOutreachHandler) resultsSummary(ctx context.Context) (resultsSumma
 	return resultsSummaryView{Status: status, Rows: rows, Mentions: toMentionViews(recent), EnabledChannels: h.enabledChannelNames()}, nil
 }
 
-// summaryClicks fills row.Clicks from the campaign's rollup and returns the
-// row's status.
-func (h *AdminOutreachHandler) summaryClicks(ctx context.Context, row *resultsSummaryRow, s outreach.Summary, now time.Time) string {
+// summaryClicks fills row.Clicks, and the per-site listing clicks (#0758),
+// from the campaign's rollup and returns the row's status.
+func (h *AdminOutreachHandler) summaryClicks(ctx context.Context, row *resultsSummaryRow, s outreach.Summary, listings []outreach.ListingLink, now time.Time) string {
 	from, to := outreach.ResultsWindow(s.CreatedAt, s.StartsAt, now)
 	rollup, _, err := h.statsCache().Get(ctx, s.CampaignSlug, from, to)
 	if err != nil {
@@ -562,6 +637,15 @@ func (h *AdminOutreachHandler) summaryClicks(ctx context.Context, row *resultsSu
 	}
 	n := rollup.ClickCount
 	row.Clicks = &n
+	views := listingResultsRows(listings)
+	keys := make([]string, 0, len(views))
+	for _, l := range views {
+		keys = append(keys, l.key)
+	}
+	lc := outreach.ClicksByKey(keys, rollup)
+	for _, l := range views {
+		row.ListingClicks = append(row.ListingClicks, summaryListingClicks{Source: l.Source, Label: l.Label, Clicks: lc[l.key]})
+	}
 	return resultsOK
 }
 

@@ -25,7 +25,7 @@ import (
 var outreachLinksTimeout = 45 * time.Second
 
 type outreachLinkFailure struct {
-	Kind       string `json:"kind"` // "post" | "flyer"
+	Kind       string `json:"kind"` // "post" | "flyer" | "listing"
 	Channel    string `json:"channel,omitempty"`
 	Wave       string `json:"wave,omitempty"`
 	LocationID int64  `json:"location_id,omitempty"`

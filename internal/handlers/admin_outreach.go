@@ -59,6 +59,11 @@ type outreachStore interface {
 	ListPostLinks(ctx context.Context, outreachID int64) ([]outreach.PostLink, error)
 	GetPostLink(ctx context.Context, outreachID int64, channel, wave string) (outreach.PostLink, error)
 	InsertPostLink(ctx context.Context, outreachID int64, channel, wave, key, shortURL string) (outreach.PostLink, bool, error)
+	// Listing links (#0758): one tracked link per listing site. The bool is
+	// true only when a row was inserted.
+	ListListingLinks(ctx context.Context, outreachID int64) ([]outreach.ListingLink, error)
+	InsertListingLink(ctx context.Context, outreachID int64, source, key, shortURL string) (outreach.ListingLink, bool, error)
+	ListListingLinksByOutreach(ctx context.Context, outreachIDs []int64) (map[int64][]outreach.ListingLink, error)
 	QueueNow(ctx context.Context, id int64) (post outreach.Post, prevStatus string, err error)
 	ScheduleMany(ctx context.Context, ids []int64, at time.Time) ([]outreach.Post, error)
 	UnscheduleMany(ctx context.Context, ids []int64) ([]outreach.Post, error)
@@ -630,6 +635,9 @@ type outreachPanelView struct {
 	HandLinksPending bool `json:"hand_links_pending"`
 	// OffChannels is every switched-off channel, in channel order (#0628).
 	OffChannels []outreach.Channel `json:"off_channels"`
+	// ListingLinks is one row per listing site, short_url null until made
+	// (#0758).
+	ListingLinks []outreachListingLinkView `json:"listing_links"`
 }
 
 // workshopView is the workshop part of the panel and of a timeline event.
@@ -661,6 +669,8 @@ func (h *AdminOutreachHandler) panel(ctx context.Context, wk workshops.Workshop,
 		Posts:       []outreachPostView{},
 		HandLinks:   []outreachHandLinkView{},
 		OffChannels: h.offChannels(),
+		// Every row null until an outreach exists (#0758).
+		ListingLinks: listingLinkViews(nil),
 	}
 	switch {
 	case !h.linksEnabled():
@@ -685,6 +695,11 @@ func (h *AdminOutreachHandler) panel(ctx context.Context, wk workshops.Workshop,
 		}
 		v.HandLinks, v.HandLinksPending = h.handLinkViews(links, posts)
 		v.HandLinksPending = v.HandLinksPending && v.Available && !h.eventStarted(wk)
+		listings, err := h.store.ListListingLinks(ctx, o.ID)
+		if err != nil {
+			return v, err
+		}
+		v.ListingLinks = listingLinkViews(listings)
 		f := h.facts(wk)
 		for _, p := range h.enabledPosts(posts) {
 			v.Posts = append(v.Posts, h.postView(p, f, wk.Status))

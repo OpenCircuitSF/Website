@@ -1749,6 +1749,8 @@ func adminRoutes(
 			adminRoute{http.MethodPost, "/admin/workshops/{id}/outreach/reset", http.HandlerFunc(adminOutreachH.Reset)},
 			adminRoute{http.MethodPost, "/admin/workshops/{id}/outreach/draft-all", http.HandlerFunc(adminOutreachH.DraftAll)},
 			adminRoute{http.MethodPost, "/admin/workshops/{id}/outreach/hand-links", http.HandlerFunc(adminOutreachH.EnsureHandLinks)},
+			// #0758: one listing link per source.
+			adminRoute{http.MethodPost, "/admin/workshops/{id}/outreach/listing-links", http.HandlerFunc(adminOutreachH.EnsureListingLink)},
 			// #0640: one section scheduled or unscheduled in one call.
 			adminRoute{http.MethodPost, "/admin/workshops/{id}/outreach/schedule", http.HandlerFunc(adminOutreachH.ScheduleSection)},
 			adminRoute{http.MethodPost, "/admin/workshops/{id}/outreach/unschedule", http.HandlerFunc(adminOutreachH.UnscheduleSection)},

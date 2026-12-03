@@ -111,6 +111,32 @@ func TestV1OutreachLinks_HandLinks(t *testing.T) {
 	}
 }
 
+func TestV1OutreachLinks_ListingLinks(t *testing.T) {
+	e := newV1OutreachLinksEnv(t, true)
+	w := e.published(t)
+	path := fmt.Sprintf("/api/v1/events/%d/outreach/listing-links", w.ID)
+
+	e.v1(t, http.MethodPost, path, e.write, "", http.StatusConflict) // not started
+	e.start(t, w)
+	e.v1(t, http.MethodPost, path, e.read, "", http.StatusForbidden)
+	var first listingLinkReport
+	if err := json.Unmarshal(e.v1(t, http.MethodPost, path, e.write, "", http.StatusOK), &first); err != nil || !first.Created || first.Link.ShortURL == nil {
+		t.Fatalf("first listing link %+v (%v)", first, err)
+	}
+	var second listingLinkReport
+	if err := json.Unmarshal(e.v1(t, http.MethodPost, path, e.write, "", http.StatusOK), &second); err != nil || second.Created || second.Link.ShortURL == nil || *second.Link.ShortURL != *first.Link.ShortURL {
+		t.Errorf("second listing link %+v (%v)", second, err)
+	}
+	e.v1(t, http.MethodPost, path, e.write, `{"source":"nope"}`, http.StatusBadRequest)
+	var list listingLinksView
+	if err := json.Unmarshal(e.v1(t, http.MethodGet, path, e.read, "", http.StatusOK), &list); err != nil || !list.Started || len(list.Links) != 3 || list.Links[0].Source != "luma" || list.Links[0].ShortURL == nil {
+		t.Errorf("list %+v (%v)", list, err)
+	}
+	if rows := v1AuditRows(t, e.pool, audit.ActionOutreachListingLinkCreated, e.writeTok.ID); len(rows) != 1 {
+		t.Errorf("listing link audits = %d, want 1", len(rows))
+	}
+}
+
 func TestV1OutreachLinks_ShortLinksUnconfigured(t *testing.T) {
 	e := newV1OutreachLinksEnv(t, false)
 	w := e.published(t)

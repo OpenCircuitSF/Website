@@ -315,8 +315,12 @@ export function mentionHref(m: { url: string | null }): string | null {
 export function resultsSummaryLine(results: OutreachResults | null): string {
   if (!results || results.status !== 'ok' || !results.totals) return '';
   const { clicks, flyer_clicks } = results.totals;
+  const listing = results.totals.listing_clicks ?? 0;
   const base = `${clicks} ${clicks === 1 ? 'click' : 'clicks'} since outreach started`;
-  return flyer_clicks > 0 ? `${base} (${flyer_clicks} from flyers).` : `${base}.`;
+  const parts: string[] = [];
+  if (flyer_clicks > 0) parts.push(`${flyer_clicks} from flyers`);
+  if (listing > 0) parts.push(`${listing} from listings`);
+  return parts.length > 0 ? `${base} (${parts.join(', ')}).` : `${base}.`;
 }
 
 // ── Batch 10 (#0590) ─────────────────────────────────────────────────────────

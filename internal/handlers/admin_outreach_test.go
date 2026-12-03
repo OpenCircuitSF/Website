@@ -224,6 +224,7 @@ func outreachMuxPosting(pool *pgxpool.Pool, links shortLinker, posting outreachP
 	mux.Handle("POST /admin/workshops/{id}/outreach/reset", requireAdmin(http.HandlerFunc(h.Reset)))
 	mux.Handle("POST /admin/workshops/{id}/outreach/draft-all", requireAdmin(http.HandlerFunc(h.DraftAll)))
 	mux.Handle("POST /admin/workshops/{id}/outreach/hand-links", requireAdmin(http.HandlerFunc(h.EnsureHandLinks)))
+	mux.Handle("POST /admin/workshops/{id}/outreach/listing-links", requireAdmin(http.HandlerFunc(h.EnsureListingLink)))
 	mux.Handle("POST /admin/workshops/{id}/outreach/schedule", requireAdmin(http.HandlerFunc(h.ScheduleSection)))
 	mux.Handle("POST /admin/workshops/{id}/outreach/unschedule", requireAdmin(http.HandlerFunc(h.UnscheduleSection)))
 	mux.Handle("GET /admin/outreach-results", requireAdmin(http.HandlerFunc(h.ResultsSummary)))

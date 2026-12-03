@@ -401,7 +401,10 @@ const (
 	ActionOutreachFlyerLinkCreated = "outreach_flyer_link.created"
 	// ActionOutreachLinkCreated (#0568) is written only when a slot link
 	// was really inserted, never for an adopted or reused row.
-	ActionOutreachLinkCreated           = "outreach_link.created"
+	ActionOutreachLinkCreated = "outreach_link.created"
+	// ActionOutreachListingLinkCreated (#0758) is written only when a
+	// listing link was really inserted, never for an existing row.
+	ActionOutreachListingLinkCreated    = "outreach_listing_link.created"
 	ActionOutreachFlyerLinkPutUp        = "outreach_flyer_link.put_up"
 	ActionOutreachFlyerLinkPutUpCleared = "outreach_flyer_link.put_up_cleared"
 
@@ -651,6 +654,9 @@ const (
 	// TargetOutreachLink is the target type for ActionOutreachLinkCreated
 	// (#0568).
 	TargetOutreachLink = "outreach_link"
+	// TargetOutreachListingLink is the target type for
+	// ActionOutreachListingLinkCreated (#0758).
+	TargetOutreachListingLink = "outreach_listing_link"
 	// TargetNewsletterLink is the target type for ActionNewsletterLinkCreated
 	// (#0643).
 	TargetNewsletterLink = "newsletter_link"

@@ -167,6 +167,8 @@ for DESTRUCTIVE, and `readOnlyHint` for every read.
 | | `draft_event_outreach` | | `outreach:write` | |
 | | `prepare_outreach_post` | | `outreach:write` | |
 | | `ensure_outreach_hand_links` | | `outreach:write` | |
+| | `list_event_listing_links` | | `outreach:read` | |
+| | `ensure_event_listing_link` | | `outreach:write` | |
 | | `schedule_outreach_wave` | PUBLIC | `outreach:write` | |
 | | `unschedule_outreach_wave` |  | `outreach:write` | |
 | | `send_outreach_post` | PUBLIC | `outreach:write` | |
@@ -362,7 +364,8 @@ house rules.
 4. `get_event_outreach {"id": 42}` and show every draft. Edit with
    `update_outreach_post`; `prepare_outreach_post` puts each post's tracked
    link in its body, and `ensure_outreach_hand_links` makes the links for the
-   hand-posted channels.
+   hand-posted channels. For the event's Luma listing,
+   `ensure_event_listing_link {"id": 42}` returns the link to paste there.
 5. **Ask**, then `schedule_outreach_wave {"id": 42, "wave": "announce", "scheduled_at": "2026-11-20T09:00:00-08:00"}`.
    A wave is scheduled as a whole, all or nothing; posts it skipped are in
    `left_alone`. `unschedule_outreach_wave` puts the whole wave back to draft.

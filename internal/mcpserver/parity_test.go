@@ -73,6 +73,8 @@ var specTools = map[string]string{
 	"draft_event_outreach":        "#0700",
 	"prepare_outreach_post":       "#0700",
 	"ensure_outreach_hand_links":  "#0700",
+	"list_event_listing_links":    "#0758",
+	"ensure_event_listing_link":   "#0758",
 	"schedule_outreach_wave":      "#0701",
 	"unschedule_outreach_wave":    "#0701",
 	"send_outreach_post":          "#0701",
