@@ -95,12 +95,12 @@ sudo tailscale up
 tailscale status
 # Optional, Linux only: let Tailscale handle SSH logins
 sudo tailscale set --ssh
-# Or use ordinary SSH keys, from your laptop
+# Or use ordinary SSH keys, from a Mac or Linux computer
 ssh-keygen -t ed25519
 ssh-copy-id you@server
 ssh you@server`}</code
     ></pre>
-  <p>On a Mac, phone or tablet, install the Tailscale app and sign in with the same account.</p>
+  <p>On a Mac or Windows PC, an iPhone, an iPad or an Android phone, install the Tailscale app and sign in with the same account. On Windows, ssh and ssh-keygen work in PowerShell but there is no ssh-copy-id, so add your .pub key to ~/.ssh/authorized_keys on the server by hand.</p>
 
   <p class="see-also">
     See also: <a href="/guides/pi-find-on-network">Finding a Pi on your home network</a>

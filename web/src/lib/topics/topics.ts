@@ -1093,7 +1093,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'dd copies whatever you point it at',
-        body: 'Find the card by its size with diskutil list on a Mac or lsblk on Linux, unmount it, then dd if= the card of= pi.img. if is the input, of is the output. Swap them, or pick the wrong disk number, and dd overwrites that disk without asking. On a Mac, the rdisk name reads much faster than disk. Compress the image with gzip afterwards: it is as big as the card.',
+        body: 'Find the card by its size with diskutil list on a Mac or lsblk on Linux, unmount it, then dd if= the card of= pi.img. if is the input, of is the output. Swap them, or pick the wrong disk number, and dd overwrites that disk without asking. On a Mac, the rdisk name reads much faster than disk. Windows has no dd: Win32 Disk Imager’s Read button saves the card to an .img file instead. Compress the image with gzip afterwards: it is as big as the card.',
       },
       {
         title: 'Other ways in and out',
@@ -1185,11 +1185,11 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ideas: [
       {
         title: 'Install a server system',
-        body: 'On a PC or laptop, install Ubuntu Server or Debian; on a Pi, Raspberry Pi OS Lite, written with Raspberry Pi Imager. They have no desktop, so they use less memory and power. A Mac keeps macOS.',
+        body: 'On a PC or laptop, even one that came with Windows, install Ubuntu Server or Debian in its place; on a Pi, Raspberry Pi OS Lite, written with Raspberry Pi Imager. They have no desktop, so they use less memory and power. A Mac keeps macOS.',
       },
       {
         title: 'No screen, log in over SSH',
-        body: 'Once it’s set up, put it on a shelf by the router and log in from your laptop with ssh and its name plus .local. Turn on the SSH server while installing, and you never need a screen on it again.',
+        body: 'Once it’s set up, put it on a shelf by the router and log in from your computer with ssh and its name plus .local: in Terminal on a Mac, a terminal on Linux, or PowerShell on Windows 10 and 11. Turn on the SSH server while installing, and you never need a screen on it again.',
       },
       {
         title: 'Never sleep, and come back on',
@@ -1219,7 +1219,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'Log in without passwords',
-        body: 'On Linux, sudo tailscale set --ssh lets Tailscale handle SSH logins for your own devices. Or make an SSH key once with ssh-keygen and copy it to each machine with ssh-copy-id. On a Mac, turn on Remote Login and use a key.',
+        body: 'On Linux, sudo tailscale set --ssh lets Tailscale handle SSH logins for your own devices. Or make an SSH key once with ssh-keygen and copy it to each machine with ssh-copy-id. Windows 10 and 11 have ssh and ssh-keygen in PowerShell (the OpenSSH Client optional feature) but no ssh-copy-id, so paste the .pub key into ~/.ssh/authorized_keys on the server yourself. To log in to a Mac, turn on Remote Login on it and use a key.',
       },
     ],
     takeaway: 'Install Tailscale on every device, keep the router closed, and reach your homelab by name from anywhere.',
@@ -1293,7 +1293,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'Point every computer at it',
-        body: 'A Mac backs up with Time Machine to a network folder: on another Mac, turn on File Sharing in System Settings, add a folder, and in its Advanced Options turn on “Share as a Time Machine backup destination”. A Linux box can offer the same thing with Samba and its fruit module (the settings are in the demo). On Windows, File History saves your files to a network location (Control Panel, System and Security, File History, Select drive); the newer Windows Backup app saves to OneDrive instead. On Linux, a scheduled restic or borg job sends encrypted, versioned backups over SSH.',
+        body: 'A Mac backs up with Time Machine to a network folder: on another Mac, turn on File Sharing in System Settings, add a folder, and in its Advanced Options turn on “Share as a Time Machine backup destination”. A Linux box can offer the same thing with Samba and its fruit module (the settings are in the demo). On Windows, File History saves your files to a network location (Control Panel, System and Security, Save backup copies of your files with File History, then Select drive); the newer Windows Backup app saves to OneDrive instead. On a Linux desktop, Déjà Dup makes encrypted, scheduled backups to a network server; on any Linux box, a scheduled restic or borg job sends encrypted, versioned backups over SSH.',
       },
       {
         title: 'Back up the homelab too',
@@ -1315,7 +1315,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'A first automation: trigger, condition, action',
-        body: 'Every automation has three parts. The trigger starts it: sunset, someone arriving home, a door opening. A condition is an optional check that must also be true: only after 10 pm, only when nobody is home. The action is what happens: a light turns on, your phone gets a notification. Build them under Settings, Automations and scenes, without writing code. Back up Home Assistant to another machine, and reach it from away over Tailscale rather than opening your router. Choosing devices that work locally, adding sensors, and using recorded history to decide what to automate each have their own guide.',
+        body: 'Every automation has three parts. The trigger starts it: sunset, someone arriving home, a door opening. A condition is an optional check that must also be true: only after 10 pm, only when nobody is home. The action is what happens: a light turns on, your phone gets a notification. Notifications to your phone and knowing when you arrive home come from the Home Assistant Companion app for iPhone and Android (on Android, turn on Zone Based Tracking in the app’s settings). Build them under Settings, Automations and scenes, without writing code. Back up Home Assistant to another machine, and reach it from away over Tailscale rather than opening your router. Choosing devices that work locally, adding sensors, and using recorded history to decide what to automate each have their own guide.',
       },
     ],
     takeaway: 'An always-on machine at home makes automation local and reliable; Home Assistant is the one to run on it. Every automation is a trigger, an optional condition and an action.',

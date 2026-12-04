@@ -53,4 +53,14 @@ describe('topic guides', () => {
   it('every catalog topic has a body and every body a catalog entry', () => {
     expect(Object.keys(TOPIC_BODIES).sort()).toEqual(TOPIC_GUIDES.map((g) => g.slug).sort());
   });
+
+  it('guides give the Windows, Linux and Android way, not just the Mac one', () => {
+    const bodies = (slug: string) => TOPIC_BODIES[slug].ideas.map((i) => i.body).join(' ');
+    expect(bodies('tailscale-homelab')).toContain('PowerShell');
+    expect(bodies('homelab-always-on-server')).toContain('PowerShell on Windows');
+    expect(bodies('homelab-backups')).toContain('Déjà Dup');
+    expect(bodies('homelab-backups')).toContain('File History');
+    expect(bodies('homelab-home-automation')).toContain('Companion app for iPhone and Android');
+    expect(bodies('pi-backup-sd-card')).toContain('Win32 Disk Imager');
+  });
 });

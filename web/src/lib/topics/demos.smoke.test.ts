@@ -980,6 +980,7 @@ describe('guide demos', () => {
     await fireEvent.click(r.getByRole('radio', { name: /Laptop in a café/ }));
     expect(r.container.textContent).toContain('ssh you@pi');
     expect(r.container.textContent).toContain('curl -fsSL https://tailscale.com/install.sh | sh');
+    expect(r.container.textContent).toContain('On a Mac or Windows PC, an iPhone, an iPad or an Android phone');
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
 
