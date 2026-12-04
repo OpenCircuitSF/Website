@@ -913,6 +913,45 @@
       ],
       "post": "Ask Claude which machine is low on disk space or why the Pi rebooted last night. It reads logs and device states to find out, and waits for your yes before it restarts, updates or deletes anything.",
       "set": "homelab"
+    },
+    {
+      "slug": "homelab-local-first-devices",
+      "title": "Local first: smart devices that keep working when the internet doesn’t",
+      "hook": "A cloud-only light stops answering when the internet drops, and for good when its maker shuts down. Mark each device in a small house as cloud or local, cut the internet, and see what still works.",
+      "minutes": 4,
+      "tags": [
+        "homelab",
+        "smart home",
+        "Matter"
+      ],
+      "post": "A cloud-only smart plug stops working when your internet drops, or for good when its maker shuts down. Zigbee, Thread, Matter and ESPHome devices stay local on your homelab. Cut the internet and see what still works.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-sensors-at-home",
+      "title": "Sensors are your automations’ eyes: what to measure at home",
+      "hook": "An automation can only react to what something measures. Place a few sensors around a small home and see which everyday questions they answer, and which spots give bad readings.",
+      "minutes": 4,
+      "tags": [
+        "homelab",
+        "sensors",
+        "smart home"
+      ],
+      "post": "An automation can only react to what a sensor measures. Put temperature, motion, door, leak and power sensors around a floor plan and see which everyday questions they answer, and which spots read wrong.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-history-to-automations",
+      "title": "Watch first, automate second: using your homelab’s history to find what to automate",
+      "hook": "One data point makes a crude rule. Arriving home, after more than 30 minutes away, after sunset: together they make a useful one. Step through a day and see when the lights come on.",
+      "minutes": 5,
+      "tags": [
+        "homelab",
+        "Home Assistant",
+        "automation"
+      ],
+      "post": "One data point makes a crude rule. Arriving home, and away more than 30 minutes, and after sunset: together they turn the lights on at the right moment, because your homelab remembers when you left. Step through a day.",
+      "set": "homelab"
     }
   ]
 }
