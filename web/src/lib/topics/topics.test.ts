@@ -96,7 +96,7 @@ describe('topic guides', () => {
     expect(b.takeaway).toContain('last resort');
     const immich = TOPIC_BODIES['immich-photo-backup'];
     expect(immich.ideas).toHaveLength(3);
-    expect(immich.ideas[2].body).toContain('the backups guide in this set covers a rotation of drives, a fireproof safe, a friend’s homelab and a cloud archive');
+    expect(immich.ideas[2].body).toContain('The backups guide in this set covers a rotation of drives, a fireproof safe, a friend’s homelab and a cloud archive');
     expect(immich.ideas.map((i) => i.body).join(' ')).not.toMatch(/Glacier|UL 125|rclone/);
   });
   it('plex-and-jellyfin shows converting a .mkv for Mac, Windows and Linux (#0766)', () => {

@@ -1264,7 +1264,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'Backup settings on the phone, and the catch',
-        body: 'In the app, pick the albums to back up and turn on backup. By default it uploads only on Wi-Fi; Android can also be limited to while charging, and on iPhone Background App Refresh must be on (Low Power Mode pauses it). Immich is one copy of your photos, not a backup of them: if its disk dies, they are gone, so back up the library too: the backups guide in this set covers a rotation of drives, a fireproof safe, a friend’s homelab and a cloud archive.',
+        body: 'In the app, pick the albums to back up and turn on backup. By default it uploads only on Wi-Fi; Android can also be limited to while charging, and on iPhone Background App Refresh must be on (Low Power Mode pauses it). Immich is one copy of your photos, not a backup of them: if its disk dies, they are gone, so back up the library too. The backups guide in this set covers a rotation of drives, a fireproof safe, a friend’s homelab and a cloud archive.',
       },
     ],
     takeaway: 'Immich gets your photos off the cloud and onto a disk you own. Then back that disk up.',
