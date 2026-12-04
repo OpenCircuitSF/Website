@@ -1059,17 +1059,25 @@ describe('guide demos', () => {
   });
 
   // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
-  it('homelab backups: a fire takes the laptop and the homelab; a drive at a friend’s saves you', async () => {
+  it('homelab backups: a fire takes the laptop and the homelab; the monthly drive at a friend’s saves you, a month behind (#0767)', async () => {
     const r = render(BackupDisasterDemo);
     const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
     expect(h()).toBe('Files lost');
-    await fireEvent.click(r.getByRole('checkbox', { name: /Homelab machine/ }));
+    expect(r.container.textContent).toContain('You lose everything.');
+    await fireEvent.click(r.getByRole('checkbox', { name: /homelab machine/ }));
     expect(h()).toBe('Files lost');
-    await fireEvent.click(r.getByRole('checkbox', { name: /Drive at a friend’s/ }));
+    await fireEvent.click(r.getByRole('checkbox', { name: /at a friend’s or a storage unit/ }));
     expect(h()).toBe('You keep your files');
+    expect(r.container.textContent).toContain('You lose up to a month of changes.');
     expect(r.container.textContent).toContain('3-2-1 met');
     await fireEvent.click(r.getByRole('radio', { name: /stolen/ }));
     expect(h()).toBe('You keep your files');
+    expect(r.container.textContent).toContain('You lose at most a day of changes.');
+    await fireEvent.click(r.getByRole('radio', { name: /fire/ }));
+    await fireEvent.click(r.getByRole('checkbox', { name: /at a friend’s or a storage unit/ }));
+    await fireEvent.click(r.getByRole('checkbox', { name: /fireproof safe/ }));
+    expect(h()).toBe('You keep your files');
+    expect(r.container.textContent).toContain('3-2-1 not met yet');
     expect(r.getByRole('link', { name: /Syncthing/ }).getAttribute('href')).toBe('/guides/syncthing-file-sync');
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DISASTERS, EVENING, rule321, runEvening, survive, type Place } from './homelabCare';
+import { DISASTERS, EVENING, LOSS, destroyed, lossOf, rule321, runEvening, survive, type Place } from './homelabCare';
 
 describe('backups', () => {
   it('the laptop alone survives nothing but itself', () => {
@@ -38,6 +38,40 @@ describe('backups', () => {
   it('3-2-1 is met with laptop, homelab and one copy away', () => {
     expect(rule321(['laptop', 'homelab']).met).toBe(false);
     expect(rule321(['laptop', 'homelab', 'offsite'])).toEqual({ copies: 3, kinds: 3, away: 1, met: true });
+  });
+
+  it('the rotation: a dead drive costs a day, the weekly drive alone a week, a fire with only the monthly drive a month (#0767)', () => {
+    expect(survive('dead-drive', ['laptop', 'homelab', 'weekly', 'offsite'], true)).toMatchObject({ outcome: 'safe', lose: 'day' });
+    expect(survive('ransomware', ['laptop', 'weekly'], false)).toMatchObject({ outcome: 'safe', savedBy: ['weekly'], lose: 'week' });
+    expect(survive('fire', ['laptop', 'homelab', 'weekly', 'offsite'], true)).toMatchObject({ outcome: 'safe', savedBy: ['offsite'], lose: 'month' });
+    expect(survive('fire', ['laptop', 'homelab'], true).lose).toBe('all');
+    expect(LOSS.month.sentence).toBe('You lose up to a month of changes.');
+  });
+
+  it('the freshest surviving copy sets how much you lose (#0767)', () => {
+    expect(lossOf([])).toBe('all');
+    expect(lossOf(['offsite', 'weekly'])).toBe('week');
+    expect(lossOf(['safe', 'cloud'])).toBe('day');
+  });
+
+  it('a fireproof safe at home survives a fire but is not the copy away from home (#0767)', () => {
+    expect(survive('fire', ['laptop', 'homelab', 'safe'], true)).toMatchObject({ outcome: 'safe', savedBy: ['safe'], lose: 'month' });
+    expect(survive('fire', ['laptop', 'safe', 'cloud'], true).savedBy).toEqual(['safe', 'cloud']);
+    expect(rule321(['laptop', 'homelab', 'safe'])).toEqual({ copies: 3, kinds: 3, away: 0, met: false });
+  });
+
+  it('every unplugged drive survives ransomware; without older versions a deleted folder is a maybe (#0767)', () => {
+    expect(survive('ransomware', ['laptop', 'weekly', 'safe', 'cloud'], true).savedBy).toEqual(['weekly', 'safe', 'cloud']);
+    expect(survive('deleted', ['laptop', 'homelab', 'weekly'], false)).toMatchObject({ outcome: 'risky', savedBy: ['weekly'], lose: 'week' });
+  });
+
+  it('the picture: a fire wrecks every copy in the house except the safe (#0767)', () => {
+    const places: Place[] = ['laptop', 'homelab', 'weekly', 'safe', 'offsite'];
+    const fire = survive('fire', places, true);
+    expect(places.filter((p) => destroyed('fire', p, places, fire))).toEqual(['laptop', 'homelab', 'weekly']);
+    const stolen = survive('stolen', places, true);
+    expect(places.filter((p) => destroyed('stolen', p, places, stolen))).toEqual(['laptop']);
+    expect(destroyed('fire', 'cloud', places, fire)).toBe(false);
   });
 });
 

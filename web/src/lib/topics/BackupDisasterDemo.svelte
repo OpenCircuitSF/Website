@@ -1,7 +1,8 @@
 <script lang="ts">
-  // Homelab backups guide (#0760): choose where your copies live, pick a
-  // disaster, and see whether your files make it. Logic in homelabCare.ts.
-  import { DISASTERS, PLACES, rule321, survive, type Disaster, type Place } from './homelabCare';
+  // Homelab backups guide (#0760; rotation #0767): choose where your copies
+  // live, pick a disaster, and see whether your files make it and how much you
+  // lose. Logic in homelabCare.ts.
+  import { DISASTERS, LOSS, PLACES, destroyed, rule321, survive, type Disaster, type Place } from './homelabCare';
 
   let places = $state<Place[]>(['laptop']);
   let versions = $state(true);
@@ -13,33 +14,20 @@
   const heading = $derived(result.outcome === 'safe' ? 'You keep your files' : result.outcome === 'risky' ? 'Maybe' : 'Files lost');
   const disasterLabel = $derived(DISASTERS.find((d) => d.id === disaster)!.label);
 
-  // Which places the disaster itself destroys or reaches.
-  function destroyed(p: Place): boolean {
-    if (!places.includes(p)) return false;
-    if (result.savedBy.includes(p)) return false;
-    switch (disaster) {
-      case 'dead-drive':
-      case 'stolen':
-        return p === 'laptop';
-      case 'fire':
-        return p === 'laptop' || p === 'homelab';
-      default:
-        return true;
-    }
-  }
-
   function toggle(p: Place, on: boolean) {
     places = on ? PLACES.map((x) => x.id).filter((x) => x === p || places.includes(x)) : places.filter((x) => x !== p);
   }
 
-  const SHORT: Record<Place, string> = { laptop: 'Laptop', homelab: 'Homelab', offsite: 'Friend’s', cloud: 'Cloud' };
+  const SHORT: Record<Place, string> = { laptop: 'Laptop', homelab: 'Homelab', weekly: 'Weekly', safe: 'Safe', offsite: 'Friend’s', cloud: 'Online' };
   const POS: Record<Place, { x: number; y: number }> = {
-    laptop: { x: 40, y: 80 },
-    homelab: { x: 150, y: 80 },
-    offsite: { x: 330, y: 80 },
-    cloud: { x: 450, y: 40 },
+    laptop: { x: 20, y: 90 },
+    homelab: { x: 95, y: 90 },
+    weekly: { x: 170, y: 90 },
+    safe: { x: 245, y: 90 },
+    offsite: { x: 390, y: 90 },
+    cloud: { x: 500, y: 40 },
   };
-  const svgLabel = $derived(`${disasterLabel}: ${heading.toLowerCase()}. ${result.why}`);
+  const svgLabel = $derived(`${disasterLabel}: ${heading.toLowerCase()}. ${result.why} ${LOSS[result.lose].sentence}`);
 </script>
 
 <div class="bk">
@@ -68,18 +56,18 @@
     {/each}
   </div>
 
-  <svg viewBox="0 0 560 160" role="img" aria-label={svgLabel}>
-    <path d="M10 70 L140 15 L270 70 V150 H10 Z" class="house" />
-    <text x="140" y="60" class="txt faint">home</text>
+  <svg viewBox="0 0 600 170" role="img" aria-label={svgLabel}>
+    <path d="M10 70 L170 15 L330 70 V160 H10 Z" class="house" />
+    <text x="170" y="60" class="txt faint">home</text>
     {#each PLACES as p (p.id)}
       {@const pos = POS[p.id]}
       {@const on = places.includes(p.id)}
-      {@const dead = destroyed(p.id)}
+      {@const dead = destroyed(disaster, p.id, places, result)}
       {@const saved = result.savedBy.includes(p.id)}
       <rect
         x={pos.x}
         y={pos.y}
-        width="90"
+        width="70"
         height="44"
         rx="5"
         class="box"
@@ -87,9 +75,9 @@
         class:dead
         class:saved
       />
-      <text x={pos.x + 45} y={pos.y + 26} class="txt" class:muted={!on}>{SHORT[p.id]}</text>
+      <text x={pos.x + 35} y={pos.y + 26} class="txt" class:muted={!on}>{SHORT[p.id]}</text>
       {#if dead}
-        <path d="M{pos.x + 25} {pos.y + 6} l40 32 M{pos.x + 65} {pos.y + 6} l-40 32" class="cross" />
+        <path d="M{pos.x + 15} {pos.y + 6} l40 32 M{pos.x + 55} {pos.y + 6} l-40 32" class="cross" />
       {/if}
     {/each}
   </svg>
@@ -97,16 +85,21 @@
   <div class="result {result.outcome}" aria-live="polite">
     <h3>{heading}</h3>
     <p>{result.why}</p>
+    <p>{LOSS[result.lose].sentence}</p>
     <p>
       {r321.copies} copies, {r321.kinds} kinds of storage, {r321.away} away from home: {r321.met ? '3-2-1 met' : '3-2-1 not met yet'}
     </p>
   </div>
 
   <table>
-    <caption>Every disaster</caption>
+    <caption>Every disaster, and how much you lose</caption>
     <tbody>
       {#each all as row (row.d.id)}
-        <tr><th scope="row">{row.d.label}</th><td class={row.s.outcome}>{row.s.outcome === 'safe' ? 'safe' : row.s.outcome === 'risky' ? 'maybe' : 'lost'}</td></tr>
+        <tr
+          ><th scope="row">{row.d.label}</th><td class={row.s.outcome}>{row.s.outcome === 'safe' ? 'safe' : row.s.outcome === 'risky' ? 'maybe' : 'lost'}</td><td
+            >{LOSS[row.s.lose].short}</td
+          ></tr
+        >
       {/each}
     </tbody>
   </table>
@@ -178,7 +171,7 @@ restic -r sftp:you@homelab.local:/srv/restic backup ~/Documents`}</code
   svg {
     display: block;
     width: 100%;
-    max-width: 560px;
+    max-width: 600px;
     margin: 0 auto var(--space-3);
   }
   .house {
