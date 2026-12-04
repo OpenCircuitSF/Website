@@ -61,7 +61,7 @@ Use this before every prompt:
 > kind, including Espressif, Arduino, PlatformIO, USB-IF, Bluetooth and WiFi
 > logos, the Raspberry Pi raspberry, and Volumio, Spotify and Apple marks; the
 > Tailscale, Plex, Jellyfin, Immich, Syncthing, Home Assistant, Grafana,
-> Windows, Anthropic and Claude marks; and none on parts, tools, devices or
+> Windows, Anthropic and Claude marks; the Zigbee, Thread and Matter marks; and none on parts, tools, devices or
 > packaging. No real people and no faces; a
 > fingertip or hand is fine. Not a product photo of any real, identifiable
 > product or its packaging; boards and tools are generic and unbranded.
@@ -673,7 +673,7 @@ Use the shared STYLE block. A plain unbranded laptop in the middle band with a s
 - **Hook:** A cloud-only light stops answering when the internet drops, and for good when its maker shuts down. Mark each device in a small house as cloud or local, cut the internet, and see what still works.
 - **Output:** `internal/seo/cardassets/guides/homelab-local-first-devices.png`, 1200×630 PNG
 
-Use the shared STYLE block. A simple house outline in thin glowing lines across the middle band, holding a small plain box-shaped computer with a short stick plugged into its side, joined by short bright lines to a plain bulb, a small door sensor and a round wall dial. Outside the house to the right, a soft cloud shape hangs dim and disconnected, its single line broken. No logos, no labels, no text.
+Use the shared STYLE block. A simple house outline in thin glowing lines across the middle band, holding a small plain box-shaped computer with a short plain stick plugged into its side, joined by short bright lines to a plain bulb, a small door sensor and a plain round wall dial, all generic and unbranded. Outside the house to the right but inside the frame, a soft cloud shape hangs dim and disconnected, its single line broken. Plain near-black ground, no props. No logos or radio-standard marks, no labels, no text.
 
 ### homelab-sensors-at-home
 
@@ -681,7 +681,7 @@ Use the shared STYLE block. A simple house outline in thin glowing lines across 
 - **Hook:** An automation can only react to what something measures. Place a few sensors around a small home and see which everyday questions they answer, and which spots give bad readings.
 - **Output:** `internal/seo/cardassets/guides/homelab-sensors-at-home.png`, 1200×630 PNG
 
-Use the shared STYLE block. A top-down floor plan of a small home in thin glowing lines across the middle band, four rooms, with a handful of small plain round sensor pucks placed on walls, a door frame and the floor by a sink, each giving off a soft ring of light. No labels, no numbers, no logos or text.
+Use the shared STYLE block. A top-down floor plan of a small home in thin glowing lines across the middle band, four rooms, with a handful of small plain round sensor pucks placed on walls, a door frame and the floor by a sink, each giving off a soft ring of light. Rooms drawn with simple outlines only, almost no furniture. No labels, no numbers, no logos or text.
 
 ### homelab-history-to-automations
 
@@ -689,4 +689,4 @@ Use the shared STYLE block. A top-down floor plan of a small home in thin glowin
 - **Hook:** One data point makes a crude rule. Arriving home, after more than 30 minutes away, after sunset: together they make a useful one. Step through a day and see when the lights come on.
 - **Output:** `internal/seo/cardassets/guides/homelab-history-to-automations.png`, 1200×630 PNG
 
-Use the shared STYLE block. Three soft glowing line graphs stacked across the middle band, each with a regular rise and fall, and a thin vertical line of light crossing all three at one point where they line up. To the right, a small house outline at dusk with one warm window lit. No numbers, no labels, no logos or text.
+Use the shared STYLE block. Three soft glowing line graphs stacked across the middle band, each with a regular rise and fall, and a thin vertical line of light crossing all three at one point where they line up. The graphs are bare curves: no axes, axis labels, tick marks, gridlines or numbers. To the right, well inside the frame, a small house drawn as a simple glowing line outline with one window lit in soft amber. Flat line art on a plain near-black ground: no hands, tools, breadboards, components or other props, and no city, skyline, bridge, trees or landscape. No numbers, no labels, no logos or text.
