@@ -582,3 +582,29 @@ Use the shared STYLE block. Three plain dark rectangular panels side by side acr
 - **Output:** `internal/seo/cardassets/guides/pi-rgb-matrix-power.png`, 1200×630 PNG
 
 Use the shared STYLE block. One plain dark rectangular panel in the middle band glowing an even, bright white, fed by two thick wires, one red and one black, from a plain metal-box power supply left of centre, shown whole with clear dark space between it and the left edge (no labels, stickers or warning symbols on it). A tiny bare board sits below it, joined only by a thin black ground wire. Simple and uncluttered, large dark areas, no numbers or text.
+
+## Set: Homelab
+
+### homelab-what-is-it
+
+- **Title:** A homelab is just a computer that works for you at home
+- **Hook:** No rack, no server room. An old laptop, a used mini PC, a Raspberry Pi or a Mac mini can stream your films, back up your photos and run the house. Pick one and see what it costs to leave on.
+- **Output:** `internal/seo/cardassets/guides/homelab-what-is-it.png`, 1200×630 PNG
+
+Use the shared STYLE block. Isometric line art: a plain bookshelf in the middle band holding four small generic, unbranded computers side by side, an open old laptop, a small box-shaped mini PC, a tiny bare board and a low square desktop box, each with one small glowing green status light. Thin glowing traces run from them to a few soft icon-like shapes floating above (a film frame, a photo, a folder, a house outline), drawn as simple outlines. No rack, no server cabinet. Large calm dark areas, no logos or text.
+
+### homelab-always-on-server
+
+- **Title:** Setting up a cheap computer as an always-on server
+- **Hook:** A server that sleeps at night, stays off after a power cut or changes address when the router restarts isn’t much of a server. Switch each setting off and see what breaks.
+- **Output:** `internal/seo/cardassets/guides/homelab-always-on-server.png`, 1200×630 PNG
+
+Use the shared STYLE block. Moody macro photograph: a small, plain, unbranded mini PC sitting alone on a shelf at night beside a generic home router, a single steady green power light glowing on its front, one network cable between them catching green rim light. Through a dark window behind, a faint crescent moon. No screen, no keyboard, no people, no logos or text.
+
+### tailscale-homelab
+
+- **Title:** Tailscale: reach your homelab from anywhere, for free
+- **Hook:** Watch your own films or check Home Assistant from your phone away from home, without opening a single port on your router. Compare port forwarding with a tailnet and see who can reach what.
+- **Output:** `internal/seo/cardassets/guides/tailscale-homelab.png`, 1200×630 PNG
+
+Use the shared STYLE block. Flat vector diagram: a simple house outline on the right holding two small generic boxes; on the left a plain phone and an open laptop with no markings. Glowing green dotted paths link all four devices into one loop that passes over the house's roof, not through its door; the door is drawn shut with a small closed padlock shape. A few faint dark dots outside the loop are not connected. No brand marks or logos of any VPN, phone or computer maker, no text.
