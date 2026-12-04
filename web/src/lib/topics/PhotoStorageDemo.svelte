@@ -63,9 +63,9 @@
   <p class="caption">Install, from Immich’s docs</p>
   <pre><code>mkdir immich-app && cd immich-app
 wget -O docker-compose.yml https://github.com/immich-app/immich/releases/latest/download/docker-compose.yml
-wget -O .env https://github.com/immich-app/immich/releases/latest/download/example.env
-docker compose up -d</code></pre>
-  <p class="note">Edit .env first: UPLOAD_LOCATION (where photos go), DB_PASSWORD, and TZ.</p>
+wget -O .env https://github.com/immich-app/immich/releases/latest/download/example.env</code></pre>
+  <p class="note">Edit .env: UPLOAD_LOCATION (where photos go), DB_PASSWORD, and TZ. Then start it:</p>
+  <pre><code>docker compose up -d</code></pre>
   <p class="note">A simplified model that keeps 10% of the disk free.</p>
 </div>
 

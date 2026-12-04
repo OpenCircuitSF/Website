@@ -76,9 +76,10 @@
   <p>Sync is not a backup: a deleted file is deleted everywhere. <a href="/guides/homelab-backups">Back up every computer in the house</a></p>
   <p class="caption">On the homelab box</p>
   <pre><code>sudo apt install syncthing
-sudo systemctl enable --now syncthing@$USER.service
-ssh -L 8384:localhost:8384 you@homelab.local</code></pre>
-  <p class="note">Then open http://localhost:8384 on your laptop to reach the box’s Syncthing page.</p>
+sudo systemctl enable --now syncthing@$USER.service</code></pre>
+  <p class="caption">Then, on your laptop</p>
+  <pre><code>ssh -L 8384:localhost:8384 you@homelab.local</code></pre>
+  <p class="note">Leave that running and open http://localhost:8384 on your laptop to reach the box’s Syncthing page.</p>
   <p class="note">A simplified model: one file, and devices sync the moment they can reach each other.</p>
 </div>
 

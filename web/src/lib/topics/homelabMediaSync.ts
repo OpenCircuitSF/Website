@@ -305,6 +305,19 @@ export function summarize(s: SyncState): SyncSummary {
     };
   }
   const newest = Math.max(...all.map((d) => d.file.id));
+  const head = all.find((d) => d.file.id === newest)!.file;
+  // A device whose edit the newest version does not include has diverged: a
+  // conflict file appears when the two next reach each other.
+  const diverged = ORDER.filter((d) => !head.history.includes(s.devices[d].file.id));
+  if (diverged.length) {
+    const authors = [...new Set(diverged.map((d) => s.devices[d].file.by))].map((d) => `the ${lower(d)}’s`).join(' and ');
+    return {
+      title: 'A conflict is coming',
+      tone: 'meh',
+      body: `${authors.charAt(0).toUpperCase() + authors.slice(1)} edit and the ${lower(head.by)}’s edit were made out of reach of each other. When devices holding them next connect, Syncthing keeps the newer edit and saves the older one as a .sync-conflict file.`,
+      behind: diverged,
+    };
+  }
   const behind = ORDER.filter((d) => s.devices[d].file.id !== newest);
   if (behind.length) {
     const names = behind.map((d) => `the ${lower(d)}`);

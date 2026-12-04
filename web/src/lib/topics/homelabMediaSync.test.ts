@@ -189,6 +189,17 @@ describe('syncthing sync model', () => {
     expect(summarize(s).title).toBe('Conflict: both edits kept');
   });
 
+  it('an offline edit the others never saw is a coming conflict, not an older copy', () => {
+    let s = setOnline(initialSync(), 'laptop', false);
+    s = editOn(s, 'laptop');
+    s = editOn(s, 'phone');
+    const sum = summarize(s);
+    expect(sum.title).toBe('A conflict is coming');
+    expect(sum.behind).toEqual(['laptop']);
+    s = setOnline(s, 'laptop', true);
+    expect(summarize(s).title).toBe('Conflict: both edits kept');
+  });
+
   it('two edits on one device are not a conflict', () => {
     let s = setOnline(initialSync(), 'phone', false);
     s = editOn(s, 'phone');
