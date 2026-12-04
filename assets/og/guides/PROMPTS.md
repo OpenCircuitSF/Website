@@ -608,3 +608,27 @@ Use the shared STYLE block. Moody macro photograph: a small, plain, unbranded mi
 - **Output:** `internal/seo/cardassets/guides/tailscale-homelab.png`, 1200×630 PNG
 
 Use the shared STYLE block. Flat vector diagram: a simple house outline on the right holding two small generic boxes; on the left a plain phone and an open laptop with no markings. Glowing green dotted paths link all four devices into one loop that passes over the house's roof, not through its door; the door is drawn shut with a small closed padlock shape. A few faint dark dots outside the loop are not connected. No brand marks or logos of any VPN, phone or computer maker, no text.
+
+### plex-and-jellyfin
+
+- **Title:** Your own streaming service: Plex and Jellyfin side by side
+- **Hook:** Both can read the same media folder on one small computer. Plex has apps on nearly every TV; Jellyfin is free, open source and needs no account. Run both.
+- **Output:** `internal/seo/cardassets/guides/plex-and-jellyfin.png`, 1200×630 PNG
+
+Use the shared STYLE block. Isometric line-art render: a small plain box computer in the middle band with one glowing folder above it, and two thin streams of light leaving the folder in different directions, one to a plain wall-mounted TV screen on the left glowing with abstract soft shapes, one to a plain phone on the right. Large dark areas, no logos, no play-button marks, no text.
+
+### immich-photo-backup
+
+- **Title:** Your own photo backup, off the cloud
+- **Hook:** Immich backs up every phone in the house to a computer you own, with search, faces and shared albums. See how long a disk lasts for your household’s photos.
+- **Output:** `internal/seo/cardassets/guides/immich-photo-backup.png`, 1200×630 PNG
+
+Use the shared STYLE block. Moody macro photography: a stack of blank square photo prints fanning out of a plain phone lying face-up and drifting as faint glowing squares toward a small plain hard drive at the right of the middle band. Prints show only soft abstract colour, no faces or people. No logos or text.
+
+### syncthing-file-sync
+
+- **Title:** Syncthing: your files on every device, no cloud in the middle
+- **Hook:** Syncthing keeps a folder the same on your laptop, your phone and your homelab box, directly between them. No account, no server in the middle, no monthly fee.
+- **Output:** `internal/seo/cardassets/guides/syncthing-file-sync.png`, 1200×630 PNG
+
+Use the shared STYLE block. Flat vector diagram: three plain devices, a laptop, a phone and a small box computer, at the corners of a triangle in the middle band, joined by glowing green lines, with one small document icon travelling along a line. A faint second document icon beside one device, slightly offset, hints at a copy. No logos, no text, plenty of negative space.

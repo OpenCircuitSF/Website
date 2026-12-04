@@ -84,6 +84,10 @@ import RgbPowerDemo from './RgbPowerDemo.svelte';
 import HomelabMachineDemo from './HomelabMachineDemo.svelte';
 import AlwaysOnDemo from './AlwaysOnDemo.svelte';
 import TailnetDemo from './TailnetDemo.svelte';
+// Homelab: Plex and Jellyfin, Immich, Syncthing (#0759)
+import MediaServerDemo from './MediaServerDemo.svelte';
+import PhotoStorageDemo from './PhotoStorageDemo.svelte';
+import SyncthingDemo from './SyncthingDemo.svelte';
 
 afterEach(cleanup);
 
@@ -967,5 +971,58 @@ describe('guide demos', () => {
     expect(r.container.textContent).toContain('ssh you@pi');
     expect(r.container.textContent).toContain('curl -fsSL https://tailscale.com/install.sh | sh');
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  // Homelab: Plex and Jellyfin, Immich, Syncthing (#0759)
+  it('media server: at home both free; away needs a pass for Plex; Jellyfin links Tailscale', async () => {
+    const r = render(MediaServerDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion')).toHaveLength(0);
+    expect(h()).toBe('At home, both are free');
+    await fireEvent.click(r.getByRole('radio', { name: 'Phone away from home' }));
+    expect(h()).toBe('Away from home: Jellyfin over Tailscale is free');
+    expect(r.container.textContent).toContain('Remote Watch Pass');
+    expect(r.getByRole('link', { name: /Tailscale/ }).getAttribute('href')).toBe('/guides/tailscale-homelab');
+    await fireEvent.click(r.getByRole('checkbox', { name: 'Plex Pass on the server' }));
+    expect(h()).toBe('Away from home: both work');
+    await fireEvent.click(r.getByRole('radio', { name: 'A file the player can’t play' }));
+    await fireEvent.click(r.getByRole('radio', { name: 'Raspberry Pi' }));
+    expect(h()).toBe('The server has to convert it, and a Pi can’t keep up');
+  });
+
+  it('photo storage: defaults last about 12 years; heavy use fills; backups link', async () => {
+    const r = render(PhotoStorageDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion')).toHaveLength(0);
+    expect(r.container.textContent).toContain('about 12 years');
+    expect(h()).toBe('Room for years');
+    await fireEvent.input(r.getByRole('slider', { name: /Photos per month/ }), { target: { value: '3000' } });
+    await fireEvent.input(r.getByRole('slider', { name: /Videos per month/ }), { target: { value: '200' } });
+    expect(h()).toBe('Fills within two years');
+    await fireEvent.click(r.getByRole('radio', { name: '8 TB' }));
+    expect(h()).toBe('Room for years');
+    expect(r.getByRole('link', { name: /Back up every computer/ }).getAttribute('href')).toBe('/guides/homelab-backups');
+    expect(r.container.querySelectorAll('.bar')).toHaveLength(11);
+  });
+
+  it('syncthing: a conflict appears; without the box the phone stays behind', async () => {
+    const r = render(SyncthingDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    const click = (name: string) => fireEvent.click(r.getByRole('button', { name }));
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion')).toHaveLength(0);
+    expect(h()).toBe('All in sync');
+    await click('Phone online');
+    await click('Edit notes.txt on Laptop');
+    await click('Edit notes.txt on Phone');
+    await click('Phone online');
+    expect(h()).toBe('Conflict: both edits kept');
+    expect(r.container.textContent).toContain('.sync-conflict-');
+    await click('Reset');
+    await click('Homelab box online');
+    await click('Phone online');
+    await click('Edit notes.txt on Laptop');
+    await click('Laptop online');
+    await click('Phone online');
+    expect(h()).toBe('Not in sync yet');
   });
 });

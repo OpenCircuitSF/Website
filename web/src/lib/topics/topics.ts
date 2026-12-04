@@ -1224,6 +1224,65 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ],
     takeaway: 'Install Tailscale on every device, keep the router closed, and reach your homelab by name from anywhere.',
   },
+  // Homelab: Plex and Jellyfin, Immich, Syncthing (#0759)
+  'plex-and-jellyfin': {
+    tryIt: 'Pick a situation and the computer the server runs on, and see how Plex and Jellyfin each handle it, and whether it costs anything.',
+    ideas: [
+      {
+        title: 'One folder, two servers',
+        body: 'Your homelab is any computer at home that works for you: an old laptop, a mini PC, a Raspberry Pi or a Mac mini. Put your movies and shows in one folder on it and point both Plex and Jellyfin at it. Neither copies your files, so running both costs a little memory and processor, not a second library. Name things the way both expect: Movies/Title (Year)/Title (Year).mkv, and Shows/Name (Year)/Season 01/Name (Year) S01E01.mkv. Both servers run as their own user, so make sure that user can read the folder.',
+      },
+      {
+        title: 'What each does best',
+        body: 'Plex has polished apps on almost every TV and streaming stick and makes sharing with family easy, but it needs a Plex account, and streaming your own videos from outside your home needs a Plex Pass on the server or a Remote Watch Pass for each viewer (since April 2025; at home it is free). Jellyfin is free and open source, needs no account with any company, keeps everything on your network and puts nothing behind a subscription. Away from home, reach it over Tailscale (see the Tailscale guide in this set) for free. That is why running both makes sense: Plex for the TV and the family, Jellyfin for you, anywhere.',
+      },
+      {
+        title: 'Direct play is easy, converting is hard',
+        body: 'When the TV or phone can play the file as it is, the server just sends it, and even a Raspberry Pi does that. When it can’t, the server converts the video on the fly (transcoding). A processor alone struggles; a graphics chip built for it does it easily. Jellyfin uses hardware transcoding for free; in Plex it is a Plex Pass feature. A Pi can’t keep up, so pick formats your players handle.',
+      },
+    ],
+    takeaway: 'Keep one well-named media folder and run both: Plex for the TVs and the family, Jellyfin for free streaming anywhere over Tailscale.',
+  },
+  'immich-photo-backup': {
+    tryIt: 'Set how many photos and videos your household takes each month and the disk you have, and see how many years until it fills.',
+    ideas: [
+      {
+        title: 'Your own photo library',
+        body: 'Immich is a self-hosted photo and video library with phone apps for iPhone and Android that back up new photos automatically to a computer you own. It has a timeline, search by what is in a picture, faces grouped by person, shared albums, and partner sharing so a household sees each other’s photos.',
+      },
+      {
+        title: 'Installing it',
+        body: 'Immich runs in Docker. Follow its own instructions: download its docker-compose.yml and example.env, set where the photos go (UPLOAD_LOCATION), a database password and your time zone in .env, then docker compose up -d. It wants a 64-bit Linux computer with 6 GB of memory or more (4 GB works with the machine-learning features turned off) and runs on Intel and ARM machines. Keep the database on a local disk, not a network share. Sign in to the web page, then point the phone app at the server.',
+      },
+      {
+        title: 'Backup settings on the phone, and the catch',
+        body: 'In the app, pick the albums to back up and turn on backup. By default it uploads only on Wi-Fi; Android can also be limited to while charging, and on iPhone Background App Refresh must be on (Low Power Mode pauses it). Immich is one copy of your photos, not a backup of them: if its disk dies, they are gone, so back up the library too (see the backups guide in this set).',
+      },
+    ],
+    takeaway: 'Immich gets your photos off the cloud and onto a disk you own. Then back that disk up.',
+  },
+  'syncthing-file-sync': {
+    tryIt: 'Take devices offline, edit notes.txt on two of them, bring them back, and watch what syncs. Then turn the homelab box off and try again.',
+    ideas: [
+      {
+        title: 'A folder that stays the same everywhere',
+        body: 'Syncthing keeps a folder identical on your devices, sending changes directly between them, encrypted. There is no account, no company server and no fee. Each device has a long device ID; add each other’s IDs, then share a folder. Install it on your laptop, your homelab box and your phone. Its web page is at localhost:8384.',
+      },
+      {
+        title: 'On your phone',
+        body: 'On Android, the original Syncthing app was discontinued in December 2024; Syncthing’s own site now lists community apps, Syncthing-Fork and BasicSync. On iPhone there is no official app; Synctrain (listed on Syncthing’s site) and Möbius Sync are third-party apps.',
+      },
+      {
+        title: 'Why the always-on box helps',
+        body: 'Two devices only sync when both are on and can reach each other. A laptop and a phone are rarely on together at home, so a change waits. An always-on homelab box in the middle takes every change and hands it on later. Folders can be Send & Receive, Send Only (changes go out, nothing comes in) or Receive Only, useful for a box that only keeps a copy. File versioning keeps old copies in a .stversions folder, but it is off until you turn it on.',
+      },
+      {
+        title: 'Conflicts, and why sync is not a backup',
+        body: 'If the same file changes on two devices before they sync, Syncthing keeps the newer one and renames the other to name.sync-conflict-date-time-device.ext on every device, so nothing is lost; open both and merge by hand. But a deletion syncs too: delete a file on one device and it is gone from all of them. Keep a real backup (see the backups guide in this set).',
+      },
+    ],
+    takeaway: 'Put Syncthing on every device and on the always-on box, turn on versioning, and still keep a backup.',
+  },
 };
 
 export const TOPICS: Topic[] = TOPIC_GUIDES.map((m) => {

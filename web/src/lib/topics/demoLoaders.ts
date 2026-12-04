@@ -79,4 +79,8 @@ export const TOPIC_DEMOS: Readonly<Record<string, () => Promise<DemoModule>>> = 
   'homelab-what-is-it': () => import('./HomelabMachineDemo.svelte'),
   'homelab-always-on-server': () => import('./AlwaysOnDemo.svelte'),
   'tailscale-homelab': () => import('./TailnetDemo.svelte'),
+  // Homelab: Plex and Jellyfin, Immich, Syncthing (#0759)
+  'plex-and-jellyfin': () => import('./MediaServerDemo.svelte'),
+  'immich-photo-backup': () => import('./PhotoStorageDemo.svelte'),
+  'syncthing-file-sync': () => import('./SyncthingDemo.svelte'),
 };
