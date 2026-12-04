@@ -43,10 +43,12 @@ export function survive(d: Disaster, places: readonly Place[], versions: boolean
         ? r('safe', backups, 'Any copy off the laptop brings your files back.')
         : r('lost', [], 'The laptop was the only copy.');
     case 'deleted':
+      if (backups.length === 0) return r('lost', [], 'The laptop was the only copy.');
       if (versions && backups.length > 0) return r('safe', backups, 'Backup tools keep older versions, so last week’s copy is still there.');
       if (!versions && has('offsite')) return r('risky', ['offsite'], 'Only if the drive was last updated before you deleted it.');
       return r('lost', [], 'A copy without older versions deletes the folder too.');
     case 'ransomware':
+      if (backups.length === 0) return r('lost', [], 'The laptop was the only copy.');
       if (has('offsite')) return r('safe', versions && has('cloud') ? ['offsite', 'cloud'] : ['offsite'], 'An unplugged drive can’t be reached.');
       if (has('cloud') && versions) return r('safe', ['cloud'], 'The cloud copy keeps older versions from before the attack.');
       if (has('homelab') && versions)

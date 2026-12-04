@@ -4,6 +4,9 @@ import { DISASTERS, EVENING, rule321, runEvening, survive, type Place } from './
 describe('backups', () => {
   it('the laptop alone survives nothing but itself', () => {
     for (const d of DISASTERS) expect(survive(d.id, ['laptop'], true).outcome, d.id).toBe('lost');
+    // With no backup at all, the reason is the missing copy, not the versions setting.
+    expect(survive('deleted', ['laptop'], true).why).toBe('The laptop was the only copy.');
+    expect(survive('ransomware', ['laptop'], true).why).toBe('The laptop was the only copy.');
   });
 
   it('a homelab copy survives a dead drive and theft but not a fire', () => {

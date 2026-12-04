@@ -32,6 +32,7 @@
     places = on ? PLACES.map((x) => x.id).filter((x) => x === p || places.includes(x)) : places.filter((x) => x !== p);
   }
 
+  const SHORT: Record<Place, string> = { laptop: 'Laptop', homelab: 'Homelab', offsite: 'Friend’s', cloud: 'Cloud' };
   const POS: Record<Place, { x: number; y: number }> = {
     laptop: { x: 40, y: 80 },
     homelab: { x: 150, y: 80 },
@@ -86,7 +87,7 @@
         class:dead
         class:saved
       />
-      <text x={pos.x + 45} y={pos.y + 26} class="txt" class:muted={!on}>{p.label.split(' ')[0]}</text>
+      <text x={pos.x + 45} y={pos.y + 26} class="txt" class:muted={!on}>{SHORT[p.id]}</text>
       {#if dead}
         <path d="M{pos.x + 25} {pos.y + 6} l40 32 M{pos.x + 65} {pos.y + 6} l-40 32" class="cross" />
       {/if}

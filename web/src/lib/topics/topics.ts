@@ -1222,7 +1222,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'Two ways in',
-        body: 'Claude Code runs commands on your machines over SSH from your own computer, the way you would. Home Assistant’s Model Context Protocol integration lets Claude read your device states (and, if you allow it, control the devices you expose). Add the integration under Settings, Devices and services, turn on its Read-only option to start, and connect Claude Code to the address Home Assistant shows under Settings, System, AI.',
+        body: 'Claude Code runs commands on your machines over SSH from your own computer, the way you would. Home Assistant’s Model Context Protocol integration lets Claude read your device states (and, if you allow it, control the devices you expose). Add the integration under Settings, Devices and services, turn on its Read-only option to start, and connect Claude Code to the address Home Assistant shows under Settings, System, AI. Claude Code only connects over HTTPS, so Home Assistant needs an https address first.',
       },
       {
         title: 'It asks before it changes anything',
