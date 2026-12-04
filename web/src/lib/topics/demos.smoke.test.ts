@@ -80,6 +80,9 @@ import PiBackupDemo from './PiBackupDemo.svelte';
 import ZeroAudioDemo from './ZeroAudioDemo.svelte';
 import RgbLayoutDemo from './RgbLayoutDemo.svelte';
 import RgbPowerDemo from './RgbPowerDemo.svelte';
+// Homelab: backups, Home Assistant, Grafana, Claude (#0760)
+import BackupDisasterDemo from './BackupDisasterDemo.svelte';
+import HaAutomationDemo from './HaAutomationDemo.svelte';
 
 afterEach(cleanup);
 
@@ -917,5 +920,36 @@ describe('guide demos', () => {
     expect(h()).toBe('Plenty of supply');
     expect(r.container.textContent).toContain('Never power panels from the Pi’s 5 V pin');
     expect(r.getByRole('link', { name: /Power budgets for LED strips/ }).getAttribute('href')).toBe('/guides/led-power-budget');
+  });
+
+  // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
+  it('homelab backups: a fire takes the laptop and the homelab; a drive at a friend’s saves you', async () => {
+    const r = render(BackupDisasterDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(h()).toBe('Files lost');
+    await fireEvent.click(r.getByRole('checkbox', { name: /Homelab machine/ }));
+    expect(h()).toBe('Files lost');
+    await fireEvent.click(r.getByRole('checkbox', { name: /Drive at a friend’s/ }));
+    expect(h()).toBe('You keep your files');
+    expect(r.container.textContent).toContain('3-2-1 met');
+    await fireEvent.click(r.getByRole('radio', { name: /stolen/ }));
+    expect(h()).toBe('You keep your files');
+    expect(r.getByRole('link', { name: /Syncthing/ }).getAttribute('href')).toBe('/guides/syncthing-file-sync');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('home automation: door only when nobody is home runs for the dog walker', async () => {
+    const r = render(HaAutomationDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    await fireEvent.click(r.getByRole('radio', { name: 'The front door opens' }));
+    await fireEvent.click(r.getByRole('radio', { name: 'Only when nobody is home' }));
+    const next = r.getByRole('button', { name: 'Next event' });
+    for (let i = 0; i < 3; i++) await fireEvent.click(next);
+    expect(h()).toContain('Runs:');
+    for (let i = 0; i < 2; i++) await fireEvent.click(next);
+    expect(h()).toContain('Stopped by the condition');
+    expect(r.container.textContent).toContain('Whole evening: Ran 1 time');
+    expect(r.getByRole('link', { name: /Tailscale/ }).getAttribute('href')).toBe('/guides/tailscale-homelab');
+    expect(r.getByRole('link', { name: /without the cloud/ }).getAttribute('href')).toBe('/guides/homelab-local-first-devices');
   });
 });

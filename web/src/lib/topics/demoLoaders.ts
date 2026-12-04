@@ -75,4 +75,7 @@ export const TOPIC_DEMOS: Readonly<Record<string, () => Promise<DemoModule>>> = 
   'pi-zero-audio-out': () => import('./ZeroAudioDemo.svelte'),
   'pi-rgb-matrix-basics': () => import('./RgbLayoutDemo.svelte'),
   'pi-rgb-matrix-power': () => import('./RgbPowerDemo.svelte'),
+  // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
+  'homelab-backups': () => import('./BackupDisasterDemo.svelte'),
+  'homelab-home-automation': () => import('./HaAutomationDemo.svelte'),
 };

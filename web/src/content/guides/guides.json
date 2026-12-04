@@ -29,6 +29,11 @@
       "id": "pi",
       "title": "Raspberry Pi",
       "blurb": "Setting up a Raspberry Pi without a screen, keeping it powered and its SD card healthy, and the projects we run on them: a streaming speaker and RGB LED panels."
+    },
+    {
+      "id": "homelab",
+      "title": "Homelab",
+      "blurb": "Running computers at home that work for you: an old laptop, a mini PC, a Raspberry Pi or a Mac mini, reached from anywhere with free tools, streaming your media, backing up your photos and files, and watching over the whole house."
     }
   ],
   "workshopGuides": [
@@ -783,6 +788,31 @@
       ],
       "post": "One 64×32 RGB LED panel at full white can pull about 4 A at 5 V. Pick the panel count, brightness and content and see the current, the supply size and the wire gauge it needs.",
       "set": "pi"
+    },
+    {
+      "slug": "homelab-backups",
+      "title": "Back up every computer in the house to your homelab",
+      "hook": "Three copies, two kinds of storage, one away from home. Point your Macs, Windows PCs and Linux boxes at one machine at home, then see which disasters your copies survive.",
+      "minutes": 5,
+      "tags": [
+        "homelab",
+        "backups"
+      ],
+      "post": "Back up every Mac, Windows PC and Linux box in the house to one machine at home, then keep a copy somewhere else. Pick where your copies live and see which disasters you survive.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-home-automation",
+      "title": "Your homelab is the foundation for home automation",
+      "hook": "An always-on computer you control is what makes home automation local and reliable, and Home Assistant is the clear choice to run on it. Build a first automation and watch an evening play out.",
+      "minutes": 5,
+      "tags": [
+        "homelab",
+        "Home Assistant",
+        "automation"
+      ],
+      "post": "A computer that’s always on at home is the foundation for home automation that keeps working when the internet doesn’t. Why Home Assistant is the clear choice to run on it, and a first automation to try.",
+      "set": "homelab"
     }
   ]
 }

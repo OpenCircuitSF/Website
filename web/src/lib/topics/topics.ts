@@ -1157,6 +1157,43 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ],
     takeaway: 'Budget about 4 A per 64×32 panel at full white, give them their own 5 V supply with thick wires to every panel, and share ground with the Pi.',
   },
+  // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
+  'homelab-backups': {
+    tryIt: 'Choose where your copies live and whether your backups keep older versions, then pick a disaster and see whether your files make it.',
+    ideas: [
+      {
+        title: 'Three copies, two kinds, one away',
+        body: 'The 3-2-1 rule: keep three copies of anything you care about (the original and two backups), on at least two kinds of storage, with one copy away from the house. A homelab machine is a good second copy because it is always on and backs everything up overnight; a drive at a friend’s or an encrypted cloud copy is the one that survives a fire or a burglary. Test a restore now and then: a backup you have never restored from is a guess.',
+      },
+      {
+        title: 'Point every computer at it',
+        body: 'A Mac backs up with Time Machine to a network folder: on another Mac, turn on File Sharing in System Settings, add a folder, and in its Advanced Options turn on “Share as a Time Machine backup destination”. A Linux box can offer the same thing with Samba and its fruit module (the settings are in the demo). On Windows, File History saves your files to a network location (Control Panel, System and Security, File History, Select drive); the newer Windows Backup app saves to OneDrive instead. On Linux, a scheduled restic or borg job sends encrypted, versioned backups over SSH.',
+      },
+      {
+        title: 'Back up the homelab too',
+        body: 'The homelab now holds things that exist nowhere else: your photo library, your Home Assistant backups, your synced folders. Copy those off site as well, to an external drive you swap with a friend or to an encrypted cloud copy with restic, so one house fire cannot take the originals and the backups together.',
+      },
+    ],
+    takeaway: 'Three copies, two kinds of storage, one away from home, with older versions kept. Then restore something to prove it works.',
+  },
+  'homelab-home-automation': {
+    tryIt: 'Pick a trigger, an optional condition and an action, then step through a simulated evening and see when the automation runs and when the condition stops it.',
+    ideas: [
+      {
+        title: 'The homelab is the foundation',
+        body: 'Home automation needs something that is always on, always home and always yours to decide what happens. A cloud app can do some of it, but when the internet or the company’s servers go down, so do your lights and rules, and every sensor reading leaves the house. A homelab machine (a Raspberry Pi, a mini PC, an old laptop) runs the automations locally, so they keep working offline, respond instantly and keep your data at home.',
+      },
+      {
+        title: 'Home Assistant is the clear choice',
+        body: 'Home Assistant is free, open source and runs entirely on your own machine. It works with almost every device and brand (thousands of integrations, from smart plugs and lights to TVs, speakers, thermostats and printers) and finds many of them on your network by itself during setup. A huge community writes integrations, answers questions and shares automations. The easy install is Home Assistant OS on a Raspberry Pi 4 or 5 or a small mini PC. If a box already runs other things, the container install works too, but it has no app store (Home Assistant’s name for its add-ons), so a few extras need setting up by hand.',
+      },
+      {
+        title: 'A first automation: trigger, condition, action',
+        body: 'Every automation has three parts. The trigger starts it: sunset, someone arriving home, a door opening. A condition is an optional check that must also be true: only after 10 pm, only when nobody is home. The action is what happens: a light turns on, your phone gets a notification. Build them under Settings, Automations and scenes, without writing code. Back up Home Assistant to another machine, and reach it from away over Tailscale rather than opening your router. Choosing devices that work locally, adding sensors, and using recorded history to decide what to automate each have their own guide.',
+      },
+    ],
+    takeaway: 'An always-on machine at home makes automation local and reliable; Home Assistant is the one to run on it. Every automation is a trigger, an optional condition and an action.',
+  },
 };
 
 export const TOPICS: Topic[] = TOPIC_GUIDES.map((m) => {

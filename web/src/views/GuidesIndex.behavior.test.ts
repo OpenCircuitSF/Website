@@ -25,6 +25,7 @@ describe('GuidesIndex sets', () => {
       'Soldering',
       'Components',
       'Raspberry Pi',
+      'Homelab',
       'Workshop guides',
     ]);
     const nav = screen.getByRole('navigation', { name: 'Filter guides' });
@@ -37,6 +38,7 @@ describe('GuidesIndex sets', () => {
       '/guides?set=soldering',
       '/guides?set=components',
       '/guides?set=pi',
+      '/guides?set=homelab',
     ]);
     expect(links[0].getAttribute('aria-current')).toBe('page');
   });

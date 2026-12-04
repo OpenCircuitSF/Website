@@ -582,3 +582,21 @@ Use the shared STYLE block. Three plain dark rectangular panels side by side acr
 - **Output:** `internal/seo/cardassets/guides/pi-rgb-matrix-power.png`, 1200×630 PNG
 
 Use the shared STYLE block. One plain dark rectangular panel in the middle band glowing an even, bright white, fed by two thick wires, one red and one black, from a plain metal-box power supply left of centre, shown whole with clear dark space between it and the left edge (no labels, stickers or warning symbols on it). A tiny bare board sits below it, joined only by a thin black ground wire. Simple and uncluttered, large dark areas, no numbers or text.
+
+## Set: Homelab
+
+### homelab-backups
+
+- **Title:** Back up every computer in the house to your homelab
+- **Hook:** Three copies, two kinds of storage, one away from home. Point your Macs, Windows PCs and Linux boxes at one machine at home, then see which disasters your copies survive.
+- **Output:** `internal/seo/cardassets/guides/homelab-backups.png`, 1200×630 PNG
+
+Use the shared STYLE block. A plain unbranded laptop on the left of the middle band, with three thin glowing lines running from it: one to a small, plain box-shaped computer beside it, one to a small external drive set apart on the right, and one rising to a soft, simple cloud shape. Large dark areas, no labels, no logos or text.
+
+### homelab-home-automation
+
+- **Title:** Your homelab is the foundation for home automation
+- **Hook:** An always-on computer you control is what makes home automation local and reliable, and Home Assistant is the clear choice to run on it. Build a first automation and watch an evening play out.
+- **Output:** `internal/seo/cardassets/guides/homelab-home-automation.png`, 1200×630 PNG
+
+Use the shared STYLE block. A simple house outline in thin glowing lines across the middle band, resting on one small plain box-shaped computer drawn at its base like a foundation stone; a few small unbranded devices inside (a light bulb, a door, a small speaker) are each joined by a faint line down to it. A warm light glows over the door. No screens with text, no logos.
