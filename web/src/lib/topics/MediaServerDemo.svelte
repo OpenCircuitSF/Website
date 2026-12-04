@@ -1,12 +1,35 @@
 <script lang="ts">
   // Plex and Jellyfin guide (#0759): pick a situation and the server box, and
-  // see how each server handles it and whether it is free. Logic in
+  // see how each server handles it and whether it is free. Below it (#0766),
+  // pick what's inside a .mkv and see how to convert it once. Logic in
   // homelabMediaSync.ts.
-  import { BOXES, SITUATIONS, directPlay, mediaVerdict, type BoxId, type Outcome, type SituationId } from './homelabMediaSync';
+  import {
+    AUDIO_IN,
+    BOXES,
+    SITUATIONS,
+    SUBS_IN,
+    TARGETS,
+    VIDEO_IN,
+    convertPlan,
+    directPlay,
+    mediaVerdict,
+    type AudioIn,
+    type BoxId,
+    type Outcome,
+    type SituationId,
+    type SubsIn,
+    type Target,
+    type VideoIn,
+  } from './homelabMediaSync';
 
   let situation = $state<SituationId>('tvHome');
   let box = $state<BoxId>('miniPc');
   let plexPass = $state(false);
+  let vin = $state<VideoIn>('h264');
+  let ain = $state<AudioIn>('dts');
+  let sin = $state<SubsIn>('none');
+  let target = $state<Target>('h264');
+  const c = $derived(convertPlan(vin, ain, sin, target));
 
   const v = $derived(mediaVerdict(situation, plexPass, box));
   const direct = $derived(directPlay(situation));
@@ -93,6 +116,46 @@ Shows/Severance (2022)/Season 01/Severance (2022) S01E01.mkv</code></pre>
   <p class="caption">Install Jellyfin on Debian or Ubuntu</p>
   <pre><code>curl https://repo.jellyfin.org/install-debuntu.sh | sudo bash</code></pre>
   <p class="note">Plex Media Server installs from the download page on plex.tv. Plex answers on port 32400 and Jellyfin on port 8096.</p>
+  <section class="convert" aria-label="Convert a .mkv once">
+    <p class="lead">Convert a .mkv once, so the server can just send it</p>
+    <p class="group">Video inside</p>
+    <div class="opts" role="radiogroup" aria-label="Video inside">
+      {#each VIDEO_IN as x (x.id)}
+        <button type="button" role="radio" aria-checked={vin === x.id} class:on={vin === x.id} onclick={() => (vin = x.id)}>{x.label}</button>
+      {/each}
+    </div>
+    <p class="group">Audio inside</p>
+    <div class="opts" role="radiogroup" aria-label="Audio inside">
+      {#each AUDIO_IN as x (x.id)}
+        <button type="button" role="radio" aria-checked={ain === x.id} class:on={ain === x.id} onclick={() => (ain = x.id)}>{x.label}</button>
+      {/each}
+    </div>
+    <p class="group">Subtitles inside</p>
+    <div class="opts" role="radiogroup" aria-label="Subtitles inside">
+      {#each SUBS_IN as x (x.id)}
+        <button type="button" role="radio" aria-checked={sin === x.id} class:on={sin === x.id} onclick={() => (sin = x.id)}>{x.label}</button>
+      {/each}
+    </div>
+    <p class="group">Convert to an .mp4 with</p>
+    <div class="opts" role="radiogroup" aria-label="Convert to">
+      {#each TARGETS as x (x.id)}
+        <button type="button" role="radio" aria-checked={target === x.id} class:on={target === x.id} onclick={() => (target = x.id)}>{x.label}</button>
+      {/each}
+    </div>
+
+    <div class="result {c.tone}" aria-live="polite">
+      <h4>{c.title}</h4>
+      <p>{c.before}</p>
+      <p>{c.body}</p>
+      <p><strong>HandBrake:</strong> {c.handbrake}</p>
+    </div>
+    <p class="caption">ffmpeg: one line on Mac, Windows or Linux</p>
+    <pre><code>{c.ffmpeg}</code></pre>
+    {#if c.subtitles}
+      <p class="caption">Keep the text subtitles beside the film</p>
+      <pre><code>{c.subtitles}</code></pre>
+    {/if}
+  </section>
   <p class="note">A simplified model: real results depend on your apps, files and network.</p>
 </div>
 
@@ -216,6 +279,19 @@ Shows/Severance (2022)/Season 01/Severance (2022) S01E01.mkv</code></pre>
   }
   h3 {
     margin: 0 0 var(--space-1);
+  }
+  h4 {
+    margin: 0 0 var(--space-1);
+  }
+  .convert {
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: var(--border-w) solid var(--border);
+  }
+  .lead {
+    margin: 0 0 var(--space-2);
+    font-weight: 600;
+    font-size: var(--fs-md);
   }
   .result p {
     margin: 0 0 var(--space-2);

@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AUDIO_IN,
   BOXES,
   DEVICES,
   SITUATIONS,
+  SUBS_IN,
+  TARGETS,
+  VIDEO_IN,
   conflictName,
+  convertPlan,
   directPlay,
   editOn,
   initialSync,
@@ -88,6 +93,100 @@ describe('plex and jellyfin', () => {
           expect(v.plex.text.length).toBeGreaterThan(0);
           expect(v.jellyfin.text.length).toBeGreaterThan(0);
         }
+  });
+});
+
+describe('converting a .mkv (#0766)', () => {
+  const OUT = '-movflags +faststart "Arrival (2016).mp4"';
+
+  it('H.264 with AAC is a remux: both copied, ffmpeg not HandBrake', () => {
+    const c = convertPlan('h264', 'aac', 'none', 'h264');
+    expect(c).toMatchObject({ kind: 'remux', tone: 'good', title: 'Remux: seconds, nothing lost', subtitles: null });
+    expect(c.ffmpeg).toBe(`ffmpeg -i "Arrival (2016).mkv" -map 0:v:0 -map 0:a:0 -c:v copy -c:a copy ${OUT}`);
+    expect(c.handbrake).toBe('HandBrake always re-encodes the video, so use ffmpeg for this one.');
+    expect(c.before).toContain('already plays almost everywhere');
+  });
+
+  it('H.264 with AC-3, DTS or TrueHD copies the video and converts the audio to AAC stereo', () => {
+    for (const a of ['ac3', 'dts', 'truehd'] as const) {
+      const c = convertPlan('h264', a, 'none', 'h264');
+      expect(c.kind).toBe('audio');
+      expect(c.title).toBe('Copy the video, convert the audio');
+      expect(c.ffmpeg).toContain('-c:v copy -c:a aac -ac 2 -b:a 192k');
+      expect(c.before).toContain('Chrome and Firefox can’t play the audio');
+    }
+    expect(convertPlan('h264', 'dts', 'none', 'h264').body).toContain('DTS becomes AAC stereo');
+  });
+
+  it('HEVC is re-encoded for H.264 and copied for HEVC', () => {
+    const toH264 = convertPlan('hevc', 'aac', 'none', 'h264');
+    expect(toH264).toMatchObject({ kind: 'reencode', tone: 'meh', title: 'Re-encode to H.264: slow, but only once' });
+    expect(toH264.ffmpeg).toContain('-c:v libx264 -crf 22 -preset medium -pix_fmt yuv420p -c:a copy');
+    expect(toH264.handbrake).toContain('Fast 1080p30');
+    expect(toH264.before).toContain('many web browsers can’t play HEVC');
+    const keep = convertPlan('hevc', 'aac', 'none', 'hevc');
+    expect(keep.kind).toBe('remux');
+    expect(keep.ffmpeg).toContain('-c:v copy');
+  });
+
+  it('H.264 stays H.264 even when the target is HEVC', () => {
+    const c = convertPlan('h264', 'aac', 'none', 'hevc');
+    expect(c.kind).toBe('remux');
+    expect(c.body).toContain('It is already H.264, which plays everywhere, so keep it');
+  });
+
+  it('DivX or Xvid is always re-encoded; HEVC uses libx265, the hvc1 tag and the 4K HEVC preset', () => {
+    const c = convertPlan('older', 'ac3', 'none', 'hevc');
+    expect(c.kind).toBe('reencode');
+    expect(c.title).toBe('Re-encode to HEVC: slow, but only once');
+    expect(c.ffmpeg).toBe(
+      `ffmpeg -i "Arrival (2016).mkv" -map 0:v:0 -map 0:a:0 -c:v libx265 -crf 22 -preset medium -tag:v hvc1 -c:a aac -ac 2 -b:a 192k ${OUT}`,
+    );
+    expect(c.handbrake).toContain('Fast 2160p60 4K HEVC');
+    expect(c.before).toContain('no web browser plays DivX or Xvid');
+    expect(convertPlan('older', 'aac', 'none', 'h264').kind).toBe('reencode');
+  });
+
+  it('PGS subtitles are burned in, which forces a re-encode even for H.264', () => {
+    const c = convertPlan('h264', 'aac', 'pgs', 'h264');
+    expect(c.kind).toBe('reencode');
+    expect(c.ffmpeg).toContain('-filter_complex "[0:v:0][0:s:0]overlay[v]" -map "[v]" -map 0:a:0 -c:v libx264');
+    expect(c.ffmpeg).not.toContain('-c:v copy');
+    expect(c.handbrake).toContain('turn on Burn In');
+    expect(c.body).toContain('Burned-in subtitles can’t be turned off');
+    expect(c.before).toContain('burns them into the video');
+  });
+
+  it('SRT subtitles are saved beside the film', () => {
+    const c = convertPlan('h264', 'aac', 'srt', 'h264');
+    expect(c.kind).toBe('remux');
+    expect(c.subtitles).toBe('ffmpeg -i "Arrival (2016).mkv" -map 0:s:0 "Arrival (2016).en.srt"');
+    expect(c.ffmpeg).not.toContain('0:s');
+  });
+
+  it('every combination gives a title, a reason and a fast-start .mp4', () => {
+    for (const v of VIDEO_IN)
+      for (const a of AUDIO_IN)
+        for (const s of SUBS_IN)
+          for (const t of TARGETS) {
+            const c = convertPlan(v.id, a.id, s.id, t.id);
+            expect(c.title.length).toBeGreaterThan(0);
+            expect(c.body.length).toBeGreaterThan(0);
+            expect(c.before.startsWith('As it is: ')).toBe(true);
+            expect(c.ffmpeg.endsWith(OUT)).toBe(true);
+            expect(c.tone).toBe(c.kind === 'reencode' ? 'meh' : 'good');
+            expect(c.subtitles === null).toBe(s.id !== 'srt');
+            if (c.kind === 'reencode') expect(c.handbrake).toContain('General preset');
+          }
+  });
+
+  it('only a burn-in or a video the target can’t keep re-encodes', () => {
+    for (const v of VIDEO_IN)
+      for (const t of TARGETS) {
+        const reencode = convertPlan(v.id, 'aac', 'none', t.id).kind === 'reencode';
+        expect(reencode).toBe(v.id === 'older' || (v.id === 'hevc' && t.id === 'h264'));
+        expect(convertPlan(v.id, 'aac', 'pgs', t.id).kind).toBe('reencode');
+      }
   });
 });
 

@@ -103,6 +103,115 @@ export function directPlay(s: SituationId): boolean {
 }
 
 // ---------------------------------------------------------------------------
+// Part 1b: convert a .mkv once so the server can just send it (#0766).
+// "As it is" is judged for a web browser, the pickiest common player, from
+// Jellyfin's codec tables. Commands are one line so they paste the same into
+// Terminal, PowerShell or a Linux shell.
+
+export type VideoIn = 'h264' | 'hevc' | 'older';
+export type AudioIn = 'aac' | 'ac3' | 'dts' | 'truehd';
+export type SubsIn = 'none' | 'srt' | 'pgs';
+export type Target = 'h264' | 'hevc';
+export type ConvertKind = 'remux' | 'audio' | 'reencode';
+
+export const VIDEO_IN: { id: VideoIn; label: string }[] = [
+  { id: 'h264', label: 'H.264' },
+  { id: 'hevc', label: 'HEVC (H.265)' },
+  { id: 'older', label: 'Older: DivX or Xvid' },
+];
+export const AUDIO_IN: { id: AudioIn; label: string }[] = [
+  { id: 'aac', label: 'AAC' },
+  { id: 'ac3', label: 'Dolby Digital (AC-3)' },
+  { id: 'dts', label: 'DTS' },
+  { id: 'truehd', label: 'Dolby TrueHD' },
+];
+export const SUBS_IN: { id: SubsIn; label: string }[] = [
+  { id: 'none', label: 'None' },
+  { id: 'srt', label: 'Text (SRT)' },
+  { id: 'pgs', label: 'Blu-ray pictures (PGS)' },
+];
+export const TARGETS: { id: Target; label: string }[] = [
+  { id: 'h264', label: 'H.264: plays everywhere' },
+  { id: 'hevc', label: 'HEVC: about half the size' },
+];
+
+export interface ConvertPlan {
+  kind: ConvertKind;
+  tone: Tone;
+  title: string;
+  before: string;
+  body: string;
+  handbrake: string;
+  ffmpeg: string;
+  subtitles: string | null;
+}
+
+const IN = '"Arrival (2016).mkv"';
+const OUT = '"Arrival (2016).mp4"';
+
+export function convertPlan(v: VideoIn, a: AudioIn, s: SubsIn, t: Target): ConvertPlan {
+  const burn = s === 'pgs';
+  const copyVideo = !burn && (v === 'h264' || v === t);
+  const copyAudio = a === 'aac';
+  const kind: ConvertKind = copyVideo ? (copyAudio ? 'remux' : 'audio') : 'reencode';
+
+  let before: string;
+  if (v === 'older') before = 'As it is: no web browser plays DivX or Xvid, so the server re-encodes the video every time you watch.';
+  else if (v === 'hevc') before = 'As it is: many web browsers can’t play HEVC, so the server re-encodes the video every time you watch.';
+  else if (burn) before = 'As it is: turn the subtitles on in a web browser and the server burns them into the video while you watch, the hardest work there is.';
+  else if (!copyAudio) before = 'As it is: Chrome and Firefox can’t play the audio, so the server converts it while you watch. That is light work.';
+  else before = 'As it is: it already plays almost everywhere. An .mp4 saves the server repackaging it.';
+
+  const keepNote =
+    v === 'h264' && t === 'hevc' && !burn
+      ? ' It is already H.264, which plays everywhere, so keep it: re-encoding to HEVC saves space but takes far longer and loses a little quality.'
+      : '';
+  let title: string;
+  let tone: Tone;
+  let body: string;
+  if (kind === 'remux') {
+    [title, tone] = ['Remux: seconds, nothing lost', 'good'];
+    body =
+      (v === 'hevc'
+        ? 'The HEVC video and AAC audio are copied into an .mp4 as they are: it takes seconds and loses nothing. Players that can’t play HEVC still need the server to convert it.'
+        : 'The video and audio already play almost everywhere. Copying them into an .mp4 takes seconds and loses nothing.') + keepNote;
+  } else if (kind === 'audio') {
+    [title, tone] = ['Copy the video, convert the audio', 'good'];
+    const name = AUDIO_IN.find((x) => x.id === a)!.label;
+    body = `The video is copied as it is. ${name} becomes AAC stereo, which every player in Jellyfin’s tables can play, and converting audio is far quicker than re-encoding video.${keepNote}`;
+  } else {
+    [title, tone] = [`Re-encode to ${t === 'h264' ? 'H.264' : 'HEVC'}: slow, but only once`, 'meh'];
+    const why = burn
+      ? 'Blu-ray subtitles are pictures, and an .mp4 can’t hold them, so they are burned into the picture, which means re-encoding the video. Burned-in subtitles can’t be turned off.'
+      : v === 'older'
+        ? 'DivX and Xvid don’t play in browsers or on phones, so the video is re-encoded.'
+        : 'HEVC plays in only some browsers, so it is re-encoded to H.264 to play everywhere.';
+    body = `${why} It takes a long time on a small computer and loses a little quality, but you only do it once.`;
+  }
+
+  const handbrake =
+    kind === 'reencode'
+      ? (t === 'h264'
+          ? 'Pick the General preset Fast 1080p30: H.264 and AAC stereo in an .mp4.'
+          : 'Pick the General preset Fast 2160p60 4K HEVC: HEVC and AAC stereo in an .mp4. The numbers are a maximum, so a 1080p film stays 1080p.') +
+        (burn ? ' On the Subtitles tab, add the subtitle track and turn on Burn In.' : '') +
+        ' Turn on Web Optimized so it starts playing straight away.'
+      : 'HandBrake always re-encodes the video, so use ffmpeg for this one.';
+
+  const map = burn ? '-filter_complex "[0:v:0][0:s:0]overlay[v]" -map "[v]" -map 0:a:0' : '-map 0:v:0 -map 0:a:0';
+  const video = copyVideo
+    ? '-c:v copy'
+    : t === 'h264'
+      ? '-c:v libx264 -crf 22 -preset medium -pix_fmt yuv420p'
+      : '-c:v libx265 -crf 22 -preset medium -tag:v hvc1';
+  const audio = copyAudio ? '-c:a copy' : '-c:a aac -ac 2 -b:a 192k';
+  const ffmpeg = `ffmpeg -i ${IN} ${map} ${video} ${audio} -movflags +faststart ${OUT}`;
+  const subtitles = s === 'srt' ? `ffmpeg -i ${IN} -map 0:s:0 "Arrival (2016).en.srt"` : null;
+
+  return { kind, tone, title, before, body, handbrake, ffmpeg, subtitles };
+}
+
+// ---------------------------------------------------------------------------
 // Part 2: Immich storage estimate (illustrative sizes)
 
 export const PHOTO_MB = 4; // a typical phone photo

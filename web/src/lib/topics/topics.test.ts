@@ -63,6 +63,14 @@ describe('topic guides', () => {
     expect(bodies('homelab-home-automation')).toContain('Companion app for iPhone and Android');
     expect(bodies('pi-backup-sd-card')).toContain('Win32 Disk Imager');
   });
+  it('plex-and-jellyfin shows converting a .mkv for Mac, Windows and Linux (#0766)', () => {
+    const body = TOPIC_BODIES['plex-and-jellyfin'].ideas.map((i) => i.body).join(' ');
+    for (const s of ['MPEG-4 AVC', 'MPEG-H Part 2', 'remux', 'Fast 1080p30', 'PGS', 'brew install ffmpeg', 'winget install Gyan.FFmpeg', 'sudo apt install ffmpeg', 'Flathub'])
+      expect(body).toContain(s);
+    expect(body).toContain('tens of gigabytes');
+    expect(body).toContain('a remux keeps that size');
+    expect(TOPIC_BODIES['plex-and-jellyfin'].tryIt).toContain('convert it once');
+  });
   it('syncthing names computers only, as Syncthing’s downloads page does (#0768)', () => {
     const b = TOPIC_BODIES['syncthing-file-sync'];
     const g = TOPICS.find((t) => t.slug === 'syncthing-file-sync')!;

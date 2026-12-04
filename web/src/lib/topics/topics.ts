@@ -1226,7 +1226,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
   },
   // Homelab: Plex and Jellyfin, Immich, Syncthing (#0759)
   'plex-and-jellyfin': {
-    tryIt: 'Pick a situation and the computer the server runs on, and see how Plex and Jellyfin each handle it, and whether it costs anything.',
+    tryIt: 'Pick a situation and the computer the server runs on, and see how Plex and Jellyfin each handle it, and whether it costs anything. Then pick what’s inside a .mkv and see how to convert it once so it plays everywhere.',
     ideas: [
       {
         title: 'One folder, two servers',
@@ -1238,7 +1238,15 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'Direct play is easy, converting is hard',
-        body: 'When the TV or phone can play the file as it is, the server just sends it, and even a Raspberry Pi does that. When it can’t, the server converts the video on the fly (transcoding). A processor alone struggles; a graphics chip built for it does it easily. Jellyfin uses hardware transcoding for free; in Plex it is a Plex Pass feature. A Pi can’t keep up, so pick formats your players handle.',
+        body: 'When the TV or phone can play the file as it is, the server just sends it, and even a Raspberry Pi does that. When it can’t, the server converts the video on the fly (transcoding). A processor alone struggles; a graphics chip built for it does it easily. Jellyfin uses hardware transcoding for free; in Plex it is a Plex Pass feature. A Pi can’t keep up, so convert files ahead of time into formats your players handle.',
+      },
+      {
+        title: 'What’s inside the .mkv decides',
+        body: 'A .mkv is a container, not a video format: whether a TV, phone or browser can play it depends on the video, audio and subtitles inside. The safest target is an .mp4 with H.264 video (MPEG-4 AVC, which plays almost everywhere) and AAC stereo audio. HEVC (H.265, MPEG-H Part 2) makes files about half the size at the same quality, but Chrome, Edge and Firefox play it only on some computers. AV1 is efficient too, but it comes from the Alliance for Open Media, not MPEG. Convert a file once and the server can send it as it is (direct play) instead of converting it every time someone watches.',
+      },
+      {
+        title: 'Remux or re-encode, once',
+        body: 'If the video inside is already H.264, a remux copies it into an .mp4 in seconds with no loss of quality; audio such as DTS or TrueHD is converted to AAC on the way. Any other video has to be re-encoded: it takes much longer and loses a little quality, but you only do it once. A .mkv ripped from a Blu-ray is big because it keeps the disc’s video and lossless audio, often tens of gigabytes for a film; a remux keeps that size, while a re-encode usually brings it down to a few gigabytes with little difference you’d notice on a TV, and HEVC roughly halves it again. HandBrake, free for Mac, Windows and Linux (on Linux from Flathub), re-encodes with presets: Fast 1080p30 gives H.264 and AAC in an .mp4. It always re-encodes the video, so for a remux use ffmpeg, a free command-line tool for all three: brew install ffmpeg on a Mac with Homebrew, winget install Gyan.FFmpeg on Windows, or sudo apt install ffmpeg on Debian or Ubuntu. Blu-ray subtitles (PGS) are pictures and can’t go into an .mp4: burn them into the picture, or keep that film as a .mkv. Text subtitles can sit beside the film as Title (Year).en.srt. Plex’s Optimize feature can also make a converted copy on the server.',
       },
     ],
     takeaway: 'Keep one well-named media folder and run both: Plex for the TVs and the family, Jellyfin for free streaming anywhere over Tailscale.',

@@ -1001,6 +1001,27 @@ describe('guide demos', () => {
     expect(h()).toBe('The server has to convert it, and a Pi can’t keep up');
   });
 
+  it('media server: converting a .mkv shows remux, audio conversion, re-encode and burn-in (#0766)', async () => {
+    const r = render(MediaServerDemo);
+    const h4 = () => r.getByRole('heading', { level: 4 }).textContent ?? '';
+    const code = () => [...r.container.querySelectorAll('pre code')].map((e) => e.textContent).join('\n');
+    expect(h4()).toBe('Copy the video, convert the audio');
+    expect(code()).toContain('-c:v copy -c:a aac -ac 2 -b:a 192k');
+    await fireEvent.click(r.getByRole('radio', { name: 'AAC' }));
+    expect(h4()).toBe('Remux: seconds, nothing lost');
+    await fireEvent.click(r.getByRole('radio', { name: 'HEVC (H.265)' }));
+    expect(h4()).toBe('Re-encode to H.264: slow, but only once');
+    expect(r.container.textContent).toContain('Fast 1080p30');
+    await fireEvent.click(r.getByRole('radio', { name: 'HEVC: about half the size' }));
+    expect(h4()).toBe('Remux: seconds, nothing lost');
+    await fireEvent.click(r.getByRole('radio', { name: 'Blu-ray pictures (PGS)' }));
+    expect(h4()).toBe('Re-encode to HEVC: slow, but only once');
+    expect(r.container.textContent).toContain('Burn In');
+    await fireEvent.click(r.getByRole('radio', { name: 'Text (SRT)' }));
+    expect(code()).toContain('"Arrival (2016).en.srt"');
+    expect(r.getByRole('heading', { level: 3 }).textContent).toBe('At home, both are free');
+  });
+
   it('photo storage: defaults last about 12 years; heavy use fills; backups link', async () => {
     const r = render(PhotoStorageDemo);
     const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
