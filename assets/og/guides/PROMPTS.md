@@ -59,8 +59,10 @@ Use this before every prompt:
 > captions, and no legible screen text. Where a screen or display appears, its
 > content is abstract shapes or out of focus. No logos or brand marks of any
 > kind, including Espressif, Arduino, PlatformIO, USB-IF, Bluetooth and WiFi
-> logos, the Raspberry Pi raspberry, and Volumio, Spotify and Apple marks, and
-> none on parts, tools, devices or packaging. No real people and no faces; a
+> logos, the Raspberry Pi raspberry, and Volumio, Spotify and Apple marks; the
+> Tailscale, Plex, Jellyfin, Immich, Syncthing, Home Assistant, Grafana,
+> Windows, Anthropic and Claude marks; and none on parts, tools, devices or
+> packaging. No real people and no faces; a
 > fingertip or hand is fine. Not a product photo of any real, identifiable
 > product or its packaging; boards and tools are generic and unbranded.
 
@@ -591,7 +593,7 @@ Use the shared STYLE block. One plain dark rectangular panel in the middle band 
 - **Hook:** No rack, no server room. An old laptop, a used mini PC, a Raspberry Pi or a Mac mini can stream your films, back up your photos and run the house. Pick one and see what it costs to leave on.
 - **Output:** `internal/seo/cardassets/guides/homelab-what-is-it.png`, 1200×630 PNG
 
-Use the shared STYLE block. Isometric line art: a plain bookshelf in the middle band holding four small generic, unbranded computers side by side, an open old laptop, a small box-shaped mini PC, a tiny bare board and a low square desktop box, each with one small glowing green status light. Thin glowing traces run from them to a few soft icon-like shapes floating above (a film frame, a photo, a folder, a house outline), drawn as simple outlines. No rack, no server cabinet. Large calm dark areas, no logos or text.
+Use the shared STYLE block. Isometric line art: a single plain shelf in the middle band holding exactly four small generic, unbranded computers side by side and nothing else (no books, plants, boxes or other objects), an open old laptop, a small box-shaped mini PC, a tiny bare board and a low square desktop box, each with one small glowing green status light. Thin glowing traces run from them to a few soft icon-like shapes floating above (a film frame, a photo, a folder, a house outline), drawn as simple outlines, kept low enough to sit inside the middle band. No rack, no server cabinet, no lower shelves. Large calm dark areas, no logos or text.
 
 ### homelab-always-on-server
 
@@ -599,7 +601,7 @@ Use the shared STYLE block. Isometric line art: a plain bookshelf in the middle 
 - **Hook:** A server that sleeps at night, stays off after a power cut or changes address when the router restarts isn’t much of a server. Switch each setting off and see what breaks.
 - **Output:** `internal/seo/cardassets/guides/homelab-always-on-server.png`, 1200×630 PNG
 
-Use the shared STYLE block. Moody macro photograph: a small, plain, unbranded mini PC sitting alone on a shelf at night beside a generic home router, a single steady green power light glowing on its front, one network cable between them catching green rim light. Through a dark window behind, a faint crescent moon. No screen, no keyboard, no people, no logos or text.
+Use the shared STYLE block. Moody macro photograph: a small, plain, unbranded mini PC sitting alone on a shelf at night beside a small generic home router, both well inside the frame with dark space on either side (the router ends well short of the right edge), a single steady green power light glowing on its front, one network cable between them catching green rim light. Through a dark window behind, a faint crescent moon. No plants or other props, no screen, no keyboard, no people, no logos or text.
 
 ### tailscale-homelab
 
@@ -623,7 +625,7 @@ Use the shared STYLE block. Isometric line-art render: a small plain box compute
 - **Hook:** Immich backs up every phone in the house to a computer you own, with search, faces and shared albums. See how long a disk lasts for your household’s photos.
 - **Output:** `internal/seo/cardassets/guides/immich-photo-backup.png`, 1200×630 PNG
 
-Use the shared STYLE block. Moody macro photography: a stack of blank square photo prints fanning out of a plain phone lying face-up and drifting as faint glowing squares toward a small plain hard drive at the right of the middle band. Prints show only soft abstract colour, no faces or people. No logos or text.
+Use the shared STYLE block. Moody macro photography: a stack of blank square photo prints fanning out of a plain phone lying face-up and drifting as faint glowing squares toward a small plain hard drive at the right of the middle band. Prints show only soft abstract shapes in muted greens, no faces or people. No logos or text.
 
 ### syncthing-file-sync
 
@@ -647,7 +649,7 @@ Use the shared STYLE block. A plain unbranded laptop on the left of the middle b
 - **Hook:** An always-on computer you control is what makes home automation local and reliable, and Home Assistant is the clear choice to run on it. Build a first automation and watch an evening play out.
 - **Output:** `internal/seo/cardassets/guides/homelab-home-automation.png`, 1200×630 PNG
 
-Use the shared STYLE block. A simple house outline in thin glowing lines across the middle band, resting on one small plain box-shaped computer drawn at its base like a foundation stone; a few small unbranded devices inside (a light bulb, a door, a small speaker) are each joined by a faint line down to it. A warm light glows over the door. No screens with text, no logos.
+Use the shared STYLE block. A simple house outline in thin glowing lines across the middle band, resting on one small plain box-shaped computer drawn at its base like a foundation stone; a few small unbranded devices inside (a light bulb, a door, a small speaker) are each joined by a faint line down to it. A soft pale green-white light glows over the door. No screens with text, no logos.
 
 ### homelab-grafana-health
 
@@ -655,7 +657,7 @@ Use the shared STYLE block. A simple house outline in thin glowing lines across 
 - **Hook:** Disk space, temperature, memory and whether a machine is still there. Collect them with free tools, see every machine on one dashboard, and get a phone alert before something breaks.
 - **Output:** `internal/seo/cardassets/guides/homelab-grafana-health.png`, 1200×630 PNG
 
-Use the shared STYLE block. Three small plain computers in a row in the middle band (a tiny bare board, a small box, a low flat box), each with a short soft line graph glowing above it, two in calm green and one rising into amber. A plain phone lies to one side with a single soft glowing dot on its blank screen. No numbers, no text, no logos.
+Use the shared STYLE block. Three small plain computers in a row in the middle band (a tiny bare board, a small box, a low flat box), each with a short soft line graph glowing above it, two in calm green and one rising into amber. A plain phone lies to one side with a single soft glowing dot on its blank screen. Plain near-black ground: no tools, workbench props, breadboards, components or decorative circuit traces. No numbers, no text, no logos.
 
 ### homelab-with-claude
 
@@ -663,4 +665,4 @@ Use the shared STYLE block. Three small plain computers in a row in the middle b
 - **Hook:** Ask in plain English which machine is low on disk or why the Pi rebooted. Claude reads logs and device states to find out, and waits for your yes before it changes anything.
 - **Output:** `internal/seo/cardassets/guides/homelab-with-claude.png`, 1200×630 PNG
 
-Use the shared STYLE block. A plain unbranded laptop in the middle band with a soft speech-bubble shape glowing above its blank screen, joined by thin lines to three small plain computers to the right. One of the lines stops at a small closed gate shape, as if waiting. No text, no letters, no logos or marks.
+Use the shared STYLE block. A plain unbranded laptop in the middle band with a soft speech-bubble shape glowing above its blank screen, joined by thin lines to three small plain box-shaped computers (not laptops) to the right. The middle line stops short at a small closed two-post picket gate with a latch (a garden gate, not a logic-gate symbol), as if waiting for permission; beyond the gate the rest of that line is dim and unlit up to its computer. Plain near-black ground: no tools, workbench props, breadboards, components or decorative circuit traces. No text, no letters, no logos or marks.
