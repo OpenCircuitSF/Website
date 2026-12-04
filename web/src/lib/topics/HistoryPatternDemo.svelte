@@ -95,7 +95,7 @@
       <h3>{story.pattern}</h3>
     </div>
     <p class="card">When {story.when}, and {story.andIf}, {story.then}.</p>
-    <p class="note">A simulated week. Home Assistant keeps 10 days of history by default; Grafana can keep months.</p>
+    <p class="note">A simulated week. Home Assistant keeps 10 days of history by default; Grafana can chart months.</p>
   </section>
 
   <section>

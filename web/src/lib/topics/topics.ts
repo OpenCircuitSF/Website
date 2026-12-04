@@ -1367,11 +1367,11 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: "Zigbee and Thread: a small radio on your homelab",
-        body: "Zigbee and Thread devices talk over their own low-power radio instead of Wi-Fi. Plug a small USB radio, called a coordinator, into your homelab and the bulbs, sensors and switches talk to it directly. Battery sensors on these radios last a long time.",
+        body: "Zigbee and Thread devices talk over their own low-power radio instead of Wi-Fi. Plug a small USB radio into your homelab (for Zigbee it is called a coordinator; for Thread it acts as a border router) and the bulbs, sensors and switches talk to it directly. Battery sensors on these radios last a long time.",
       },
       {
         title: "Matter: one standard across brands",
-        body: "Matter is the standard most new devices from big brands support. It is local by design, works over Wi-Fi or Thread, and one Matter device works with Home Assistant, Apple Home and Google Home alike.",
+        body: "Matter is the cross-brand standard many new devices support. It is local by design, works over Wi-Fi or Thread, and one Matter device works with Home Assistant, Apple Home and Google Home alike.",
       },
       {
         title: "Wi-Fi devices with a local way in",
@@ -1408,7 +1408,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ideas: [
       {
         title: "Your homelab keeps a diary",
-        body: "Because it is always on, your homelab records every reading and every change: when the washer stopped, when the hallway got busy, when you left home. Home Assistant shows this as history, and Grafana can keep months of it.",
+        body: "Because it is always on, your homelab records every reading and every change: when the washer stopped, when the hallway got busy, when you left home. Home Assistant shows this as history, and Grafana can chart months of it.",
       },
       {
         title: "Watch first, then write the rule",
