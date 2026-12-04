@@ -811,7 +811,7 @@
         "Linux",
         "macOS"
       ],
-      "post": "An always-on server has to stay awake, come back after a power cut and keep its address when the router restarts. Switch each setting off, then cut the power or leave for a week, and see what breaks.",
+      "post": "An always-on server has to stay awake, come back after a power cut and keep its address when the router restarts. Switch each setting off, then cut the power or leave for a month, and see what breaks.",
       "set": "homelab"
     },
     {

@@ -195,6 +195,7 @@ const HOW_TO: Record<OsId, Record<ServerSetting, string[]>> = {
     ssh: [
       'sudo apt install openssh-server',
       'ssh you@homelab.local',
+      '# The .local name needs avahi-daemon: see A fixed address below',
       '# Ubuntu Server’s and Debian’s installers also offer an SSH server checkbox',
     ],
     nosleep: [
@@ -224,7 +225,9 @@ const HOW_TO: Record<OsId, Record<ServerSetting, string[]>> = {
     nosleep: [
       'System Settings > Energy > turn on',
       'Prevent automatic sleeping when the display is off',
-      '(on a MacBook the setting sits under Battery > Options)',
+      '(on a MacBook: Battery > Options > Prevent automatic sleeping on power adapter',
+      'when the display is off; leave the lid open, as a closed MacBook sleeps',
+      'unless an external display is connected)',
     ],
     autostart: [
       'System Settings > Energy > Start up automatically after a power failure',
@@ -300,7 +303,7 @@ export function eventOutcome(os: OsId, on: Record<ServerSetting, boolean>, ev: S
       case 'night':
         return { ...base, title: 'Still awake at 3 a.m.', story: 'Nobody touched it all night, and it still answers: the backups ran and the films are ready.' };
       case 'power': {
-        const pi = os === 'pi' ? ' A Pi has no power button; it starts whenever power arrives.' : '';
+        const pi = os === 'pi' ? ' A Pi needs nobody to press a button; it starts whenever power arrives.' : '';
         return { ...base, title: 'Back on by itself', story: `When the power came back, it started up again with nobody there.${pi}` };
       }
       case 'router':

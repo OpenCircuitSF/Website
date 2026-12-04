@@ -33,7 +33,7 @@ describe('homelab machines', () => {
     expect(money(machinePlan('pi', [], 0.4).costYear)).toBe('$13.82');
   });
   it('parsePrice falls back to 0.40 for empty, zero, negative, NaN and over 2', () => {
-    for (const v of ['', '0', '-1', 'abc', '2.5', NaN, 0]) expect(parsePrice(v)).toBe(0.4);
+    for (const v of ['', '0', '-1', 'abc', '2.5', NaN, 0, null, undefined]) expect(parsePrice(v)).toBe(0.4);
     expect(parsePrice('0.20')).toBe(0.2);
     expect(parsePrice(1.5)).toBe(1.5);
   });
@@ -93,7 +93,7 @@ describe('always-on server', () => {
   it('a Pi comes back after a power cut even with the box unchecked', () => {
     const o = eventOutcome('pi', { ...ALL_ON, autostart: false }, 'power');
     expect(o.title).toBe('Back on by itself');
-    expect(o.story).toContain('no power button');
+    expect(o.story).toContain('starts whenever power arrives');
   });
   it('no reservation: the router restart moves it to .73', () => {
     expect(eventOutcome('mac', { ...ALL_ON, reservation: false }, 'router').address).toBe('192.168.1.73');
