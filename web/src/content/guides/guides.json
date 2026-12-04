@@ -867,12 +867,12 @@
       "slug": "homelab-backups",
       "title": "Back up every computer in the house to your homelab",
       "hook": "Three copies, two kinds of storage, one away from home. Point your Macs, Windows PCs and Linux boxes at one machine at home, then see which disasters your copies survive.",
-      "minutes": 5,
+      "minutes": 7,
       "tags": [
         "homelab",
         "backups"
       ],
-      "post": "Back up every Mac, Windows PC and Linux box in the house to one machine at home, then keep a copy somewhere else. Pick where your copies live and see which disasters you survive.",
+      "post": "Back up every Mac, Windows PC and Linux box to one machine at home, then keep copies elsewhere: drives you rotate, a friend’s homelab or a cloud archive. See how much each disaster would cost you.",
       "set": "homelab"
     },
     {

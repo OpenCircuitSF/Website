@@ -4,13 +4,25 @@
 
 // ---------------------------------------------------------------- backups
 
-export type Place = 'laptop' | 'homelab' | 'offsite' | 'cloud';
+export type Place = 'laptop' | 'homelab' | 'weekly' | 'safe' | 'offsite' | 'cloud';
 
-export const PLACES: readonly { id: Place; label: string; kind: string; away: boolean }[] = [
-  { id: 'laptop', label: 'Your laptop', kind: 'the computer itself', away: false },
-  { id: 'homelab', label: 'Homelab machine', kind: 'another computer at home', away: false },
-  { id: 'offsite', label: 'Drive at a friend’s', kind: 'an external drive', away: true },
-  { id: 'cloud', label: 'Encrypted cloud copy', kind: 'a cloud service', away: true },
+/** How often a copy is brought up to date: the most you lose if it is the newest copy left (#0767). */
+export type Every = 'day' | 'week' | 'month';
+
+export const PLACES: readonly { id: Place; label: string; kind: string; away: boolean; every: Every | null; unplugged: boolean }[] = [
+  { id: 'laptop', label: 'Your laptop', kind: 'the computer itself', away: false, every: null, unplugged: false },
+  { id: 'homelab', label: 'Every night: the homelab machine', kind: 'another computer at home', away: false, every: 'day', unplugged: false },
+  { id: 'weekly', label: 'Every week: a second drive, unplugged after', kind: 'an external drive', away: false, every: 'week', unplugged: true },
+  { id: 'safe', label: 'Every month: a drive kept in a fireproof safe at home', kind: 'an external drive', away: false, every: 'month', unplugged: true },
+  { id: 'offsite', label: 'Every month: a drive kept at a friend’s or a storage unit', kind: 'an external drive', away: true, every: 'month', unplugged: true },
+  {
+    id: 'cloud',
+    label: 'Every night: an encrypted copy to the cloud or a friend’s homelab',
+    kind: 'a copy over the internet',
+    away: true,
+    every: 'day',
+    unplugged: false,
+  },
 ];
 
 export type Disaster = 'dead-drive' | 'stolen' | 'deleted' | 'ransomware' | 'fire';
@@ -25,17 +37,36 @@ export const DISASTERS: readonly { id: Disaster; label: string }[] = [
 
 export type Outcome = 'safe' | 'risky' | 'lost';
 
+/** How much work a disaster costs: the schedule of the freshest copy that survives. */
+export type Loss = Every | 'all';
+
+export const LOSS: Record<Loss, { short: string; sentence: string }> = {
+  day: { short: 'a day', sentence: 'You lose at most a day of changes.' },
+  week: { short: 'a week', sentence: 'You lose up to a week of changes.' },
+  month: { short: 'a month', sentence: 'You lose up to a month of changes.' },
+  all: { short: 'everything', sentence: 'You lose everything.' },
+};
+
 export interface Survival {
   disaster: Disaster;
   outcome: Outcome;
   savedBy: Place[];
+  lose: Loss;
   why: string;
+}
+
+/** The freshest copy that survives sets how much you lose. */
+export function lossOf(savedBy: readonly Place[]): Loss {
+  const every = savedBy.map((p) => PLACES.find((x) => x.id === p)!.every);
+  for (const e of ['day', 'week', 'month'] as const) if (every.includes(e)) return e;
+  return 'all';
 }
 
 export function survive(d: Disaster, places: readonly Place[], versions: boolean): Survival {
   const has = (p: Place) => places.includes(p);
   const backups = PLACES.map((p) => p.id).filter((p) => p !== 'laptop' && has(p));
-  const r = (outcome: Outcome, savedBy: Place[], why: string): Survival => ({ disaster: d, outcome, savedBy, why });
+  const unplugged = PLACES.filter((p) => p.unplugged && has(p.id)).map((p) => p.id);
+  const r = (outcome: Outcome, savedBy: Place[], why: string): Survival => ({ disaster: d, outcome, savedBy, lose: lossOf(savedBy), why });
   switch (d) {
     case 'dead-drive':
     case 'stolen':
@@ -44,21 +75,31 @@ export function survive(d: Disaster, places: readonly Place[], versions: boolean
         : r('lost', [], 'The laptop was the only copy.');
     case 'deleted':
       if (backups.length === 0) return r('lost', [], 'The laptop was the only copy.');
-      if (versions && backups.length > 0) return r('safe', backups, 'Backup tools keep older versions, so last week’s copy is still there.');
-      if (!versions && has('offsite')) return r('risky', ['offsite'], 'Only if the drive was last updated before you deleted it.');
+      if (versions) return r('safe', backups, 'Backup tools keep older versions, so last week’s copy is still there.');
+      if (unplugged.length > 0) return r('risky', unplugged, 'Only if a drive was last updated before you deleted it.');
       return r('lost', [], 'A copy without older versions deletes the folder too.');
     case 'ransomware':
       if (backups.length === 0) return r('lost', [], 'The laptop was the only copy.');
-      if (has('offsite')) return r('safe', versions && has('cloud') ? ['offsite', 'cloud'] : ['offsite'], 'An unplugged drive can’t be reached.');
-      if (has('cloud') && versions) return r('safe', ['cloud'], 'The cloud copy keeps older versions from before the attack.');
+      if (unplugged.length > 0) return r('safe', versions && has('cloud') ? [...unplugged, 'cloud'] : unplugged, 'An unplugged drive can’t be reached.');
+      if (has('cloud') && versions) return r('safe', ['cloud'], 'The encrypted copy away from home keeps older versions from before the attack.');
       if (has('homelab') && versions)
         return r('risky', ['homelab'], 'Older versions usually survive, but anything the laptop can write to is a target.');
       return r('lost', [], 'Every copy the laptop could reach was scrambled too.');
     case 'fire': {
-      const away = backups.filter((p) => p === 'offsite' || p === 'cloud');
-      return away.length > 0 ? r('safe', away, 'A copy away from home survives the fire.') : r('lost', [], 'Every copy was in the house.');
+      const away = backups.filter((p) => PLACES.find((x) => x.id === p)!.away);
+      if (away.length > 0) return r('safe', backups.filter((p) => p === 'safe' || away.includes(p)), 'A copy away from home survives the fire.');
+      if (has('safe')) return r('safe', ['safe'], 'A drive in a fireproof safe rated for data survives the fire.');
+      return r('lost', [], 'Every copy was in the house.');
     }
   }
+}
+
+/** For the picture: whether the disaster wrecks or reaches a copy you keep. */
+export function destroyed(d: Disaster, p: Place, places: readonly Place[], s: Survival): boolean {
+  if (!places.includes(p) || s.savedBy.includes(p)) return false;
+  if (d === 'dead-drive' || d === 'stolen') return p === 'laptop';
+  if (d === 'fire') return !PLACES.find((x) => x.id === p)!.away;
+  return true;
 }
 
 export function rule321(places: readonly Place[]): { copies: number; kinds: number; away: number; met: boolean } {

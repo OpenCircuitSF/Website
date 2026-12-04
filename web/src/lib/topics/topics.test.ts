@@ -63,6 +63,42 @@ describe('topic guides', () => {
     expect(bodies('homelab-home-automation')).toContain('Companion app for iPhone and Android');
     expect(bodies('pi-backup-sd-card')).toContain('Win32 Disk Imager');
   });
+
+  it('homelab-backups covers the drive rotation, a friend’s homelab and a cloud archive; immich only points at it (#0767)', () => {
+    const b = TOPIC_BODIES['homelab-backups'];
+    expect(b.ideas.map((i) => i.title)).toEqual([
+      'Three copies, two kinds, one away',
+      'Point every computer at it',
+      'Back up the homelab too',
+      'A daily, weekly and monthly rotation',
+      'Back up to a friend’s homelab',
+      'A cloud archive, the last resort',
+    ]);
+    const text = b.ideas.map((i) => i.body).join(' ');
+    for (const s of [
+      'Every night',
+      'Once a week',
+      'Once a month',
+      'storage unit',
+      'UL 125',
+      'node sharing',
+      'S3 Glacier Deep Archive',
+      'up to 12 hours, or up to 48',
+      'at least 180 days',
+      'last resort',
+      'DEEP_ARCHIVE',
+      'Time Machine on a Mac takes turns between several drives',
+      'File History',
+      'Déjà Dup',
+    ])
+      expect(text, s).toContain(s);
+    expect(text).not.toMatch(/SMART|smartctl/);
+    expect(b.takeaway).toContain('last resort');
+    const immich = TOPIC_BODIES['immich-photo-backup'];
+    expect(immich.ideas).toHaveLength(3);
+    expect(immich.ideas[2].body).toContain('the backups guide in this set covers a rotation of drives, a fireproof safe, a friend’s homelab and a cloud archive');
+    expect(immich.ideas.map((i) => i.body).join(' ')).not.toMatch(/Glacier|UL 125|rclone/);
+  });
   it('plex-and-jellyfin shows converting a .mkv for Mac, Windows and Linux (#0766)', () => {
     const body = TOPIC_BODIES['plex-and-jellyfin'].ideas.map((i) => i.body).join(' ');
     for (const s of ['MPEG-4 AVC', 'MPEG-H Part 2', 'remux', 'Fast 1080p30', 'PGS', 'brew install ffmpeg', 'winget install Gyan.FFmpeg', 'sudo apt install ffmpeg', 'Flathub'])

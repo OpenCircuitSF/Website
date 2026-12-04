@@ -1264,7 +1264,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'Backup settings on the phone, and the catch',
-        body: 'In the app, pick the albums to back up and turn on backup. By default it uploads only on Wi-Fi; Android can also be limited to while charging, and on iPhone Background App Refresh must be on (Low Power Mode pauses it). Immich is one copy of your photos, not a backup of them: if its disk dies, they are gone, so back up the library too (see the backups guide in this set).',
+        body: 'In the app, pick the albums to back up and turn on backup. By default it uploads only on Wi-Fi; Android can also be limited to while charging, and on iPhone Background App Refresh must be on (Low Power Mode pauses it). Immich is one copy of your photos, not a backup of them: if its disk dies, they are gone, so back up the library too: the backups guide in this set covers a rotation of drives, a fireproof safe, a friend’s homelab and a cloud archive.',
       },
     ],
     takeaway: 'Immich gets your photos off the cloud and onto a disk you own. Then back that disk up.',
@@ -1293,7 +1293,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
   },
   // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
   'homelab-backups': {
-    tryIt: 'Choose where your copies live and whether your backups keep older versions, then pick a disaster and see whether your files make it.',
+    tryIt: 'Choose which copies you keep, from a nightly copy on the homelab to a monthly drive in a safe or at a friend’s, and whether your backups keep older versions. Then pick a disaster and see whether your files make it, and how much you would lose.',
     ideas: [
       {
         title: 'Three copies, two kinds, one away',
@@ -1307,8 +1307,20 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
         title: 'Back up the homelab too',
         body: 'The homelab now holds things that exist nowhere else: your photo library, your Home Assistant backups, your synced folders. Copy those off site as well, to an external drive you swap with a friend or to an encrypted cloud copy with restic, so one house fire cannot take the originals and the backups together.',
       },
+      {
+        title: 'A daily, weekly and monthly rotation',
+        body: 'Three drives make a simple schedule. Every night, back up to one that stays connected at home, such as the homelab’s own disk. Once a week, copy to a second drive and unplug it again. Once a month, bring in a third drive, update it and take it back: to a fireproof safe at home or, better, away from home at a friend’s or in a storage unit. A dead disk then costs at most a day of work; ransomware, or a mistake you notice late, is caught by a drive that was unplugged at the time; and a fire or a burglary is survived by the monthly drive away from home, at most a month old. Most fire safes are rated only for paper, and drives fail at much lower temperatures, so pick one rated for data or digital media (UL 125, or ETL’s digital media rating). Time Machine on a Mac takes turns between several drives by itself; on Windows, change File History’s drive under Select drive; on Linux, point Déjà Dup or restic at whichever drive is plugged in.',
+      },
+      {
+        title: 'Back up to a friend’s homelab',
+        body: 'If a friend or relative also runs a homelab, back up to each other and skip the monthly trip with a drive. Each of you keeps a disk for the other’s backups, and a schedule sends them every night. Connect with Tailscale: its node sharing lets your friend share just their backup machine with you, and you reach nothing else on their network. restic or rclone, both free for Mac, Windows and Linux, send the copy over SFTP to an SSH login on that machine, encrypted on your side first, so your friend stores your files but cannot read them. Lose restic’s password, or rclone’s crypt password, and the copy cannot be read, so keep it somewhere other than the computer it protects.',
+      },
+      {
+        title: 'A cloud archive, the last resort',
+        body: 'A cloud copy is the copy away from home that needs no drive carried and no friend. restic can send encrypted, versioned backups every night to ordinary cloud storage, such as Amazon S3 or Backblaze B2, and restore from them whenever you need. A cloud archive such as AWS’s S3 Glacier Deep Archive is far cheaper to keep, about $1 per terabyte a month (AWS’s price in December 2026), but slow and costly to get back: a restore takes up to 12 hours, or up to 48 for the cheapest option, and downloading a terabyte costs around $100. You also pay for at least 180 days of anything you put there. So it is the last resort, for the day every other copy is gone. rclone can copy a folder there, encrypted with its crypt option and with the storage class set to DEEP_ARCHIVE; restic’s support for archive storage is still experimental.',
+      },
     ],
-    takeaway: 'Three copies, two kinds of storage, one away from home, with older versions kept. Then restore something to prove it works.',
+    takeaway: 'Three copies, two kinds of storage, one away from home, with older versions kept. Rotate drives daily, weekly and monthly, or back up to a friend’s homelab, and keep a cloud archive as the last resort. Then restore something to prove it works.',
   },
   'homelab-home-automation': {
     tryIt: 'Pick a trigger, an optional condition and an action, then step through a simulated evening and see when the automation runs and when the condition stops it.',
