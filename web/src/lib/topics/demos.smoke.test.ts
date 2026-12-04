@@ -93,6 +93,11 @@ import BackupDisasterDemo from './BackupDisasterDemo.svelte';
 import HaAutomationDemo from './HaAutomationDemo.svelte';
 import HealthDashboardDemo from './HealthDashboardDemo.svelte';
 import ClaudeHelperDemo from './ClaudeHelperDemo.svelte';
+// Homelab: local-first devices, sensors, history to automations (#0762)
+import LocalFirstDemo from './LocalFirstDemo.svelte';
+import SensorPlacementDemo from './SensorPlacementDemo.svelte';
+import HistoryPatternDemo from './HistoryPatternDemo.svelte';
+import { formatTemp } from '../temperature';
 
 afterEach(cleanup);
 
@@ -1095,5 +1100,43 @@ describe('guide demos', () => {
     expect(r.getAllByRole('button', { name: /^Approve/ }).length).toBe(2);
     await fireEvent.click(r.getAllByRole('button', { name: /^Decline/ })[0]);
     expect(r.container.textContent).toContain('Skipped: nothing was changed.');
+  });
+
+  // Homelab: local-first devices, sensors, history to automations (#0762)
+  it('local first: cutting the internet breaks the cloud devices; making them local fixes it', async () => {
+    const r = render(LocalFirstDemo);
+    expect(r.getByRole('heading', { level: 3 }).textContent).toBe('2 of 4 devices stopped answering');
+    await fireEvent.click(within(r.getByRole('radiogroup', { name: 'Hallway light' })).getByRole('radio', { name: 'Local' }));
+    await fireEvent.click(within(r.getByRole('radiogroup', { name: 'Thermostat' })).getByRole('radio', { name: 'Local' }));
+    expect(r.getByRole('heading', { level: 3 }).textContent).toBe('Still working: everything is local');
+    expect(r.container.textContent).toContain('Works with Home Assistant');
+    expect(r.container.querySelector('a[href="/guides/homelab-home-automation"]')).not.toBeNull();
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('sensor placement: a window-facing motion sensor warns; the hallway answers who is home', async () => {
+    const r = render(SensorPlacementDemo);
+    expect(r.getByRole('heading', { level: 3 }).textContent).toBe('1 of 7 everyday questions answered');
+    expect(r.container.textContent).toContain('face the room');
+    await fireEvent.change(r.getByRole('combobox', { name: 'Motion' }), { target: { value: 'hall' } });
+    expect(r.getByRole('heading', { level: 3 }).textContent).toBe('2 of 7 everyday questions answered');
+    expect(r.container.textContent).not.toContain('face the room');
+    expect(r.container.querySelector('a[href="/guides/esp32-c3-analog-input"]')).not.toBeNull();
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('history: the week shows the washer pattern; dropping sunset lights up lunchtime', async () => {
+    resetTempUnitForTest();
+    const r = render(HistoryPatternDemo);
+    expect(r.getAllByRole('heading', { level: 3 })[0].textContent).toContain('hundreds of watts');
+    await fireEvent.click(r.getByRole('radio', { name: 'Bedroom temperature' }));
+    expect(r.container.textContent).toContain(formatTemp(26, 'F'));
+    await fireEvent.click(r.getByRole('checkbox', { name: 'The sun has set' }));
+    await fireEvent.click(r.getByRole('button', { name: 'Next event' }));
+    await fireEvent.click(r.getByRole('button', { name: 'Next event' }));
+    expect(r.container.textContent).toContain('Lights on, but it’s the middle of the day.');
+    expect(r.container.textContent).toContain('On 1 time when you didn’t want it');
+    expect(r.container.textContent).toContain('Sensors set');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
 });

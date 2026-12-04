@@ -88,4 +88,8 @@ export const TOPIC_DEMOS: Readonly<Record<string, () => Promise<DemoModule>>> = 
   'homelab-home-automation': () => import('./HaAutomationDemo.svelte'),
   'homelab-grafana-health': () => import('./HealthDashboardDemo.svelte'),
   'homelab-with-claude': () => import('./ClaudeHelperDemo.svelte'),
+  // Homelab: local-first devices, sensors, history to automations (#0762)
+  'homelab-local-first-devices': () => import('./LocalFirstDemo.svelte'),
+  'homelab-sensors-at-home': () => import('./SensorPlacementDemo.svelte'),
+  'homelab-history-to-automations': () => import('./HistoryPatternDemo.svelte'),
 };

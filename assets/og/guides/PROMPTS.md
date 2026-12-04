@@ -664,3 +664,27 @@ Use the shared STYLE block. Three small plain computers in a row in the middle b
 - **Output:** `internal/seo/cardassets/guides/homelab-with-claude.png`, 1200×630 PNG
 
 Use the shared STYLE block. A plain unbranded laptop in the middle band with a soft speech-bubble shape glowing above its blank screen, joined by thin lines to three small plain computers to the right. One of the lines stops at a small closed gate shape, as if waiting. No text, no letters, no logos or marks.
+
+### homelab-local-first-devices
+
+- **Title:** Local first: smart devices that keep working when the internet doesn’t
+- **Hook:** A cloud-only light stops answering when the internet drops, and for good when its maker shuts down. Mark each device in a small house as cloud or local, cut the internet, and see what still works.
+- **Output:** `internal/seo/cardassets/guides/homelab-local-first-devices.png`, 1200×630 PNG
+
+Use the shared STYLE block. A simple house outline in thin glowing lines across the middle band, holding a small plain box-shaped computer with a short stick plugged into its side, joined by short bright lines to a plain bulb, a small door sensor and a round wall dial. Outside the house to the right, a soft cloud shape hangs dim and disconnected, its single line broken. No logos, no labels, no text.
+
+### homelab-sensors-at-home
+
+- **Title:** Sensors are your automations’ eyes: what to measure at home
+- **Hook:** An automation can only react to what something measures. Place a few sensors around a small home and see which everyday questions they answer, and which spots give bad readings.
+- **Output:** `internal/seo/cardassets/guides/homelab-sensors-at-home.png`, 1200×630 PNG
+
+Use the shared STYLE block. A top-down floor plan of a small home in thin glowing lines across the middle band, four rooms, with a handful of small plain round sensor pucks placed on walls, a door frame and the floor by a sink, each giving off a soft ring of light. No labels, no numbers, no logos or text.
+
+### homelab-history-to-automations
+
+- **Title:** Watch first, automate second: using your homelab’s history to find what to automate
+- **Hook:** One data point makes a crude rule. Arriving home, after more than 30 minutes away, after sunset: together they make a useful one. Step through a day and see when the lights come on.
+- **Output:** `internal/seo/cardassets/guides/homelab-history-to-automations.png`, 1200×630 PNG
+
+Use the shared STYLE block. Three soft glowing line graphs stacked across the middle band, each with a regular rise and fall, and a thin vertical line of light crossing all three at one point where they line up. To the right, a small house outline at dusk with one warm window lit. No numbers, no labels, no logos or text.

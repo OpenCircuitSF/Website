@@ -1357,6 +1357,74 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ],
     takeaway: 'Let Claude read and explain; you approve every change. Start read-only, back up first, and never give it root.',
   },
+  // Homelab: local-first devices, sensors, history to automations (#0762)
+  'homelab-local-first-devices': {
+    tryIt: "Mark each device as cloud only or local. Then cut the internet, or have a maker shut down its servers, and see which devices and automations keep working.",
+    ideas: [
+      {
+        title: "The cloud is someone else’s computer",
+        body: "Many smart devices send every button press to their maker’s server and back, even when you are standing next to them. When your internet drops they stop answering, and when the company shuts its servers down for good they can stop forever.",
+      },
+      {
+        title: "Zigbee and Thread: a small radio on your homelab",
+        body: "Zigbee and Thread devices talk over their own low-power radio instead of Wi-Fi. Plug a small USB radio, called a coordinator, into your homelab and the bulbs, sensors and switches talk to it directly. Battery sensors on these radios last a long time.",
+      },
+      {
+        title: "Matter: one standard across brands",
+        body: "Matter is the standard most new devices from big brands support. It is local by design, works over Wi-Fi or Thread, and one Matter device works with Home Assistant, Apple Home and Google Home alike.",
+      },
+      {
+        title: "Wi-Fi devices with a local way in",
+        body: "Some Wi-Fi devices offer a local API, and many plugs and sensors built on ESP chips can run ESPHome, which talks to Home Assistant directly with no cloud at all.",
+      },
+    ],
+    takeaway: "Before you buy, look for Matter, Zigbee, Works with Home Assistant or ESPHome on the box. A device that only works through an app account will one day stop working.",
+  },
+  'homelab-sensors-at-home': {
+    tryIt: "Place each sensor somewhere in the home. See which everyday questions it can answer, and which spots will give you bad readings.",
+    ideas: [
+      {
+        title: "An automation only knows what is measured",
+        body: "A rule like “turn on the fan when the bedroom is warm” needs something in the bedroom measuring temperature. Every useful automation starts with a sensor in the right place.",
+      },
+      {
+        title: "The everyday six",
+        body: "Temperature and humidity, motion, door and window contacts, water leaks, power use through a smart plug, and light level answer most everyday questions: is anyone home, did I leave a window open, is the laundry done.",
+      },
+      {
+        title: "Placement is half the job",
+        body: "A temperature sensor in the sun reads hot when the room is not. A motion sensor facing a window sees the street. A leak sensor belongs on the floor, where water ends up.",
+      },
+      {
+        title: "Battery or plugged in, bought or built",
+        body: "Zigbee and Thread sensors run on a small battery for a long time; Wi-Fi sensors usually want power. Or build one with an ESP32 and ESPHome for a few dollars.",
+      },
+    ],
+    takeaway: "Decide which question you want answered, then put the right sensor where it can actually see the answer.",
+  },
+  'homelab-history-to-automations': {
+    temps: true,
+    tryIt: "First pick a sensor and spot the pattern in a week of readings. Then switch the three conditions on and off and step through a day to see when the lights come on.",
+    ideas: [
+      {
+        title: "Your homelab keeps a diary",
+        body: "Because it is always on, your homelab records every reading and every change: when the washer stopped, when the hallway got busy, when you left home. Home Assistant shows this as history, and Grafana can keep months of it.",
+      },
+      {
+        title: "Watch first, then write the rule",
+        body: "Look at a week before you automate anything. The hallway gets busy at 7 am on weekdays; the washer drops to almost nothing when it finishes; the bedroom passes {temp:26} most afternoons. A pattern you have seen is a rule worth writing.",
+      },
+      {
+        title: "One data point makes a crude rule",
+        body: "“Turn the lights on when I get home” also fires at lunchtime and after a walk to the mailbox. “Turn the lights on at sunset” lights an empty house.",
+      },
+      {
+        title: "The intersection makes a useful one",
+        body: "Arriving home, and away more than 30 minutes, and after sunset: together they turn the lights on at exactly the right moment. The 30 minutes only works because your homelab remembered when you left. Each extra data point you collect makes rules like this possible.",
+      },
+    ],
+    takeaway: "Watch a week of history, write the pattern as “when this happens, and that is true, do this”, and start with one small automation.",
+  },
 };
 
 export const TOPICS: Topic[] = TOPIC_GUIDES.map((m) => {
