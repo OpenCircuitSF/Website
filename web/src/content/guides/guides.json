@@ -29,6 +29,11 @@
       "id": "pi",
       "title": "Raspberry Pi",
       "blurb": "Setting up a Raspberry Pi without a screen, keeping it powered and its SD card healthy, and the projects we run on them: a streaming speaker and RGB LED panels."
+    },
+    {
+      "id": "homelab",
+      "title": "Homelab",
+      "blurb": "Running computers at home that work for you: an old laptop, a mini PC, a Raspberry Pi or a Mac mini, reached from anywhere with free tools, streaming your media, backing up your photos and files, and watching over the whole house."
     }
   ],
   "workshopGuides": [
@@ -783,6 +788,44 @@
       ],
       "post": "One 64×32 RGB LED panel at full white can pull about 4 A at 5 V. Pick the panel count, brightness and content and see the current, the supply size and the wire gauge it needs.",
       "set": "pi"
+    },
+    {
+      "slug": "homelab-what-is-it",
+      "title": "A homelab is just a computer that works for you at home",
+      "hook": "No rack, no server room. An old laptop, a used mini PC, a Raspberry Pi or a Mac mini can stream your films, back up your photos and run the house. Pick one and see what it costs to leave on.",
+      "minutes": 4,
+      "tags": [
+        "homelab",
+        "hardware"
+      ],
+      "post": "A homelab isn’t a server rack. It’s an old laptop, a used mini PC, a Raspberry Pi or a Mac mini at home, doing jobs for you. Pick a machine and the jobs, and see if it fits and what it costs to leave on.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-always-on-server",
+      "title": "Setting up a cheap computer as an always-on server",
+      "hook": "A server that sleeps at night, stays off after a power cut or changes address when the router restarts isn’t much of a server. Switch each setting off and see what breaks.",
+      "minutes": 5,
+      "tags": [
+        "homelab",
+        "Linux",
+        "macOS"
+      ],
+      "post": "An always-on server has to stay awake, come back after a power cut and keep its address when the router restarts. Switch each setting off, then cut the power or leave for a month, and see what breaks.",
+      "set": "homelab"
+    },
+    {
+      "slug": "tailscale-homelab",
+      "title": "Tailscale: reach your homelab from anywhere, for free",
+      "hook": "Watch your own films or check Home Assistant from your phone away from home, without opening a single port on your router. Compare port forwarding with a tailnet and see who can reach what.",
+      "minutes": 5,
+      "tags": [
+        "homelab",
+        "Tailscale",
+        "SSH"
+      ],
+      "post": "Reach your home server from your phone or a café without opening a port on your router. Tailscale’s free plan links your own devices into a private network. Compare it with port forwarding and see who gets in.",
+      "set": "homelab"
     }
   ]
 }

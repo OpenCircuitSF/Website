@@ -1157,6 +1157,73 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ],
     takeaway: 'Budget about 4 A per 64×32 panel at full white, give them their own 5 V supply with thick wires to every panel, and share ground with the Pi.',
   },
+  // Homelab: what it is, an always-on server, Tailscale (#0765)
+  'homelab-what-is-it': {
+    tryIt: 'Pick a machine and the jobs you want it to do. See whether it’s a comfortable fit, and what it costs to leave on all month at your electricity price.',
+    ideas: [
+      {
+        title: 'A computer that works for you',
+        body: 'A homelab is simply a computer at home, running all the time, doing jobs for you: streaming your films, backing up the family’s photos, keeping files in sync, running the house. It isn’t a rack of servers or expensive networking gear. Most people start with one small machine they already own.',
+      },
+      {
+        title: 'Four good starting machines',
+        body: 'An old laptop is free and its battery rides out short power cuts. A used ex-office mini PC is cheap, quiet and has an SSD. A Raspberry Pi is tiny and sips power, but wants a USB SSD rather than an SD card for a server. A Mac mini is fast and quiet at idle, and costs the most. Linux on cheap hardware is a perfectly good choice.',
+      },
+      {
+        title: 'It costs a few dollars a month',
+        body: 'A small machine left on draws roughly 3 to 15 watts at idle, which is most of the day. Watts times 720 hours, divided by 1000, is kilowatt-hours a month; times your price per kWh is the bill. Even at San Francisco prices that is a few dollars a month.',
+      },
+      {
+        title: 'What it can do for you',
+        body: 'The rest of this set covers the everyday jobs: reaching it from anywhere for free with Tailscale, streaming with Plex and Jellyfin, phone photo backup with Immich, file sync with Syncthing, backing up every computer, Home Assistant, watching every device’s health, and letting Claude help run it all.',
+      },
+    ],
+    takeaway: 'Start with the computer you have. One small, quiet machine left on can do most of what you need for a few dollars a month.',
+  },
+  'homelab-always-on-server': {
+    tryIt: 'Pick the operating system and leave every setting on. Then switch one off, pick what happens, and see what breaks.',
+    ideas: [
+      {
+        title: 'Install a server system',
+        body: 'On a PC or laptop, install Ubuntu Server or Debian; on a Pi, Raspberry Pi OS Lite, written with Raspberry Pi Imager. They have no desktop, so they use less memory and power. A Mac keeps macOS.',
+      },
+      {
+        title: 'No screen, log in over SSH',
+        body: 'Once it’s set up, put it on a shelf by the router and log in from your laptop with ssh and its name plus .local. Turn on the SSH server while installing, and you never need a screen on it again.',
+      },
+      {
+        title: 'Never sleep, and come back on',
+        body: 'A desktop system goes to sleep when nobody touches it, and a server that sleeps answers nothing. Turn sleep off, set a laptop to ignore the lid, and set the BIOS or Energy setting that starts it again after a power cut. A Pi does both by itself.',
+      },
+      {
+        title: 'A fixed address and automatic updates',
+        body: 'Ask your router to always give it the same address with a DHCP reservation, so bookmarks keep working after the router restarts. Turn on automatic security updates, so it stays patched while you forget about it.',
+      },
+    ],
+    takeaway: 'SSH on, sleep off, start after power loss, a reserved address and automatic updates. Then it can sit on a shelf for years.',
+  },
+  'tailscale-homelab': {
+    tryIt: 'Switch between port forwarding and Tailscale, and pick a connection. See which of your devices get through, and what a stranger on the internet can reach.',
+    ideas: [
+      {
+        title: 'A private network of your own devices',
+        body: 'Tailscale joins your phone, laptop and home machines into one private network, called a tailnet, built on WireGuard encryption. Each device gets a name and an address that work wherever it is: at home, on cellular or in a café.',
+      },
+      {
+        title: 'Nothing opened on the router',
+        body: 'Port forwarding punches a hole in your router for each service, and the whole internet can knock on it; bots try passwords on open SSH ports all day. With Tailscale the router stays closed: your devices make outgoing connections and find each other.',
+      },
+      {
+        title: 'Free for personal use',
+        body: 'The free Personal plan covers up to six people and an unlimited number of their own devices, for non-commercial use (Tailscale’s pricing page, December 2026). Install it on each device and sign in with the same account. MagicDNS, on by default, lets you type a machine’s name instead of its address.',
+      },
+      {
+        title: 'Log in without passwords',
+        body: 'On Linux, sudo tailscale set --ssh lets Tailscale handle SSH logins for your own devices. Or make an SSH key once with ssh-keygen and copy it to each machine with ssh-copy-id. On a Mac, turn on Remote Login and use a key.',
+      },
+    ],
+    takeaway: 'Install Tailscale on every device, keep the router closed, and reach your homelab by name from anywhere.',
+  },
 };
 
 export const TOPICS: Topic[] = TOPIC_GUIDES.map((m) => {

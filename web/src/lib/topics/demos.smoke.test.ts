@@ -80,6 +80,10 @@ import PiBackupDemo from './PiBackupDemo.svelte';
 import ZeroAudioDemo from './ZeroAudioDemo.svelte';
 import RgbLayoutDemo from './RgbLayoutDemo.svelte';
 import RgbPowerDemo from './RgbPowerDemo.svelte';
+// Homelab: what it is, an always-on server, Tailscale (#0765)
+import HomelabMachineDemo from './HomelabMachineDemo.svelte';
+import AlwaysOnDemo from './AlwaysOnDemo.svelte';
+import TailnetDemo from './TailnetDemo.svelte';
 
 afterEach(cleanup);
 
@@ -917,5 +921,51 @@ describe('guide demos', () => {
     expect(h()).toBe('Plenty of supply');
     expect(r.container.textContent).toContain('Never power panels from the Pi’s 5 V pin');
     expect(r.getByRole('link', { name: /Power budgets for LED strips/ }).getAttribute('href')).toBe('/guides/led-power-budget');
+  });
+
+  // Homelab: what it is, an always-on server, Tailscale (#0765)
+  it('homelab machine: Pi fits files and Home Assistant; video conversion does not; the price changes the cost', async () => {
+    const r = render(HomelabMachineDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(h()).toBe('A comfortable fit');
+    expect(r.container.textContent).toContain('$1.15');
+    await fireEvent.click(r.getByRole('checkbox', { name: /old TVs and phones/ }));
+    expect(h()).toBe('Not a good match for this job');
+    await fireEvent.click(r.getByRole('radio', { name: /Used mini PC/ }));
+    expect(h()).toBe('A comfortable fit');
+    await fireEvent.input(r.getByRole('spinbutton', { name: /Electricity price/ }), { target: { value: '0.20' } });
+    expect(r.container.textContent).toContain('$1.44');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('always-on: sleep off leaves it asleep overnight; a Pi comes back after a power cut by itself', async () => {
+    const r = render(AlwaysOnDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(h()).toBe('Still awake at 3 a.m.');
+    expect(r.container.textContent).toContain('systemctl mask');
+    await fireEvent.click(r.getByRole('checkbox', { name: /Never sleep/ }));
+    expect(h()).toBe('Asleep, so nothing answers');
+    await fireEvent.click(r.getByRole('checkbox', { name: /Never sleep/ }));
+    await fireEvent.click(r.getByRole('checkbox', { name: /Start after a power cut/ }));
+    await fireEvent.click(r.getByRole('radio', { name: /A power cut/ }));
+    expect(h()).toBe('Still off when the power came back');
+    await fireEvent.click(r.getByRole('radio', { name: /Raspberry Pi OS Lite/ }));
+    expect(h()).toBe('Back on by itself');
+    expect((r.getByRole('checkbox', { name: /Start after a power cut/ }) as HTMLInputElement).disabled).toBe(true);
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('tailnet: port forwarding exposes SSH to strangers; Tailscale reaches home by name with nothing open', async () => {
+    const r = render(TailnetDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(h()).toBe('It works, but the whole internet can knock');
+    await fireEvent.click(r.getByRole('radio', { name: /A stranger on the internet → the Pi’s SSH/ }));
+    expect(r.container.textContent).toContain('bots try passwords');
+    await fireEvent.click(r.getByRole('radio', { name: 'Tailscale' }));
+    expect(h()).toBe('Your devices connect; the internet sees nothing open');
+    await fireEvent.click(r.getByRole('radio', { name: /Laptop in a café/ }));
+    expect(r.container.textContent).toContain('ssh you@pi');
+    expect(r.container.textContent).toContain('curl -fsSL https://tailscale.com/install.sh | sh');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
 });

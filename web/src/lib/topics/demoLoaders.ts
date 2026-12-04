@@ -75,4 +75,8 @@ export const TOPIC_DEMOS: Readonly<Record<string, () => Promise<DemoModule>>> = 
   'pi-zero-audio-out': () => import('./ZeroAudioDemo.svelte'),
   'pi-rgb-matrix-basics': () => import('./RgbLayoutDemo.svelte'),
   'pi-rgb-matrix-power': () => import('./RgbPowerDemo.svelte'),
+  // Homelab: what it is, an always-on server, Tailscale (#0765)
+  'homelab-what-is-it': () => import('./HomelabMachineDemo.svelte'),
+  'homelab-always-on-server': () => import('./AlwaysOnDemo.svelte'),
+  'tailscale-homelab': () => import('./TailnetDemo.svelte'),
 };
