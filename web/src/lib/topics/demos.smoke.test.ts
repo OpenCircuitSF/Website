@@ -83,6 +83,8 @@ import RgbPowerDemo from './RgbPowerDemo.svelte';
 // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
 import BackupDisasterDemo from './BackupDisasterDemo.svelte';
 import HaAutomationDemo from './HaAutomationDemo.svelte';
+import HealthDashboardDemo from './HealthDashboardDemo.svelte';
+import ClaudeHelperDemo from './ClaudeHelperDemo.svelte';
 
 afterEach(cleanup);
 
@@ -951,5 +953,40 @@ describe('guide demos', () => {
     expect(r.container.textContent).toContain('Whole evening: Ran 1 time');
     expect(r.getByRole('link', { name: /Tailscale/ }).getAttribute('href')).toBe('/guides/tailscale-homelab');
     expect(r.getByRole('link', { name: /without the cloud/ }).getAttribute('href')).toBe('/guides/homelab-local-first-devices');
+  });
+
+  it('health dashboard: a full disk and an offline machine raise alerts', async () => {
+    resetTempUnitForTest();
+    const r = render(HealthDashboardDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(h()).toBe('All OK');
+    const mini = within(r.getByRole('group', { name: 'Mini PC' }));
+    await fireEvent.input(mini.getByRole('slider', { name: /Disk used/ }), { target: { value: '93' } });
+    expect(h()).toBe('1 alert(s) sent to your phone');
+    expect(r.container.textContent).toContain('Mini PC: disk 93% full.');
+    await fireEvent.click(within(r.getByRole('group', { name: 'Mac mini' })).getByRole('checkbox', { name: /Online/ }));
+    expect(h()).toBe('2 alert(s) sent to your phone');
+    expect(r.container.textContent).toContain('has gone quiet');
+    setTempUnit('C');
+    await tick();
+    const pi = within(r.getByRole('group', { name: 'Raspberry Pi 4' }));
+    await fireEvent.input(pi.getByRole('slider', { name: /Temperature/ }), { target: { value: '82' } });
+    expect(r.container.textContent).toContain('running hot');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('claude helper: reads run, a change waits for approval', async () => {
+    const r = render(ClaudeHelperDemo);
+    expect(r.container.textContent).toContain('Read: runs right away');
+    expect(r.container.textContent).toContain('Waits for your yes.');
+    await fireEvent.click(r.getByRole('button', { name: 'Approve: Delete unused Docker images on the mini PC' }));
+    expect(r.container.textContent).toContain('Freed space on the mini PC');
+    await fireEvent.click(r.getByRole('radio', { name: /reboot/ }));
+    expect(r.queryAllByRole('button', { name: /^Approve/ }).length).toBe(0);
+    expect(r.container.textContent).toContain('0x50005');
+    await fireEvent.click(r.getByRole('radio', { name: /up to date/ }));
+    expect(r.getAllByRole('button', { name: /^Approve/ }).length).toBe(2);
+    await fireEvent.click(r.getAllByRole('button', { name: /^Decline/ })[0]);
+    expect(r.container.textContent).toContain('Skipped: nothing was changed.');
   });
 });

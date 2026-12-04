@@ -813,6 +813,32 @@
       ],
       "post": "A computer that’s always on at home is the foundation for home automation that keeps working when the internet doesn’t. Why Home Assistant is the clear choice to run on it, and a first automation to try.",
       "set": "homelab"
+    },
+    {
+      "slug": "homelab-grafana-health",
+      "title": "Is everything OK? Watching every device’s health in Grafana",
+      "hook": "Disk space, temperature, memory and whether a machine is still there. Collect them with free tools, see every machine on one dashboard, and get a phone alert before something breaks.",
+      "minutes": 5,
+      "tags": [
+        "homelab",
+        "monitoring",
+        "Grafana"
+      ],
+      "post": "Is every computer in the house OK? Collect disk space, temperature and uptime with free tools, see them on one Grafana dashboard, and get a phone alert when a disk fills or a Pi runs hot.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-with-claude",
+      "title": "Let Claude help you run your homelab",
+      "hook": "Ask in plain English which machine is low on disk or why the Pi rebooted. Claude reads logs and device states to find out, and waits for your yes before it changes anything.",
+      "minutes": 5,
+      "tags": [
+        "homelab",
+        "Claude",
+        "AI"
+      ],
+      "post": "Ask Claude which machine is low on disk space or why the Pi rebooted last night. It reads logs and device states to find out, and waits for your yes before it restarts, updates or deletes anything.",
+      "set": "homelab"
     }
   ]
 }

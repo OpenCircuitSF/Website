@@ -600,3 +600,19 @@ Use the shared STYLE block. A plain unbranded laptop on the left of the middle b
 - **Output:** `internal/seo/cardassets/guides/homelab-home-automation.png`, 1200×630 PNG
 
 Use the shared STYLE block. A simple house outline in thin glowing lines across the middle band, resting on one small plain box-shaped computer drawn at its base like a foundation stone; a few small unbranded devices inside (a light bulb, a door, a small speaker) are each joined by a faint line down to it. A warm light glows over the door. No screens with text, no logos.
+
+### homelab-grafana-health
+
+- **Title:** Is everything OK? Watching every device’s health in Grafana
+- **Hook:** Disk space, temperature, memory and whether a machine is still there. Collect them with free tools, see every machine on one dashboard, and get a phone alert before something breaks.
+- **Output:** `internal/seo/cardassets/guides/homelab-grafana-health.png`, 1200×630 PNG
+
+Use the shared STYLE block. Three small plain computers in a row in the middle band (a tiny bare board, a small box, a low flat box), each with a short soft line graph glowing above it, two in calm green and one rising into amber. A plain phone lies to one side with a single soft glowing dot on its blank screen. No numbers, no text, no logos.
+
+### homelab-with-claude
+
+- **Title:** Let Claude help you run your homelab
+- **Hook:** Ask in plain English which machine is low on disk or why the Pi rebooted. Claude reads logs and device states to find out, and waits for your yes before it changes anything.
+- **Output:** `internal/seo/cardassets/guides/homelab-with-claude.png`, 1200×630 PNG
+
+Use the shared STYLE block. A plain unbranded laptop in the middle band with a soft speech-bubble shape glowing above its blank screen, joined by thin lines to three small plain computers to the right. One of the lines stops at a small closed gate shape, as if waiting. No text, no letters, no logos or marks.

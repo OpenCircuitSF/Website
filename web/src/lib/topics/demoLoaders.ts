@@ -78,4 +78,6 @@ export const TOPIC_DEMOS: Readonly<Record<string, () => Promise<DemoModule>>> = 
   // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
   'homelab-backups': () => import('./BackupDisasterDemo.svelte'),
   'homelab-home-automation': () => import('./HaAutomationDemo.svelte'),
+  'homelab-grafana-health': () => import('./HealthDashboardDemo.svelte'),
+  'homelab-with-claude': () => import('./ClaudeHelperDemo.svelte'),
 };

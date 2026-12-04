@@ -1194,6 +1194,43 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ],
     takeaway: 'An always-on machine at home makes automation local and reliable; Home Assistant is the one to run on it. Every automation is a trigger, an optional condition and an action.',
   },
+  'homelab-grafana-health': {
+    temps: true,
+    tryIt: 'Drag a machine’s disk use or temperature past its threshold, or take it offline, and watch its panel and the alert on your phone change. The values are simulated.',
+    ideas: [
+      {
+        title: 'What to watch',
+        body: 'A few numbers tell you whether a machine is healthy: free disk space, temperature, memory, how long it has been up, and whether it answers at all. The ones that actually bite are a disk filling up, a Pi running hot, and a machine that has gone quiet. Watch those first.',
+      },
+      {
+        title: 'Collect it with free tools',
+        body: 'Prometheus is a free program that asks every machine for its numbers every 15 seconds and keeps the history. On each Linux box and Pi, install node_exporter, which serves those numbers on port 9100. The machine running Home Assistant OS can report itself through Home Assistant’s System Monitor integration (turn on the sensors you want; they start disabled). Grafana, also free, draws the graphs from both.',
+      },
+      {
+        title: 'One dashboard, a few alerts',
+        body: 'Make one dashboard with a row per machine and look at it. Then add alert rules in Grafana for the three things that bite and send them to your phone, for example through Telegram, Pushover or email. Few alerts you trust beat many you learn to ignore.',
+      },
+    ],
+    takeaway: 'Watch disk, temperature and whether each machine answers. Collect with Prometheus and node_exporter, draw it in Grafana, and alert on the few things that bite.',
+  },
+  'homelab-with-claude': {
+    tryIt: 'Pick a question and see the steps Claude would take. Reads run right away; anything that changes a machine waits until you approve it. An illustration, not a recording.',
+    ideas: [
+      {
+        title: 'Ask in plain English',
+        body: 'Instead of remembering commands, ask: which machine is lowest on disk space, why did the Pi reboot last night, is everything up to date. Claude reads the logs and numbers, explains what it finds in plain words, and suggests a fix. You learn the commands by watching it work.',
+      },
+      {
+        title: 'Two ways in',
+        body: 'Claude Code runs commands on your machines over SSH from your own computer, the way you would. Home Assistant’s Model Context Protocol integration lets Claude read your device states (and, if you allow it, control the devices you expose). Add the integration under Settings, Devices and services, turn on its Read-only option to start, and connect Claude Code to the address Home Assistant shows under Settings, System, AI.',
+      },
+      {
+        title: 'It asks before it changes anything',
+        body: 'Reading is safe. A restart, an update, a config edit or a deletion should always wait for your yes, and Claude Code asks before it runs a command; keep it that way rather than approving everything in advance. Use a normal user, not root; keep passwords and tokens out of the chat; back up before letting it edit a config file; and start with read-only questions.',
+      },
+    ],
+    takeaway: 'Let Claude read and explain; you approve every change. Start read-only, back up first, and never give it root.',
+  },
 };
 
 export const TOPICS: Topic[] = TOPIC_GUIDES.map((m) => {
