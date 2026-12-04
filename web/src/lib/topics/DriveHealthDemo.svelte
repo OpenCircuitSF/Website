@@ -9,6 +9,7 @@
     PHONE_SHORT,
     PRESETS,
     SATA_NOTE,
+    SCRUTINY_DOCKER,
     SCRUTINY_NOTIFY,
     START_NVME,
     START_SATA,
@@ -118,6 +119,7 @@
 
   <h4>Send the warning to your phone</h4>
   <ol>
+    <li>On the Linux homelab, start Scrutiny with the Docker command below, then open port 8080 in a browser to see your drives.</li>
     <li>
       In Home Assistant, add an automation with a <strong>Webhook</strong> trigger and a notify action for the Companion app on your iPhone or Android
       phone. Treat the webhook ID like a password.
@@ -125,6 +127,7 @@
     <li>In Scrutiny’s settings file, add that address as a notification URL, with your Home Assistant’s IP address.</li>
     <li>Test it: <code>{TEST_COMMAND}</code> on the Scrutiny machine sends a test notification.</li>
   </ol>
+  <pre><code>{SCRUTINY_DOCKER}</code></pre>
   <pre><code>{HA_AUTOMATION}</code></pre>
   <pre><code>{SCRUTINY_NOTIFY}</code></pre>
 

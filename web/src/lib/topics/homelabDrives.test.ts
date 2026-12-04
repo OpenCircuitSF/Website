@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   HA_AUTOMATION,
   PRESETS,
+  SCRUTINY_DOCKER,
   SCRUTINY_NOTIFY,
   START_NVME,
   START_SATA,
@@ -119,5 +120,10 @@ describe('drive health (#0769)', () => {
     expect(HA_AUTOMATION).toContain(`webhook_id: ${WEBHOOK_ID}`);
     expect(HA_AUTOMATION).toContain('notify.mobile_app_');
     expect(HA_AUTOMATION).toContain('trigger.json.message');
+    expect(SCRUTINY_DOCKER).toContain('ghcr.io/analogj/scrutiny:latest-omnibus');
+    expect(SCRUTINY_DOCKER).toContain('-p 8080:8080');
+    expect(SCRUTINY_DOCKER).toContain('--cap-add SYS_RAWIO');
+    expect(SCRUTINY_DOCKER).toContain('SYS_ADMIN');
+    expect(SCRUTINY_DOCKER).toContain(' \\\n  --name scrutiny');
   });
 });

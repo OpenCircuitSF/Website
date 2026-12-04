@@ -1451,7 +1451,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ideas: [
       {
         title: "Every drive wears out, and most say so first",
-        body: "Hard drives wear mechanically and SSDs wear a little with every write, so every drive fails one day. Most report trouble first through SMART, the self-check built into the drive. Backblaze, which publishes data on its own fleet, found that 76.7% of its failed drives had first shown at least one of five warning signs, against 4.2% of drives still working. The rest failed with no warning at all, which is why a warning never replaces a backup.",
+        body: "Hard drives wear mechanically and SSDs wear a little with every write, so every drive fails one day. Most report trouble first through SMART, the self-check built into the drive. Backblaze, which publishes data on its own fleet, found that 76.7% of its failed drives had first shown at least one of five warning signs, against 4.2% of drives still working. The other 23.3% failed with none of those signs, which is why a warning never replaces a backup.",
       },
       {
         title: "What a drive reports",

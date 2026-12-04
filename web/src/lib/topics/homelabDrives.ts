@@ -190,7 +190,19 @@ actions:
       title: Drive health warning
       message: "{{ trigger.json.message }}"`;
 
-export const SCRUTINY_NOTIFY = `# scrutiny.yaml, in Scrutiny's config folder
+// Scrutiny's README omnibus command, with $(pwd) for its backticks.
+export const SCRUTINY_DOCKER = `# On the Linux homelab: one --device line per drive,
+# and add --cap-add SYS_ADMIN if any drive is NVMe
+docker run -d -p 8080:8080 -p 8086:8086 --restart unless-stopped \\
+  -v $(pwd)/scrutiny:/opt/scrutiny/config \\
+  -v $(pwd)/influxdb2:/opt/scrutiny/influxdb \\
+  -v /run/udev:/run/udev:ro \\
+  --cap-add SYS_RAWIO \\
+  --device=/dev/sda \\
+  --name scrutiny \\
+  ghcr.io/analogj/scrutiny:latest-omnibus`;
+
+export const SCRUTINY_NOTIFY = `# scrutiny/scrutiny.yaml, in the folder docker run mounts as Scrutiny's config
 notify:
   urls:
     - generic://192.168.1.20:8123/api/webhook/${WEBHOOK_ID}?template=json&disabletls=yes`;
