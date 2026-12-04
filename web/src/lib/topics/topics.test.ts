@@ -115,4 +115,23 @@ describe('topic guides', () => {
     expect(text).toContain('macOS, Windows and Linux');
     expect(text).toContain('Raspberry Pi');
   });
+  it('homelab-drive-health checks drives on Mac, Windows and Linux and warns iPhone and Android; backups points at it (#0769)', () => {
+    const b = TOPIC_BODIES['homelab-drive-health'].ideas.map((i) => i.body).join(' ');
+    for (const s of [
+      'sudo apt install smartmontools',
+      'brew install smartmontools',
+      'winget install smartmontools.smartmontools',
+      'GNOME Disks',
+      'Disk Utility',
+      'Drive health for NVMe SSDs only',
+      'System Monitor shows disk space, not drive health',
+      'Companion app for iPhone and Android',
+      'Scrutiny',
+    ])
+      expect(b).toContain(s);
+    const rotation = TOPIC_BODIES['homelab-backups'].ideas.find((i) => i.title === 'A daily, weekly and monthly rotation')!;
+    expect(rotation.body.endsWith('Drives fail, and a separate guide in this set shows how to get a warning first.')).toBe(true);
+    expect(demoSources['./BackupDisasterDemo.svelte']).toContain('href="/guides/homelab-drive-health"');
+    expect(demoSources['./HealthDashboardDemo.svelte']).toContain('href="/guides/homelab-drive-health"');
+  });
 });

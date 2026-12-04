@@ -128,7 +128,8 @@ restic -r sftp:you@homelab.local:/srv/restic backup ~/Documents`}</code
   <p class="see-also">
     See also: <a href="/guides/pi-backup-sd-card">Back up a Pi’s SD card</a> ·
     <a href="/guides/immich-photo-backup">Your own photo backup</a> ·
-    <a href="/guides/syncthing-file-sync">Syncthing file sync</a>
+    <a href="/guides/syncthing-file-sync">Syncthing file sync</a> ·
+    <a href="/guides/homelab-drive-health">Get a warning before a drive fails</a>
   </p>
 </div>
 

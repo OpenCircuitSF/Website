@@ -77,7 +77,8 @@
   <p class="see-also">
     See also: <a href="/guides/pi4-heat-throttling">Why a Pi slows down when it’s hot</a> ·
     <a href="/guides/homelab-home-automation">Your homelab is the foundation for home automation</a> ·
-    <a href="/guides/homelab-with-claude">Let Claude help you run your homelab</a>
+    <a href="/guides/homelab-with-claude">Let Claude help you run your homelab</a> ·
+    <a href="/guides/homelab-drive-health">Get a warning before a drive fails</a>
   </p>
 </div>
 

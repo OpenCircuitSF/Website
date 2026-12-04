@@ -1309,7 +1309,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'A daily, weekly and monthly rotation',
-        body: 'Three drives make a simple schedule. Every night, back up to one that stays connected at home, such as the homelab’s own disk. Once a week, copy to a second drive and unplug it again. Once a month, bring in a third drive, update it and take it back: to a fireproof safe at home or, better, away from home at a friend’s or in a storage unit. A dead disk then costs at most a day of work; ransomware, or a mistake you notice late, is caught by a drive that was unplugged at the time; and a fire or a burglary is survived by the monthly drive away from home, at most a month old. Most fire safes are rated only for paper, and drives fail at much lower temperatures, so pick one rated for data or digital media (UL 125, or ETL’s digital media rating). Time Machine on a Mac takes turns between several drives by itself; on Windows, change File History’s drive under Select drive; on Linux, point Déjà Dup or restic at whichever drive is plugged in.',
+        body: 'Three drives make a simple schedule. Every night, back up to one that stays connected at home, such as the homelab’s own disk. Once a week, copy to a second drive and unplug it again. Once a month, bring in a third drive, update it and take it back: to a fireproof safe at home or, better, away from home at a friend’s or in a storage unit. A dead disk then costs at most a day of work; ransomware, or a mistake you notice late, is caught by a drive that was unplugged at the time; and a fire or a burglary is survived by the monthly drive away from home, at most a month old. Most fire safes are rated only for paper, and drives fail at much lower temperatures, so pick one rated for data or digital media (UL 125, or ETL’s digital media rating). Time Machine on a Mac takes turns between several drives by itself; on Windows, change File History’s drive under Select drive; on Linux, point Déjà Dup or restic at whichever drive is plugged in. Drives fail, and a separate guide in this set shows how to get a warning first.',
       },
       {
         title: 'Back up to a friend’s homelab',
@@ -1444,6 +1444,33 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
     ],
     takeaway: "Watch a week of history, write the pattern as “when this happens, and that is true, do this”, and start with one small automation.",
+  },
+  // Homelab: drive health (#0769)
+  'homelab-drive-health': {
+    tryIt: "Pick a kind of drive and set its readings, or load an example. See whether it is healthy, worth watching or due for replacing, what smartctl would show, and when the warning reaches your phone.",
+    ideas: [
+      {
+        title: "Every drive wears out, and most say so first",
+        body: "Hard drives wear mechanically and SSDs wear a little with every write, so every drive fails one day. Most report trouble first through SMART, the self-check built into the drive. Backblaze, which publishes data on its own fleet, found that 76.7% of its failed drives had first shown at least one of five warning signs, against 4.2% of drives still working. The rest failed with no warning at all, which is why a warning never replaces a backup.",
+      },
+      {
+        title: "What a drive reports",
+        body: "A hard drive or SATA SSD keeps numbered SMART attributes. Watch three: 5, reallocated sectors (bad spots already swapped for spares); 197, pending sectors it could not read; and 198, sectors it could not recover. An NVMe SSD keeps a health log instead: Percentage Used (its wear, which can pass 100 without the drive failing), Available Spare, Media and Data Integrity Errors, and a Critical Warning. Many USB cases do not pass any of this through, and the SD card in a Raspberry Pi reports almost nothing.",
+      },
+      {
+        title: "Check a drive by hand",
+        body: "Install the free smartmontools: on Raspberry Pi OS, Debian or Ubuntu with sudo apt install smartmontools; on a Mac with Homebrew, brew install smartmontools; on Windows with winget install smartmontools.smartmontools, or the installer on smartmontools’ GitHub releases page. Then run sudo smartctl -a /dev/sda on Linux (an NVMe SSD is /dev/nvme0), sudo smartctl -a disk0 on a Mac, or smartctl -a /dev/sda in PowerShell run as administrator on Windows; smartctl --scan lists the names. Each system also has a built-in view: GNOME Disks on Linux (SMART Data & Self-Tests), Disk Utility on a Mac (diskutil info disk0 prints SMART Status, a pass or fail only), and on Windows, Settings, System, Storage, Advanced storage settings, Disks & volumes, Properties, which shows Drive health for NVMe SSDs only.",
+      },
+      {
+        title: "Get the warning in Home Assistant",
+        body: "Home Assistant’s System Monitor shows disk space, not drive health, and its Glances integration has no SMART sensors either. Add Scrutiny: a free dashboard that runs in Docker on a Linux homelab, reads every drive with smartctl once a night, and flags a failing one using failure rates from real drives, not only the maker’s own thresholds. A Mac or Windows PC can report to it too, with Scrutiny’s collector for macOS or Windows and smartmontools installed. Then make a Home Assistant automation with a Webhook trigger and a notify action for the Companion app for iPhone and Android, and give Scrutiny the webhook’s address as its notification URL; the settings are in the demo. If your files live on a Synology NAS, its Home Assistant integration already has sensors for each drive’s bad sectors and remaining life.",
+      },
+      {
+        title: "When the warning comes",
+        body: "Don’t wait. Check that your latest backup finished and that a file restores from it, then replace the drive and restore onto the new one. If a drive is only worth watching, look again in a week: a count that stays put is fine, and one that climbs belongs to a drive on its way out. The backups guide in this set covers where the copies go.",
+      },
+    ],
+    takeaway: "Check your drives with smartctl, let Scrutiny read them every night and Home Assistant warn your phone, and when it does, check the backup and replace the drive.",
   },
 };
 

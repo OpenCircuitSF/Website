@@ -97,6 +97,7 @@ import ClaudeHelperDemo from './ClaudeHelperDemo.svelte';
 import LocalFirstDemo from './LocalFirstDemo.svelte';
 import SensorPlacementDemo from './SensorPlacementDemo.svelte';
 import HistoryPatternDemo from './HistoryPatternDemo.svelte';
+import DriveHealthDemo from './DriveHealthDemo.svelte';
 import { formatTemp } from '../temperature';
 
 afterEach(cleanup);
@@ -1167,6 +1168,28 @@ describe('guide demos', () => {
     expect(r.container.textContent).toContain('Lights on, but it’s the middle of the day.');
     expect(r.container.textContent).toContain('On 1 time when you didn’t want it');
     expect(r.container.textContent).toContain('Sensors set');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  // Homelab: drive health (#0769)
+  it('drive health: pending sectors fail a hard drive and reach the phone; NVMe wear is watch; a USB case can’t tell (#0769)', async () => {
+    const r = render(DriveHealthDemo);
+    const h3 = () => r.getByRole('heading', { level: 3 }).textContent;
+    expect(h3()).toBe('Healthy');
+    await fireEvent.input(r.getByRole('slider', { name: /197 Pending sectors/ }), { target: { value: '3' } });
+    expect(h3()).toBe('Replace it now');
+    expect(r.container.textContent).toContain('197 Current_Pending_Sector is 3');
+    expect(r.container.textContent).toContain('Your phone: Drive health warning');
+    expect(r.getByRole('img').getAttribute('aria-label')).toContain('Replace it now');
+    await fireEvent.click(r.getByRole('radio', { name: 'NVMe SSD' }));
+    expect(h3()).toBe('Healthy');
+    await fireEvent.click(r.getByRole('button', { name: 'Worth watching' }));
+    expect(h3()).toBe('Watch it');
+    expect(r.container.textContent).toContain('Percentage Used:                    85%');
+    await fireEvent.click(r.getByRole('radio', { name: 'Drive in a USB case' }));
+    expect(h3()).toBe('Can’t tell');
+    expect(r.container.textContent).toContain('smartctl -d sat');
+    expect(r.container.querySelector('a[href="/guides/homelab-backups"]')).not.toBeNull();
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
 });

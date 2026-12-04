@@ -9,13 +9,27 @@ its Bluesky post thumbnail. Filed as `#0709`.
 
 1. Give the generator the **STYLE** block below, followed by one guide's prompt.
 2. Generate a landscape image (1536×1024 or wider is fine), then make it exactly
-   **1200×630 PNG**, centre-cropped. With the stock macOS `sips`:
+   **1200×630 PNG**, centre-cropped, with the stock macOS `sips`. Read the raw
+   size first with `sips -g pixelWidth -g pixelHeight in.png`. If width ÷ height
+   is 1.905 or less (most raws, such as 1536×1024 or 1731×909), scale to 1200
+   wide, then crop:
 
        sips --resampleWidth 1200 in.png --out /tmp/w.png
        sips --cropToHeightWidth 630 1200 /tmp/w.png --out <slug>.png
 
-   This removes about a fifth of the height, top and bottom, so keep the subject
-   in the middle band (the safe area below).
+   If the raw is wider than 1200:630 (a ratio above 1.905, such as 1774×887),
+   scale to 630 high instead, then crop the same way. Scaling it to 1200 wide
+   would leave it under 630 high, and the crop then pads black bars onto the
+   top and bottom instead of cutting:
+
+       sips --resampleHeight 630 in.png --out /tmp/w.png
+       sips --cropToHeightWidth 630 1200 /tmp/w.png --out <slug>.png
+
+   Before cropping, `sips -g pixelWidth -g pixelHeight /tmp/w.png` must show at
+   least 1200 wide and 630 high. Afterwards, check there are no black padding
+   rows at the top or bottom. The crop removes up to about a fifth of the
+   height, top and bottom, so keep the subject in the middle band (the safe
+   area below).
 3. Keep the file **under 1,000,000 bytes**, which is Bluesky's thumbnail limit.
    A detailed 1200×630 PNG can go over it; `pngquant --quality 65-90` brings it
    down without visible loss. Each image's 640×336 thumbnail must also stay
@@ -690,3 +704,11 @@ Use the shared STYLE block. A top-down floor plan of a small home in thin glowin
 - **Output:** `internal/seo/cardassets/guides/homelab-history-to-automations.png`, 1200×630 PNG
 
 Use the shared STYLE block. Three soft glowing line graphs stacked across the middle band, each with a regular rise and fall, and a thin vertical line of light crossing all three at one point where they line up. The graphs are bare curves: no axes, axis labels, tick marks, gridlines or numbers. To the right, well inside the frame, a small house drawn as a simple glowing line outline with one window lit in soft amber. Flat line art on a plain near-black ground: no hands, tools, breadboards, components or other props, and no city, skyline, bridge, trees or landscape. No numbers, no labels, no logos or text.
+
+### homelab-drive-health
+
+- **Title:** Drive health: a warning on your phone before a drive fails
+- **Hook:** Most drives report trouble before they die. Set a drive’s readings and see whether it is healthy, worth watching or due for replacing, and how the warning reaches your phone through Home Assistant.
+- **Output:** `internal/seo/cardassets/guides/homelab-drive-health.png`, 1200×630 PNG
+
+Use the shared STYLE block. A single plain unbranded 3.5-inch hard drive in the middle band, seen at a slight angle as crisp glowing line art, its top cover lifted to show the round platter and the read arm; a tiny cluster of specks on the platter glows soft amber. A thin glowing line runs from the drive to the right, to a plain phone lying flat with one soft amber dot on its blank screen. Plain near-black ground, large dark areas: no tools, workbench props, breadboards, components or decorative circuit traces. No numbers, no labels, no logos or text.

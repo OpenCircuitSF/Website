@@ -952,6 +952,19 @@
       ],
       "post": "One data point makes a crude rule. Arriving home, and away more than 30 minutes, and after sunset: together they turn the lights on at the right moment, because your homelab remembers when you left. Step through a day.",
       "set": "homelab"
+    },
+    {
+      "slug": "homelab-drive-health",
+      "title": "Drive health: a warning on your phone before a drive fails",
+      "hook": "Most drives report trouble before they die. Set a drive’s readings and see whether it is healthy, worth watching or due for replacing, and how the warning reaches your phone through Home Assistant.",
+      "minutes": 6,
+      "tags": [
+        "homelab",
+        "drives",
+        "Home Assistant"
+      ],
+      "post": "Most drives report trouble before they fail. Check yours with smartctl on Mac, Windows or Linux, and let Scrutiny and Home Assistant warn your phone in time to replace it. Set a drive’s readings and see what it says.",
+      "set": "homelab"
     }
   ]
 }
