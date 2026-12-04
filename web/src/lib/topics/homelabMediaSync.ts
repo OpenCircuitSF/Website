@@ -156,16 +156,17 @@ export function yearsLabel(years: number | null, full: boolean): string {
 // ---------------------------------------------------------------------------
 // Part 3: Syncthing sync model
 
-export type DeviceId = 'laptop' | 'phone' | 'box';
+export type DeviceId = 'laptop' | 'pc' | 'box';
 // shortId: made-up first 7 characters of a device ID, used in conflict names
 export const DEVICES: { id: DeviceId; label: string; shortId: string }[] = [
-  { id: 'laptop', label: 'Laptop', shortId: 'K3RQ7ZT' },
-  { id: 'phone', label: 'Phone', shortId: 'P2WX4LM' },
-  { id: 'box', label: 'Homelab box', shortId: 'H7BN5QA' },
+  { id: 'laptop', label: 'Mac', shortId: 'K3RQ7ZT' },
+  { id: 'pc', label: 'Windows PC', shortId: 'P2WX4LM' },
+  { id: 'box', label: 'Raspberry Pi', shortId: 'H7BN5QA' },
 ];
 const ORDER: DeviceId[] = DEVICES.map((d) => d.id);
 const label = (d: DeviceId) => DEVICES.find((x) => x.id === d)!.label;
-const lower = (d: DeviceId) => (d === 'box' ? 'homelab box' : label(d).toLowerCase());
+// Every label is a proper noun, so it reads the same mid-sentence ("the Raspberry Pi").
+const lower = (d: DeviceId) => label(d);
 
 // history: own id and every ancestor id
 export interface Version {
@@ -199,7 +200,7 @@ function clone(s: SyncState): SyncState {
 export function initialSync(): SyncState {
   const v: Version = { id: 0, by: 'laptop', at: 0, history: [0] };
   const dev = (): DeviceState => ({ online: true, file: { ...v, history: [...v.history] }, conflicts: [] });
-  return { devices: { laptop: dev(), phone: dev(), box: dev() }, clock: 1, nextId: 1, last: 'Every device has the original notes.txt.' };
+  return { devices: { laptop: dev(), pc: dev(), box: dev() }, clock: 1, nextId: 1, last: 'Every device has the original notes.txt.' };
 }
 
 export function conflictName(loser: Version): string {

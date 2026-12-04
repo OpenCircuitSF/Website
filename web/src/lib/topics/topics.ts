@@ -1262,26 +1262,26 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     takeaway: 'Immich gets your photos off the cloud and onto a disk you own. Then back that disk up.',
   },
   'syncthing-file-sync': {
-    tryIt: 'Take devices offline, edit notes.txt on two of them, bring them back, and watch what syncs. Then turn the homelab box off and try again.',
+    tryIt: 'Take computers offline, edit notes.txt on two of them, bring them back, and watch what syncs. Then turn the Raspberry Pi off and try again.',
     ideas: [
       {
         title: 'A folder that stays the same everywhere',
-        body: 'Syncthing keeps a folder identical on your devices, sending changes directly between them, encrypted. There is no account, no company server and no fee. Each device has a long device ID; add each other’s IDs, then share a folder. Install it on your laptop, your homelab box and your phone. Its web page is at localhost:8384.',
+        body: 'Syncthing keeps a folder identical on your computers, sending changes directly between them, encrypted. There is no account, no company server and no fee. Each computer has a long device ID; add each other’s IDs, then share a folder. Install it on your Mac, your Windows PC and the Raspberry Pi you leave on. Its web page is at localhost:8384.',
       },
       {
-        title: 'On your phone',
-        body: 'On Android, the original Syncthing app was discontinued in December 2024; Syncthing’s own site now lists community apps, Syncthing-Fork and BasicSync. On iPhone there is no official app; Synctrain (listed on Syncthing’s site) and Möbius Sync are third-party apps.',
+        title: 'Which computers it runs on',
+        body: 'Syncthing’s own downloads page has builds for macOS, Windows and Linux, including the ARM builds a Raspberry Pi needs, and also FreeBSD, OpenBSD, NetBSD and illumos. On Raspberry Pi OS, Debian or Ubuntu, install it with apt; Syncthing also runs its own apt repository at apt.syncthing.net for the newest release.',
       },
       {
         title: 'Why the always-on box helps',
-        body: 'Two devices only sync when both are on and can reach each other. A laptop and a phone are rarely on together at home, so a change waits. An always-on homelab box in the middle takes every change and hands it on later. Folders can be Send & Receive, Send Only (changes go out, nothing comes in) or Receive Only, useful for a box that only keeps a copy. File versioning keeps old copies in a .stversions folder, but it is off until you turn it on.',
+        body: 'Two computers only sync when both are on and can reach each other. A Mac laptop and a Windows PC are rarely on together, so a change waits. An always-on Raspberry Pi or other homelab box in the middle takes every change and hands it on later. Folders can be Send & Receive, Send Only (changes go out, nothing comes in) or Receive Only, useful for a box that only keeps a copy. File versioning keeps old copies in a .stversions folder, but it is off until you turn it on.',
       },
       {
         title: 'Conflicts, and why sync is not a backup',
         body: 'If the same file changes on two devices before they sync, Syncthing keeps the newer one and renames the other to name.sync-conflict-date-time-device.ext on every device, so nothing is lost; open both and merge by hand. But a deletion syncs too: delete a file on one device and it is gone from all of them. Keep a real backup (see the backups guide in this set).',
       },
     ],
-    takeaway: 'Put Syncthing on every device and on the always-on box, turn on versioning, and still keep a backup.',
+    takeaway: 'Put Syncthing on every computer and on an always-on box like a Raspberry Pi, turn on versioning, and still keep a backup.',
   },
   // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
   'homelab-backups': {

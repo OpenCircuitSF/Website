@@ -63,4 +63,12 @@ describe('topic guides', () => {
     expect(bodies('homelab-home-automation')).toContain('Companion app for iPhone and Android');
     expect(bodies('pi-backup-sd-card')).toContain('Win32 Disk Imager');
   });
+  it('syncthing names computers only, as Syncthing’s downloads page does (#0768)', () => {
+    const b = TOPIC_BODIES['syncthing-file-sync'];
+    const g = TOPICS.find((t) => t.slug === 'syncthing-file-sync')!;
+    const text = [b.tryIt, b.takeaway, ...b.ideas.flatMap((i) => [i.title, i.body]), g.hook, g.post, demoSources['./SyncthingDemo.svelte']].join(' ');
+    expect(text).not.toMatch(/phone|android|\bios\b|synctrain|möbius|basicsync|syncthing-fork/i);
+    expect(text).toContain('macOS, Windows and Linux');
+    expect(text).toContain('Raspberry Pi');
+  });
 });

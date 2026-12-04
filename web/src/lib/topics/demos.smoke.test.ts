@@ -1016,24 +1016,24 @@ describe('guide demos', () => {
     expect(r.container.querySelectorAll('.bar')).toHaveLength(11);
   });
 
-  it('syncthing: a conflict appears; without the box the phone stays behind', async () => {
+  it('syncthing: a conflict appears; without the Pi the Windows PC stays behind', async () => {
     const r = render(SyncthingDemo);
     const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
     const click = (name: string) => fireEvent.click(r.getByRole('button', { name }));
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion')).toHaveLength(0);
     expect(h()).toBe('All in sync');
-    await click('Phone online');
-    await click('Edit notes.txt on Laptop');
-    await click('Edit notes.txt on Phone');
-    await click('Phone online');
+    await click('Windows PC online');
+    await click('Edit notes.txt on Mac');
+    await click('Edit notes.txt on Windows PC');
+    await click('Windows PC online');
     expect(h()).toBe('Conflict: both edits kept');
     expect(r.container.textContent).toContain('.sync-conflict-');
     await click('Reset');
-    await click('Homelab box online');
-    await click('Phone online');
-    await click('Edit notes.txt on Laptop');
-    await click('Laptop online');
-    await click('Phone online');
+    await click('Raspberry Pi online');
+    await click('Windows PC online');
+    await click('Edit notes.txt on Mac');
+    await click('Mac online');
+    await click('Windows PC online');
     expect(h()).toBe('Not in sync yet');
   });
 

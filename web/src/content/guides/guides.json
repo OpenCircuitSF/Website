@@ -854,13 +854,13 @@
     {
       "slug": "syncthing-file-sync",
       "title": "Syncthing: your files on every device, no cloud in the middle",
-      "hook": "Syncthing keeps a folder the same on your laptop, your phone and your homelab box, directly between them. No account, no server in the middle, no monthly fee.",
+      "hook": "Syncthing keeps a folder the same on your Mac, your Windows PC and your Raspberry Pi, directly between them. No account, no server in the middle, no monthly fee.",
       "minutes": 5,
       "tags": [
         "Homelab",
         "file sync"
       ],
-      "post": "Syncthing keeps a folder the same on your laptop, phone and homelab box, with no cloud and no account. Edit on two devices while they’re apart and see when a conflict file appears, and why an always-on box helps.",
+      "post": "Syncthing keeps a folder the same on your Mac, Windows PC and Raspberry Pi, with no cloud and no account. Edit on two computers while they’re apart and see when a conflict file appears, and why an always-on Pi helps.",
       "set": "homelab"
     },
     {

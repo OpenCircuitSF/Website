@@ -1,24 +1,24 @@
 <script lang="ts">
-  // Syncthing guide (#0759): three devices share notes.txt. Take one offline,
+  // Syncthing guide (#0759, #0768): a Mac, a Windows PC and a Raspberry Pi share notes.txt. Take one offline,
   // edit on two, bring them back and watch what syncs and when a conflict file
   // appears. Logic in homelabMediaSync.ts.
   import { DEVICES, editOn, initialSync, setOnline, summarize, type DeviceId } from './homelabMediaSync';
 
   let s = $state(initialSync());
   const sum = $derived(summarize(s));
-  const conflicts = $derived(s.devices.laptop.conflicts.length || s.devices.phone.conflicts.length || s.devices.box.conflicts.length
+  const conflicts = $derived(s.devices.laptop.conflicts.length || s.devices.pc.conflicts.length || s.devices.box.conflicts.length
     ? [...new Set(DEVICES.flatMap((d) => s.devices[d.id].conflicts))].sort()
     : []);
 
   const POS: Record<DeviceId, { x: number; y: number }> = {
     laptop: { x: 70, y: 50 },
-    phone: { x: 330, y: 50 },
+    pc: { x: 330, y: 50 },
     box: { x: 200, y: 170 },
   };
   const PAIRS: [DeviceId, DeviceId][] = [
-    ['laptop', 'phone'],
+    ['laptop', 'pc'],
     ['laptop', 'box'],
-    ['phone', 'box'],
+    ['pc', 'box'],
   ];
   const labelOf = (d: DeviceId) => DEVICES.find((x) => x.id === d)!.label;
   const versionText = (d: DeviceId) => {
@@ -74,12 +74,12 @@
   </div>
 
   <p>Sync is not a backup: a deleted file is deleted everywhere. <a href="/guides/homelab-backups">Back up every computer in the house</a></p>
-  <p class="caption">On the homelab box</p>
+  <p class="caption">On the Raspberry Pi (Raspberry Pi OS)</p>
   <pre><code>sudo apt install syncthing
 sudo systemctl enable --now syncthing@$USER.service</code></pre>
-  <p class="caption">Then, on your laptop</p>
-  <pre><code>ssh -L 8384:localhost:8384 you@homelab.local</code></pre>
-  <p class="note">Leave that running and open http://localhost:8384 on your laptop to reach the box’s Syncthing page.</p>
+  <p class="caption">Then, on your Mac</p>
+  <pre><code>ssh -L 8384:localhost:8384 you@raspberrypi.local</code></pre>
+  <p class="note">Leave that running and open http://localhost:8384 on your Mac to reach the Pi’s Syncthing page.</p>
   <p class="note">A simplified model: one file, and devices sync the moment they can reach each other.</p>
 </div>
 

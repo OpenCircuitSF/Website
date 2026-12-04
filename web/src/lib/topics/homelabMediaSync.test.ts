@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BOXES,
+  DEVICES,
   SITUATIONS,
   conflictName,
   directPlay,
@@ -145,7 +146,7 @@ describe('immich storage estimate', () => {
 });
 
 describe('syncthing sync model', () => {
-  const ids = (s: SyncState) => [s.devices.laptop.file.id, s.devices.phone.file.id, s.devices.box.file.id];
+  const ids = (s: SyncState) => [s.devices.laptop.file.id, s.devices.pc.file.id, s.devices.box.file.id];
 
   it('starts in sync', () => {
     const s = initialSync();
@@ -158,33 +159,33 @@ describe('syncthing sync model', () => {
   });
 
   it('the always-on box carries an edit between devices that are never on together', () => {
-    let s = setOnline(initialSync(), 'phone', false);
+    let s = setOnline(initialSync(), 'pc', false);
     s = editOn(s, 'laptop');
     s = setOnline(s, 'laptop', false);
-    s = setOnline(s, 'phone', true);
-    expect(s.devices.phone.file.id).toBe(1);
+    s = setOnline(s, 'pc', true);
+    expect(s.devices.pc.file.id).toBe(1);
     expect(summarize(s).title).toBe('All in sync');
   });
 
-  it('without the box the phone stays behind', () => {
+  it('without the box the Windows PC stays behind', () => {
     let s = setOnline(initialSync(), 'box', false);
-    s = setOnline(s, 'phone', false);
+    s = setOnline(s, 'pc', false);
     s = editOn(s, 'laptop');
     s = setOnline(s, 'laptop', false);
-    s = setOnline(s, 'phone', true);
-    expect(s.devices.phone.file.id).toBe(0);
+    s = setOnline(s, 'pc', true);
+    expect(s.devices.pc.file.id).toBe(0);
     const sum = summarize(s);
     expect(sum.title).toBe('Not in sync yet');
-    expect(sum.behind).toEqual(['phone', 'box']);
+    expect(sum.behind).toEqual(['pc', 'box']);
   });
 
   it('edits on two devices apart make one conflict file everywhere, newer edit wins', () => {
-    let s = setOnline(initialSync(), 'phone', false);
+    let s = setOnline(initialSync(), 'pc', false);
     s = editOn(s, 'laptop');
-    s = editOn(s, 'phone');
-    s = setOnline(s, 'phone', true);
+    s = editOn(s, 'pc');
+    s = setOnline(s, 'pc', true);
     expect(ids(s)).toEqual([2, 2, 2]);
-    for (const d of ['laptop', 'phone', 'box'] as const)
+    for (const d of ['laptop', 'pc', 'box'] as const)
       expect(s.devices[d].conflicts).toEqual(['notes.sync-conflict-20261203-100100-K3RQ7ZT.txt']);
     expect(summarize(s).title).toBe('Conflict: both edits kept');
   });
@@ -192,7 +193,7 @@ describe('syncthing sync model', () => {
   it('an offline edit the others never saw is a coming conflict, not an older copy', () => {
     let s = setOnline(initialSync(), 'laptop', false);
     s = editOn(s, 'laptop');
-    s = editOn(s, 'phone');
+    s = editOn(s, 'pc');
     const sum = summarize(s);
     expect(sum.title).toBe('A conflict is coming');
     expect(sum.behind).toEqual(['laptop']);
@@ -201,25 +202,29 @@ describe('syncthing sync model', () => {
   });
 
   it('two edits on one device are not a conflict', () => {
-    let s = setOnline(initialSync(), 'phone', false);
-    s = editOn(s, 'phone');
-    s = editOn(s, 'phone');
-    s = setOnline(s, 'phone', true);
+    let s = setOnline(initialSync(), 'pc', false);
+    s = editOn(s, 'pc');
+    s = editOn(s, 'pc');
+    s = setOnline(s, 'pc', true);
     expect(ids(s)).toEqual([2, 2, 2]);
     expect(s.devices.laptop.conflicts).toEqual([]);
     expect(summarize(s).title).toBe('All in sync');
   });
 
   it('conflictName formats the time from the clock', () => {
-    expect(conflictName({ id: 5, by: 'phone', at: 3, history: [0, 5] })).toBe('notes.sync-conflict-20261203-100300-P2WX4LM.txt');
+    expect(conflictName({ id: 5, by: 'pc', at: 3, history: [0, 5] })).toBe('notes.sync-conflict-20261203-100300-P2WX4LM.txt');
     expect(conflictName({ id: 5, by: 'box', at: 75, history: [0, 5] })).toBe('notes.sync-conflict-20261203-111500-H7BN5QA.txt');
   });
 
   it('functions do not mutate their input', () => {
-    const s = setOnline(initialSync(), 'phone', false);
+    const s = setOnline(initialSync(), 'pc', false);
     const before = structuredClone(s);
     editOn(s, 'laptop');
-    setOnline(s, 'phone', true);
+    setOnline(s, 'pc', true);
     expect(s).toEqual(before);
+  });
+  it('the devices are a Mac, a Windows PC and a Raspberry Pi (#0768)', () => {
+    expect(DEVICES.map((d) => d.label)).toEqual(['Mac', 'Windows PC', 'Raspberry Pi']);
+    expect(editOn(initialSync(), 'laptop').last).toBe('Mac edited notes.txt and it synced to the Windows PC and the Raspberry Pi.');
   });
 });

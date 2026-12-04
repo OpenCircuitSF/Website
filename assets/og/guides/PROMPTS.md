@@ -630,10 +630,10 @@ Use the shared STYLE block. Moody macro photography: a stack of blank square pho
 ### syncthing-file-sync
 
 - **Title:** Syncthing: your files on every device, no cloud in the middle
-- **Hook:** Syncthing keeps a folder the same on your laptop, your phone and your homelab box, directly between them. No account, no server in the middle, no monthly fee.
+- **Hook:** Syncthing keeps a folder the same on your Mac, your Windows PC and your Raspberry Pi, directly between them. No account, no server in the middle, no monthly fee.
 - **Output:** `internal/seo/cardassets/guides/syncthing-file-sync.png`, 1200×630 PNG
 
-Use the shared STYLE block. Flat vector diagram: three plain devices, a laptop, a phone and a small box computer, at the corners of a triangle in the middle band, joined by glowing green lines, with one small document icon travelling along a line. A faint second document icon beside one device, slightly offset, hints at a copy. No logos, no text, plenty of negative space.
+Use the shared STYLE block. Flat vector diagram: three plain computers, a laptop, a desktop PC and a small single-board computer, at the corners of a triangle in the middle band, joined by glowing green lines, with one small document icon travelling along a line. A faint second document icon beside one device, slightly offset, hints at a copy. No logos, no text, plenty of negative space.
 
 ### homelab-backups
 
