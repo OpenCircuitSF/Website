@@ -199,8 +199,12 @@ export function convertPlan(v: VideoIn, a: AudioIn, s: SubsIn, t: Target): Conve
       : 'HandBrake always re-encodes the video, so use ffmpeg for this one.';
 
   const map = burn ? '-filter_complex "[0:v:0][0:s:0]overlay[v]" -map "[v]" -map 0:a:0' : '-map 0:v:0 -map 0:a:0';
+  // A copied HEVC track gets the hev1 tag by default, and Apple asks for hvc1,
+  // so -tag:v hvc1 relabels it without touching the video (#0766 review).
   const video = copyVideo
-    ? '-c:v copy'
+    ? v === 'hevc'
+      ? '-c:v copy -tag:v hvc1'
+      : '-c:v copy'
     : t === 'h264'
       ? '-c:v libx264 -crf 22 -preset medium -pix_fmt yuv420p'
       : '-c:v libx265 -crf 22 -preset medium -tag:v hvc1';

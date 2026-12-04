@@ -126,7 +126,8 @@ describe('converting a .mkv (#0766)', () => {
     expect(toH264.before).toContain('many web browsers can’t play HEVC');
     const keep = convertPlan('hevc', 'aac', 'none', 'hevc');
     expect(keep.kind).toBe('remux');
-    expect(keep.ffmpeg).toContain('-c:v copy');
+    expect(keep.ffmpeg).toContain('-c:v copy -tag:v hvc1 -c:a copy');
+    expect(convertPlan('h264', 'aac', 'none', 'h264').ffmpeg).not.toContain('hvc1');
   });
 
   it('H.264 stays H.264 even when the target is HEVC', () => {
