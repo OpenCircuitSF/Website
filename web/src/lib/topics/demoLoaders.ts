@@ -83,4 +83,9 @@ export const TOPIC_DEMOS: Readonly<Record<string, () => Promise<DemoModule>>> = 
   'plex-and-jellyfin': () => import('./MediaServerDemo.svelte'),
   'immich-photo-backup': () => import('./PhotoStorageDemo.svelte'),
   'syncthing-file-sync': () => import('./SyncthingDemo.svelte'),
+  // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
+  'homelab-backups': () => import('./BackupDisasterDemo.svelte'),
+  'homelab-home-automation': () => import('./HaAutomationDemo.svelte'),
+  'homelab-grafana-health': () => import('./HealthDashboardDemo.svelte'),
+  'homelab-with-claude': () => import('./ClaudeHelperDemo.svelte'),
 };

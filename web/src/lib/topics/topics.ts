@@ -1283,6 +1283,80 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ],
     takeaway: 'Put Syncthing on every device and on the always-on box, turn on versioning, and still keep a backup.',
   },
+  // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
+  'homelab-backups': {
+    tryIt: 'Choose where your copies live and whether your backups keep older versions, then pick a disaster and see whether your files make it.',
+    ideas: [
+      {
+        title: 'Three copies, two kinds, one away',
+        body: 'The 3-2-1 rule: keep three copies of anything you care about (the original and two backups), on at least two kinds of storage, with one copy away from the house. A homelab machine is a good second copy because it is always on and backs everything up overnight; a drive at a friend’s or an encrypted cloud copy is the one that survives a fire or a burglary. Test a restore now and then: a backup you have never restored from is a guess.',
+      },
+      {
+        title: 'Point every computer at it',
+        body: 'A Mac backs up with Time Machine to a network folder: on another Mac, turn on File Sharing in System Settings, add a folder, and in its Advanced Options turn on “Share as a Time Machine backup destination”. A Linux box can offer the same thing with Samba and its fruit module (the settings are in the demo). On Windows, File History saves your files to a network location (Control Panel, System and Security, File History, Select drive); the newer Windows Backup app saves to OneDrive instead. On Linux, a scheduled restic or borg job sends encrypted, versioned backups over SSH.',
+      },
+      {
+        title: 'Back up the homelab too',
+        body: 'The homelab now holds things that exist nowhere else: your photo library, your Home Assistant backups, your synced folders. Copy those off site as well, to an external drive you swap with a friend or to an encrypted cloud copy with restic, so one house fire cannot take the originals and the backups together.',
+      },
+    ],
+    takeaway: 'Three copies, two kinds of storage, one away from home, with older versions kept. Then restore something to prove it works.',
+  },
+  'homelab-home-automation': {
+    tryIt: 'Pick a trigger, an optional condition and an action, then step through a simulated evening and see when the automation runs and when the condition stops it.',
+    ideas: [
+      {
+        title: 'The homelab is the foundation',
+        body: 'Home automation needs something that is always on, always home and always yours to decide what happens. A cloud app can do some of it, but when the internet or the company’s servers go down, so do your lights and rules, and every sensor reading leaves the house. A homelab machine (a Raspberry Pi, a mini PC, an old laptop) runs the automations locally, so they keep working offline, respond instantly and keep your data at home.',
+      },
+      {
+        title: 'Home Assistant is the clear choice',
+        body: 'Home Assistant is free, open source and runs entirely on your own machine. It works with almost every device and brand (thousands of integrations, from smart plugs and lights to TVs, speakers, thermostats and printers) and finds many of them on your network by itself during setup. A huge community writes integrations, answers questions and shares automations. The easy install is Home Assistant OS on a Raspberry Pi 4 or 5 or a small mini PC. If a box already runs other things, the container install works too, but it has no app store (Home Assistant’s name for its add-ons), so a few extras need setting up by hand.',
+      },
+      {
+        title: 'A first automation: trigger, condition, action',
+        body: 'Every automation has three parts. The trigger starts it: sunset, someone arriving home, a door opening. A condition is an optional check that must also be true: only after 10 pm, only when nobody is home. The action is what happens: a light turns on, your phone gets a notification. Build them under Settings, Automations and scenes, without writing code. Back up Home Assistant to another machine, and reach it from away over Tailscale rather than opening your router. Choosing devices that work locally, adding sensors, and using recorded history to decide what to automate each have their own guide.',
+      },
+    ],
+    takeaway: 'An always-on machine at home makes automation local and reliable; Home Assistant is the one to run on it. Every automation is a trigger, an optional condition and an action.',
+  },
+  'homelab-grafana-health': {
+    temps: true,
+    tryIt: 'Drag a machine’s disk use or temperature past its threshold, or take it offline, and watch its panel and the alert on your phone change. The values are simulated.',
+    ideas: [
+      {
+        title: 'What to watch',
+        body: 'A few numbers tell you whether a machine is healthy: free disk space, temperature, memory, how long it has been up, and whether it answers at all. The ones that actually bite are a disk filling up, a Pi running hot, and a machine that has gone quiet. Watch those first.',
+      },
+      {
+        title: 'Collect it with free tools',
+        body: 'Prometheus is a free program that asks every machine for its numbers every 15 seconds and keeps the history. On each Linux box and Pi, install node_exporter, which serves those numbers on port 9100. The machine running Home Assistant OS can report itself through Home Assistant’s System Monitor integration (turn on the sensors you want; they start disabled). Grafana, also free, draws the graphs from both.',
+      },
+      {
+        title: 'One dashboard, a few alerts',
+        body: 'Make one dashboard with a row per machine and look at it. Then add alert rules in Grafana for the three things that bite and send them to your phone, for example through Telegram, Pushover or email. Few alerts you trust beat many you learn to ignore.',
+      },
+    ],
+    takeaway: 'Watch disk, temperature and whether each machine answers. Collect with Prometheus and node_exporter, draw it in Grafana, and alert on the few things that bite.',
+  },
+  'homelab-with-claude': {
+    tryIt: 'Pick a question and see the steps Claude would take. Reads run right away; anything that changes a machine waits until you approve it. An illustration, not a recording.',
+    ideas: [
+      {
+        title: 'Ask in plain English',
+        body: 'Instead of remembering commands, ask: which machine is lowest on disk space, why did the Pi reboot last night, is everything up to date. Claude reads the logs and numbers, explains what it finds in plain words, and suggests a fix. You learn the commands by watching it work.',
+      },
+      {
+        title: 'Two ways in',
+        body: 'Claude Code runs commands on your machines over SSH from your own computer, the way you would. Home Assistant’s Model Context Protocol integration lets Claude read your device states (and, if you allow it, control the devices you expose). Add the integration under Settings, Devices and services, turn on its Read-only option to start, and connect Claude Code to the address Home Assistant shows under Settings, System, AI. Claude Code only connects over HTTPS, so Home Assistant needs an https address first.',
+      },
+      {
+        title: 'It asks before it changes anything',
+        body: 'Reading is safe. A restart, an update, a config edit or a deletion should always wait for your yes, and Claude Code asks before it runs a command; keep it that way rather than approving everything in advance. Use a normal user, not root; keep passwords and tokens out of the chat; back up before letting it edit a config file; and start with read-only questions.',
+      },
+    ],
+    takeaway: 'Let Claude read and explain; you approve every change. Start read-only, back up first, and never give it root.',
+  },
 };
 
 export const TOPICS: Topic[] = TOPIC_GUIDES.map((m) => {

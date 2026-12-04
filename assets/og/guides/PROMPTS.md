@@ -632,3 +632,35 @@ Use the shared STYLE block. Moody macro photography: a stack of blank square pho
 - **Output:** `internal/seo/cardassets/guides/syncthing-file-sync.png`, 1200×630 PNG
 
 Use the shared STYLE block. Flat vector diagram: three plain devices, a laptop, a phone and a small box computer, at the corners of a triangle in the middle band, joined by glowing green lines, with one small document icon travelling along a line. A faint second document icon beside one device, slightly offset, hints at a copy. No logos, no text, plenty of negative space.
+
+### homelab-backups
+
+- **Title:** Back up every computer in the house to your homelab
+- **Hook:** Three copies, two kinds of storage, one away from home. Point your Macs, Windows PCs and Linux boxes at one machine at home, then see which disasters your copies survive.
+- **Output:** `internal/seo/cardassets/guides/homelab-backups.png`, 1200×630 PNG
+
+Use the shared STYLE block. A plain unbranded laptop on the left of the middle band, with three thin glowing lines running from it: one to a small, plain box-shaped computer beside it, one to a small external drive set apart on the right, and one rising to a soft, simple cloud shape. Large dark areas, no labels, no logos or text.
+
+### homelab-home-automation
+
+- **Title:** Your homelab is the foundation for home automation
+- **Hook:** An always-on computer you control is what makes home automation local and reliable, and Home Assistant is the clear choice to run on it. Build a first automation and watch an evening play out.
+- **Output:** `internal/seo/cardassets/guides/homelab-home-automation.png`, 1200×630 PNG
+
+Use the shared STYLE block. A simple house outline in thin glowing lines across the middle band, resting on one small plain box-shaped computer drawn at its base like a foundation stone; a few small unbranded devices inside (a light bulb, a door, a small speaker) are each joined by a faint line down to it. A warm light glows over the door. No screens with text, no logos.
+
+### homelab-grafana-health
+
+- **Title:** Is everything OK? Watching every device’s health in Grafana
+- **Hook:** Disk space, temperature, memory and whether a machine is still there. Collect them with free tools, see every machine on one dashboard, and get a phone alert before something breaks.
+- **Output:** `internal/seo/cardassets/guides/homelab-grafana-health.png`, 1200×630 PNG
+
+Use the shared STYLE block. Three small plain computers in a row in the middle band (a tiny bare board, a small box, a low flat box), each with a short soft line graph glowing above it, two in calm green and one rising into amber. A plain phone lies to one side with a single soft glowing dot on its blank screen. No numbers, no text, no logos.
+
+### homelab-with-claude
+
+- **Title:** Let Claude help you run your homelab
+- **Hook:** Ask in plain English which machine is low on disk or why the Pi rebooted. Claude reads logs and device states to find out, and waits for your yes before it changes anything.
+- **Output:** `internal/seo/cardassets/guides/homelab-with-claude.png`, 1200×630 PNG
+
+Use the shared STYLE block. A plain unbranded laptop in the middle band with a soft speech-bubble shape glowing above its blank screen, joined by thin lines to three small plain computers to the right. One of the lines stops at a small closed gate shape, as if waiting. No text, no letters, no logos or marks.

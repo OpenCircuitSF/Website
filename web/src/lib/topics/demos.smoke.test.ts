@@ -88,6 +88,11 @@ import TailnetDemo from './TailnetDemo.svelte';
 import MediaServerDemo from './MediaServerDemo.svelte';
 import PhotoStorageDemo from './PhotoStorageDemo.svelte';
 import SyncthingDemo from './SyncthingDemo.svelte';
+// Homelab: backups, Home Assistant, Grafana, Claude (#0760)
+import BackupDisasterDemo from './BackupDisasterDemo.svelte';
+import HaAutomationDemo from './HaAutomationDemo.svelte';
+import HealthDashboardDemo from './HealthDashboardDemo.svelte';
+import ClaudeHelperDemo from './ClaudeHelperDemo.svelte';
 
 afterEach(cleanup);
 
@@ -1024,5 +1029,71 @@ describe('guide demos', () => {
     await click('Laptop online');
     await click('Phone online');
     expect(h()).toBe('Not in sync yet');
+  });
+
+  // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
+  it('homelab backups: a fire takes the laptop and the homelab; a drive at a friend’s saves you', async () => {
+    const r = render(BackupDisasterDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(h()).toBe('Files lost');
+    await fireEvent.click(r.getByRole('checkbox', { name: /Homelab machine/ }));
+    expect(h()).toBe('Files lost');
+    await fireEvent.click(r.getByRole('checkbox', { name: /Drive at a friend’s/ }));
+    expect(h()).toBe('You keep your files');
+    expect(r.container.textContent).toContain('3-2-1 met');
+    await fireEvent.click(r.getByRole('radio', { name: /stolen/ }));
+    expect(h()).toBe('You keep your files');
+    expect(r.getByRole('link', { name: /Syncthing/ }).getAttribute('href')).toBe('/guides/syncthing-file-sync');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('home automation: door only when nobody is home runs for the dog walker', async () => {
+    const r = render(HaAutomationDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    await fireEvent.click(r.getByRole('radio', { name: 'The front door opens' }));
+    await fireEvent.click(r.getByRole('radio', { name: 'Only when nobody is home' }));
+    const next = r.getByRole('button', { name: 'Next event' });
+    for (let i = 0; i < 3; i++) await fireEvent.click(next);
+    expect(h()).toContain('Runs:');
+    for (let i = 0; i < 2; i++) await fireEvent.click(next);
+    expect(h()).toContain('Stopped by the condition');
+    expect(r.container.textContent).toContain('Whole evening: Ran 1 time');
+    expect(r.getByRole('link', { name: /Tailscale/ }).getAttribute('href')).toBe('/guides/tailscale-homelab');
+    expect(r.getByRole('link', { name: /without the cloud/ }).getAttribute('href')).toBe('/guides/homelab-local-first-devices');
+  });
+
+  it('health dashboard: a full disk and an offline machine raise alerts', async () => {
+    resetTempUnitForTest();
+    const r = render(HealthDashboardDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(h()).toBe('All OK');
+    const mini = within(r.getByRole('group', { name: 'Mini PC' }));
+    await fireEvent.input(mini.getByRole('slider', { name: /Disk used/ }), { target: { value: '93' } });
+    expect(h()).toBe('1 alert(s) sent to your phone');
+    expect(r.container.textContent).toContain('Mini PC: disk 93% full.');
+    await fireEvent.click(within(r.getByRole('group', { name: 'Mac mini' })).getByRole('checkbox', { name: /Online/ }));
+    expect(h()).toBe('2 alert(s) sent to your phone');
+    expect(r.container.textContent).toContain('has gone quiet');
+    setTempUnit('C');
+    await tick();
+    const pi = within(r.getByRole('group', { name: 'Raspberry Pi 4' }));
+    await fireEvent.input(pi.getByRole('slider', { name: /Temperature/ }), { target: { value: '82' } });
+    expect(r.container.textContent).toContain('running hot');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('claude helper: reads run, a change waits for approval', async () => {
+    const r = render(ClaudeHelperDemo);
+    expect(r.container.textContent).toContain('Read: runs right away');
+    expect(r.container.textContent).toContain('Waits for your yes.');
+    await fireEvent.click(r.getByRole('button', { name: 'Approve: Delete unused Docker images on the mini PC' }));
+    expect(r.container.textContent).toContain('Freed space on the mini PC');
+    await fireEvent.click(r.getByRole('radio', { name: /reboot/ }));
+    expect(r.queryAllByRole('button', { name: /^Approve/ }).length).toBe(0);
+    expect(r.container.textContent).toContain('0x50005');
+    await fireEvent.click(r.getByRole('radio', { name: /up to date/ }));
+    expect(r.getAllByRole('button', { name: /^Approve/ }).length).toBe(2);
+    await fireEvent.click(r.getAllByRole('button', { name: /^Decline/ })[0]);
+    expect(r.container.textContent).toContain('Skipped: nothing was changed.');
   });
 });
