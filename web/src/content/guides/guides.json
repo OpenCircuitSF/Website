@@ -29,6 +29,11 @@
       "id": "pi",
       "title": "Raspberry Pi",
       "blurb": "Setting up a Raspberry Pi without a screen, keeping it powered and its SD card healthy, and the projects we run on them: a streaming speaker and RGB LED panels."
+    },
+    {
+      "id": "homelab",
+      "title": "Homelab",
+      "blurb": "Running computers at home that work for you: an old laptop, a mini PC, a Raspberry Pi or a Mac mini, reached from anywhere with free tools, streaming your media, backing up your photos and files, and watching over the whole house."
     }
   ],
   "workshopGuides": [
@@ -783,6 +788,42 @@
       ],
       "post": "One 64×32 RGB LED panel at full white can pull about 4 A at 5 V. Pick the panel count, brightness and content and see the current, the supply size and the wire gauge it needs.",
       "set": "pi"
+    },
+    {
+      "slug": "plex-and-jellyfin",
+      "title": "Your own streaming service: Plex and Jellyfin side by side",
+      "hook": "Both can read the same media folder on one small computer. Plex has apps on nearly every TV; Jellyfin is free, open source and needs no account. Run both.",
+      "minutes": 5,
+      "tags": [
+        "Homelab",
+        "streaming"
+      ],
+      "post": "Plex or Jellyfin? Run both from the same media folder. Pick a situation, from the TV at home to a phone away from home or family in another city, and see which one handles it and whether it’s free.",
+      "set": "homelab"
+    },
+    {
+      "slug": "immich-photo-backup",
+      "title": "Your own photo backup, off the cloud",
+      "hook": "Immich backs up every phone in the house to a computer you own, with search, faces and shared albums. See how long a disk lasts for your household’s photos.",
+      "minutes": 4,
+      "tags": [
+        "Homelab",
+        "photos"
+      ],
+      "post": "Tired of paying for cloud photo storage? Immich backs up every phone in the house to a computer you own. Set how many photos and videos your household takes and see how many years a disk lasts.",
+      "set": "homelab"
+    },
+    {
+      "slug": "syncthing-file-sync",
+      "title": "Syncthing: your files on every device, no cloud in the middle",
+      "hook": "Syncthing keeps a folder the same on your laptop, your phone and your homelab box, directly between them. No account, no server in the middle, no monthly fee.",
+      "minutes": 5,
+      "tags": [
+        "Homelab",
+        "file sync"
+      ],
+      "post": "Syncthing keeps a folder the same on your laptop, phone and homelab box, with no cloud and no account. Edit on two devices while they’re apart and see when a conflict file appears, and why an always-on box helps.",
+      "set": "homelab"
     }
   ]
 }

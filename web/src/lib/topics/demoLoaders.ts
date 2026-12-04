@@ -75,4 +75,8 @@ export const TOPIC_DEMOS: Readonly<Record<string, () => Promise<DemoModule>>> = 
   'pi-zero-audio-out': () => import('./ZeroAudioDemo.svelte'),
   'pi-rgb-matrix-basics': () => import('./RgbLayoutDemo.svelte'),
   'pi-rgb-matrix-power': () => import('./RgbPowerDemo.svelte'),
+  // Homelab: Plex and Jellyfin, Immich, Syncthing (#0759)
+  'plex-and-jellyfin': () => import('./MediaServerDemo.svelte'),
+  'immich-photo-backup': () => import('./PhotoStorageDemo.svelte'),
+  'syncthing-file-sync': () => import('./SyncthingDemo.svelte'),
 };
