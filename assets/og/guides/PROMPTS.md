@@ -745,7 +745,7 @@ Use the shared STYLE block. Two parallel glowing horizontal lines run across the
 - **Hook:** The ESP32-C3’s pins take 3.3 V at most, and many sensors are sold for 5 V. Pick a sensor’s supply and output and see whether it’s safe as it is, needs two resistors or needs a level shifter.
 - **Output:** `internal/seo/cardassets/guides/sensors-level-shifting.png`, 1200×630 PNG
 
-Use the shared STYLE block. Two glowing horizontal lines at different heights across the middle band, the left one higher and brighter, the right one lower, joined by a small plain square chip in the middle where the line steps down, like a staircase of light. A faint amber glow sits on the upper line, fading to steady brand green after the step. Flat line art on a plain near-black ground: no boards, tools or decorative traces. No text, no numbers, no voltage marks, no logos or marks.
+Use the shared STYLE block. Two thick glowing horizontal lines at clearly different heights across the middle band, the left one well above the right one and brighter, joined by a plain square chip in the centre, large enough to read at a glance, where the line steps down a tall step, like a staircase of light. A faint amber glow sits on the upper line, fading to steady brand green after the step. Flat line art on a plain near-black ground: no boards, tools or decorative traces. No text, no numbers, no voltage marks, no logos or marks.
 
 ### sensors-temperature-humidity
 
@@ -761,7 +761,7 @@ Use the shared STYLE block. Macro photograph, green rim light: a tiny bare gener
 - **Hook:** A PIR sensor doesn’t see motion. It sees warm things move. Set the two knobs and the jumper, walk a person and a cat through the room, switch on a heater, and watch when the output goes high.
 - **Output:** `internal/seo/cardassets/guides/sensors-pir-motion.png`, 1200×630 PNG
 
-Use the shared STYLE block. Flat glowing line art seen from above: a small white faceted dome at the left of the middle band sending out a fan of thin alternating light and dark slices across the room, and a simple walking figure drawn as a soft green heat outline crossing two slices. Off to one side, outside the fan, a small cat outline and a plain heater shape glow faint amber. No faces, no labels, no numbers, no logos or text.
+Use the shared STYLE block. Flat glowing line art seen from above on a plain near-black ground, with no room walls, floor plan, furniture, plants or other props: a small white faceted dome at the left of the middle band sending out a fan of thin alternating light and dark slices to the right, and a simple walking figure drawn as a soft green heat outline crossing two slices. Off to one side, outside the fan, a small cat outline and a plain heater shape glow faint amber. No faces, no labels, no numbers, no logos or text.
 
 ### sensors-reed-switch
 
