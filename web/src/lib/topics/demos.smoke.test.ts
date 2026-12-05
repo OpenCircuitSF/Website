@@ -98,6 +98,11 @@ import LocalFirstDemo from './LocalFirstDemo.svelte';
 import SensorPlacementDemo from './SensorPlacementDemo.svelte';
 import HistoryPatternDemo from './HistoryPatternDemo.svelte';
 import DriveHealthDemo from './DriveHealthDemo.svelte';
+// Sensors: pull-ups, debouncing, I²C, level shifting (#0773)
+import PullUpDemo from './PullUpDemo.svelte';
+import DebounceDemo from './DebounceDemo.svelte';
+import I2cBusDemo from './I2cBusDemo.svelte';
+import LevelShiftDemo from './LevelShiftDemo.svelte';
 import { formatTemp } from '../temperature';
 
 afterEach(cleanup);
@@ -1190,6 +1195,62 @@ describe('guide demos', () => {
     expect(h3()).toBe('Can’t tell');
     expect(r.container.textContent).toContain('smartctl -d sat');
     expect(r.container.querySelector('a[href="/guides/homelab-backups"]')).not.toBeNull();
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  // Sensors: pull-ups, debouncing, I²C, level shifting (#0773)
+  it('pull-ups: no resistor flickers; INPUT_PULLUP reads HIGH, then LOW when pressed (#0773)', async () => {
+    const r = render(PullUpDemo);
+    expect(r.container.textContent).toContain('floats and reads at random');
+    await fireEvent.click(r.getByRole('radio', { name: 'Pull-up (INPUT_PULLUP)' }));
+    expect(r.container.textContent).toContain('pinMode(4, INPUT_PULLUP);');
+    expect(r.container.textContent).toContain('Released reads HIGH');
+    await fireEvent.click(r.getByRole('button', { name: 'Press the button' }));
+    const cells = [...r.container.querySelectorAll('.reads li')].map((li) => li.className.split(' ').find((c) => c === 'HIGH' || c === 'LOW'));
+    expect(cells).toHaveLength(20);
+    expect(cells.every((c) => c === 'LOW')).toBe(true);
+    expect(r.container.querySelector('a[href="/guides/esp32-c3-boot-pins"]')).not.toBeNull();
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('debounce: a worn button counts five without debouncing and one at 30 ms (#0773)', async () => {
+    const r = render(DebounceDemo);
+    await fireEvent.click(r.getByRole('radio', { name: 'Worn button' }));
+    const slider = r.getByRole('slider', { name: /Debounce time/ });
+    await fireEvent.input(slider, { target: { value: '0' } });
+    expect(r.container.textContent).toContain('Plain counter: 5 presses');
+    expect(r.container.textContent).toContain('Counted 5 for 1');
+    await fireEvent.input(slider, { target: { value: '30' } });
+    expect(r.container.textContent).toContain('Counted 1 press: right.');
+    await fireEvent.click(r.getByRole('radio', { name: 'Quick double press' }));
+    await fireEvent.input(slider, { target: { value: '100' } });
+    expect(r.container.textContent).toContain('presses get lost');
+    expect(r.container.textContent).toContain('DEBOUNCE_MS = 100');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('i2c: three boards scan; a second BME280 clashes until its jumper is bridged (#0773)', async () => {
+    const r = render(I2cBusDemo);
+    expect(r.container.textContent).toContain('3 device(s) found');
+    await fireEvent.click(r.getByRole('checkbox', { name: 'Second temperature sensor (BME280)' }));
+    expect(r.container.textContent).toContain('Two boards answer at 0x76');
+    await fireEvent.click(r.getByRole('checkbox', { name: 'Second temperature sensor: address jumper bridged' }));
+    expect(r.container.textContent).toContain('Found a device at 0x77');
+    expect(r.container.textContent).toContain('4 device(s) found');
+    await fireEvent.click(r.getByRole('checkbox', { name: 'Remove the pull-ups' }));
+    expect(r.container.textContent).toContain('0 device(s) found');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('level shifting: HC-SR04 needs a divider, HC-SR501 is safe, 5 V I²C needs a shifter (#0773)', async () => {
+    const r = render(LevelShiftDemo);
+    expect(r.container.textContent).toContain('Needs a divider');
+    await fireEvent.click(r.getByRole('button', { name: 'HC-SR501 motion sensor' }));
+    expect(r.container.textContent).toContain('already 3.3 V');
+    await fireEvent.click(r.getByRole('button', { name: '5 V I²C board' }));
+    expect(r.container.textContent).toContain('Needs a level shifter');
+    await fireEvent.click(r.getByRole('radio', { name: '3.3 V' }));
+    expect(r.container.textContent).toContain('wire it straight in');
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
 });

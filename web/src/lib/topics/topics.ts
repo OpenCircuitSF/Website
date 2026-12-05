@@ -1472,6 +1472,107 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ],
     takeaway: "Check your drives with smartctl, let Scrutiny read them every night and Home Assistant warn your phone, and when it does, check the backup and replace the drive.",
   },
+  // Sensors: pull-ups, debouncing, I²C, level shifting (#0773)
+  'sensors-pull-up-resistors': {
+    tryIt: "Pick a resistor and how the button is wired, then press and release it and read the pin 20 times. See which setups give a clean HIGH and LOW, and which flicker.",
+    ideas: [
+      {
+        title: "A pin with nothing on it floats",
+        body: "An input pin draws almost no current, so with nothing holding it at 3.3 V or at ground, the wire acts like a tiny antenna. Your hand, a nearby wire or the board’s own WiFi tips it either way, and digitalRead() returns HIGH or LOW at random. A button alone connects the pin only while it is pressed; the rest of the time the pin floats.",
+      },
+      {
+        title: "A resistor gives it a resting level",
+        body: "A pull-up resistor connects the pin to 3.3 V, so it reads HIGH until something pulls it down; a pull-down connects it to ground, so it reads LOW until something lifts it. The resistor is large, often 10 kΩ, so a button easily overpowers it and only a tiny current flows: 3.3 V ÷ 10 kΩ is 0.33 mA (“Ohm’s law, series and parallel” has the sum).",
+      },
+      {
+        title: "INPUT_PULLUP: the resistor is already inside",
+        body: "Every GPIO on the ESP32-C3 has a pull-up and a pull-down built in, about 45 kΩ each. pinMode(4, INPUT_PULLUP) turns on the pull-up and INPUT_PULLDOWN the pull-down, so a button from GPIO 4 to GND needs no resistor at all. The board’s own BOOT button works this way on GPIO 9.",
+      },
+      {
+        title: "Pressed reads LOW, and that’s normal",
+        body: "With a pull-up and a button to ground, released reads HIGH and pressed reads LOW, so “pressed” is digitalRead(4) == LOW. It feels backwards, but it is the usual way: no wire to 3.3 V, and a wire that comes loose reads as “not pressed”. The sketch in the demo prints it; PlatformIO’s Serial Monitor shows it the same way on Mac, Windows and Linux, and “Where did my Serial output go?” helps if it stays blank.",
+      },
+      {
+        title: "When an external resistor is better",
+        body: "45 kΩ is weak. For a long wire to a door switch or a button across the room, add a 10 kΩ pull-up to 3.3 V, which holds the pin more firmly against noise. I²C needs stronger pull-ups too, usually 4.7 kΩ, which most breakout boards already carry. Keep pull-downs and buttons to ground off GPIO 2, 8 and 9, which the chip reads at reset (“The pins that can stop your ESP32-C3 from booting”).",
+      },
+    ],
+    takeaway: "Never leave an input floating: use INPUT_PULLUP with the button to ground, and read LOW as pressed.",
+  },
+  'sensors-debounce-button': {
+    tryIt: "Pick a button and press it once. See the bounce up close, and how many presses a plain counter and a debounced one count. Then drag the debounce time and try a quick double press.",
+    ideas: [
+      {
+        title: "Contacts bounce",
+        body: "A button is two pieces of metal pressed together. When they meet they bounce apart and back several times within a few milliseconds before they settle, and again when you let go. loop() runs thousands of times a second, so it sees every bounce as a new press.",
+      },
+      {
+        title: "Believe it once it stays put",
+        body: "Debouncing means accepting a new level only after it has held for a while, usually 20 to 50 ms. Note when the reading last changed with millis(); once it has stayed the same for the debounce time and differs from the level you last accepted, accept it, and count a press when it goes LOW. The sketch is in the demo, with the button on GPIO 4 and INPUT_PULLUP (the pull-up guide in this set explains why pressed reads LOW).",
+      },
+      {
+        title: "Subtract, and don’t overdo it",
+        body: "Write millis() - lastChange >= DEBOUNCE_MS, never a comparison with a time in the future; “Why delay() makes your project ignore you” explains why only the subtraction survives millis() rolling over. A debounce time longer than a quick tap throws the tap away. 30 ms covers the bounce of most buttons and misses no real press.",
+      },
+      {
+        title: "Or smooth it with a capacitor",
+        body: "A 100 nF capacitor across the button slows the pin’s change, so short bounces never reach it; with a 10 kΩ pull-up it smooths out about 1 ms. “How a capacitor charges through a resistor” shows how the two set that time. Most projects debounce in code instead, because it costs nothing.",
+      },
+    ],
+    takeaway: "Accept a new button level only after it has held for about 30 ms, timed with millis() - lastChange, not delay().",
+  },
+  'sensors-i2c-basics': {
+    tryIt: "Add and remove boards on the bus, then read the scanner’s output. Add a second temperature sensor to cause a clash, and fix it with its address jumper.",
+    ideas: [
+      {
+        title: "Two wires, shared by everyone",
+        body: "I²C uses SDA for data and SCL for the clock, plus 3.3 V and ground. Every board connects to the same four wires. The ESP32-C3 starts each conversation by sending an address, and only the board with that address answers.",
+      },
+      {
+        title: "Each chip has its address",
+        body: "The address is set by the chip’s maker, often with a jumper or pin that picks a second one: a BME280 is 0x76 or 0x77, an SHT31 0x44 or 0x45, a BH1750 light sensor 0x23 or 0x5C, and a small SSD1306 OLED screen 0x3C or 0x3D. The board’s listing or the chip’s datasheet says which. Two boards of the same kind need different addresses.",
+      },
+      {
+        title: "The bus needs pull-ups",
+        body: "Boards only ever pull SDA and SCL low; a resistor to 3.3 V on each line pulls them back up. The ESP32-C3’s internal pull-ups are too weak for this, so use about 4.7 kΩ. Most breakout boards already have them, so you rarely add any. With many boards, their pull-ups add up in parallel and get too strong; then remove some (most boards have a jumper or pads for it).",
+      },
+      {
+        title: "Pick the pins, then scan",
+        body: "The ESP32-C3 can put I²C on almost any pin. The Arduino default for this chip is GPIO 8 and 9, both read at reset, and 8 also drives the SuperMini’s LED, so choose your own with Wire.begin(5, 6): SDA on 5, SCL on 6. Then run the scanner sketch in the demo. It tries every address and prints the ones that answer, in PlatformIO’s Serial Monitor on Mac, Windows or Linux.",
+      },
+      {
+        title: "When two boards share an address",
+        body: "Both answer at once, so the scanner lists one address for two boards and their readings come out garbled. Move one: on most BME280 breakouts a solder jumper ties SDO high and gives 0x77. If a chip has no second address, an I²C multiplexer such as the TCA9548A gives each one its own bus.",
+      },
+    ],
+    takeaway: "SDA and SCL with pull-ups, Wire.begin(5, 6) on the SuperMini, one address per board, and run the scanner first.",
+  },
+  'sensors-level-shifting': {
+    tryIt: "Pick a sensor, or set its supply and its kind of output yourself. See what voltage reaches the pin, and whether to wire it straight in, add two resistors or use a level shifter.",
+    ideas: [
+      {
+        title: "3.3 V is the limit",
+        body: "The ESP32-C3 runs at 3.3 V and its pins are not 5 V tolerant: Espressif’s datasheet allows only a little over 3.3 V on a GPIO. A sensor powered from the SuperMini’s 5V pin that drives its output to 5 V can damage the pin, sometimes slowly, so it seems fine at first.",
+      },
+      {
+        title: "Many 5 V sensors are safe anyway",
+        body: "Check what the output does, not what the label says. Many modules also run on 3.3 V, so power them from the 3V3 pin. Some have their own regulator and send 3.3 V even on 5 V, like the HC-SR501 motion sensor. And an open-drain output only ever pulls low: give it a pull-up to 3.3 V, or use INPUT_PULLUP, and it can never send more.",
+      },
+      {
+        title: "One way in: two resistors",
+        body: "A 5 V signal coming into the board, like the echo pin of an HC-SR04 distance sensor, comes down through a voltage divider: 10 kΩ from the sensor to the pin and 20 kΩ from the pin to ground give 3.3 V. “Reading analog voltages on the ESP32-C3” explains the divider. It only works in one direction, and it is too slow for fast signals.",
+      },
+      {
+        title: "Both ways: a MOSFET level shifter",
+        body: "I²C sends data both ways on the same wire, so a divider won’t do. A bidirectional level shifter board with small MOSFETs (often BSS138) has a low side, LV, for 3.3 V and a high side, HV, for 5 V. Connect both supplies and both grounds, and run SDA and SCL through two of its channels. Going the other way, a 3.3 V signal into a 5 V part works only if the part reads 3.3 V as HIGH: look up its input high voltage, VIH, in the datasheet. One that needs 0.7 × 5 V, which is 3.5 V, needs the shifter.",
+      },
+      {
+        title: "Measure before you connect",
+        body: "Not sure? Power the sensor without connecting its output to the board, and measure the output with a multimeter (“Measuring voltage with a multimeter”). More than 3.3 V means a divider or a shifter.",
+      },
+    ],
+    takeaway: "Measure the sensor’s output first: 3.3 V or less goes straight in, a one-way 5 V signal gets two resistors, and I²C at 5 V gets a MOSFET level shifter.",
+  },
 };
 
 export const TOPICS: Topic[] = TOPIC_GUIDES.map((m) => {
