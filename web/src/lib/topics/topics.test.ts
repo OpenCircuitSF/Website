@@ -11,6 +11,7 @@ import SwitchPickerDemo from './SwitchPickerDemo.svelte';
 import PiHeatDemo from './PiHeatDemo.svelte';
 import HealthDashboardDemo from './HealthDashboardDemo.svelte';
 import HistoryPatternDemo from './HistoryPatternDemo.svelte';
+import ClimateSensorDemo from './ClimateSensorDemo.svelte';
 
 const demoSources = import.meta.glob('./*.svelte', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
@@ -34,7 +35,7 @@ describe('topic guides', () => {
   });
 
   it('temps flag matches content', async () => {
-    const tempDemos = new Set<unknown>([IronTempDemo, SolderWireDemo, MosfetSwitchDemo, SwitchPickerDemo, PiHeatDemo, HealthDashboardDemo, HistoryPatternDemo]);
+    const tempDemos = new Set<unknown>([IronTempDemo, SolderWireDemo, MosfetSwitchDemo, SwitchPickerDemo, PiHeatDemo, HealthDashboardDemo, HistoryPatternDemo, ClimateSensorDemo]);
     for (const [slug, b] of Object.entries(TOPIC_BODIES)) {
       const prose = [b.tryIt, b.takeaway, ...b.ideas.flatMap((i) => [i.title, i.body])].some((x) => x.includes('{temp:'));
       expect(b.temps === true, slug).toBe(prose || tempDemos.has((await TOPIC_DEMOS[slug]()).default));
@@ -43,7 +44,7 @@ describe('topic guides', () => {
       .filter(([, src]) => src.includes('tempUnit.svelte'))
       .map(([k]) => k)
       .sort();
-    expect(importers).toEqual(['./HealthDashboardDemo.svelte', './HistoryPatternDemo.svelte', './IronTempDemo.svelte', './MosfetSwitchDemo.svelte', './PiHeatDemo.svelte', './SolderWireDemo.svelte', './SwitchPickerDemo.svelte']);
+    expect(importers).toEqual(['./ClimateSensorDemo.svelte', './HealthDashboardDemo.svelte', './HistoryPatternDemo.svelte', './IronTempDemo.svelte', './MosfetSwitchDemo.svelte', './PiHeatDemo.svelte', './SolderWireDemo.svelte', './SwitchPickerDemo.svelte']);
   });
 
   it('every topic has a post short enough for Bluesky with a link', () => {
@@ -133,5 +134,28 @@ describe('topic guides', () => {
     expect(rotation.body.endsWith('Drives fail, and a separate guide in this set shows how to get a warning first.')).toBe(true);
     expect(demoSources['./BackupDisasterDemo.svelte']).toContain('href="/guides/homelab-drive-health"');
     expect(demoSources['./HealthDashboardDemo.svelte']).toContain('href="/guides/homelab-drive-health"');
+  });
+  it('sensors guides point at the guides that own each topic and cover every computer (#0774)', () => {
+    const joined = (slug: string) => {
+      const b = TOPIC_BODIES[slug];
+      return [b.tryIt, b.takeaway, ...b.ideas.flatMap((i) => [i.title, i.body])].join(' ');
+    };
+    expect(TOPIC_BODIES['sensors-temperature-humidity'].temps).toBe(true);
+    for (const slug of ['sensors-pir-motion', 'sensors-reed-switch', 'sensors-light-level']) expect(TOPIC_BODIES[slug].temps, slug).toBeUndefined();
+    const want: Record<string, string[]> = {
+      'sensors-temperature-humidity': ['I²C guide in this set', '0.9 degrees F', 'BMP280'],
+      'sensors-pir-motion': ['level shifting guide in this set', '5 seconds to about 5 minutes', 'about a minute'],
+      'sensors-reed-switch': ['pull-up guide in this set', 'INPUT_PULLUP', 'download mode', 'Homelab guide on sensors at home'],
+      'sensors-light-level': ['analog input guide in the ESP32-C3 set', '0x23', '54,600'],
+    };
+    for (const [slug, parts] of Object.entries(want)) {
+      for (const s of parts) expect(joined(slug), slug).toContain(s);
+      expect(joined(slug), slug).not.toContain('analogRead() gives a number from 0 to 4095');
+    }
+    for (const f of ['./ClimateSensorDemo.svelte', './PirRoomDemo.svelte', './ReedDoorDemo.svelte', './LightLevelDemo.svelte']) {
+      expect(demoSources[f], f).toContain('Mac, Windows and Linux');
+      expect(demoSources[f], f).toContain('href="/guides/esp32-c3-serial-output"');
+      expect(demoSources[f], f).toContain('href="/guides/platformio-first-project"');
+    }
   });
 });

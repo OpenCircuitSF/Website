@@ -1472,6 +1472,112 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ],
     takeaway: "Check your drives with smartctl, let Scrutiny read them every night and Home Assistant warn your phone, and when it does, check the backup and replace the drive.",
   },
+  // Sensors: temperature, motion, doors and light (#0774)
+  'sensors-temperature-humidity': {
+    tryIt: 'Pick a sensor and see how it wires up and how close its readings are. Then move it right next to the board and watch it read warm and dry.',
+    ideas: [
+      {
+        title: 'Three sensors, three jobs',
+        body: 'The DHT22 measures temperature and humidity and costs the least. The SHT31 measures the same two, more closely. The BME280 adds air pressure, which a weather station wants. All three run from the ESP32-C3’s 3.3 V.',
+      },
+      {
+        title: 'How close is close',
+        body: 'Temperature is within about 0.5 degrees C (0.9 degrees F) on the DHT22, about 0.2 (0.4 F) on the SHT31 and about 1 (1.8 F) on the BME280, which does better near room temperature. Humidity is within about 2 percent on the DHT22 and SHT31 and 3 on the BME280. These are the makers’ typical figures: two sensors side by side still disagree a little.',
+      },
+      {
+        title: 'One wire or two',
+        body: 'The DHT22 talks over one data wire with its own timing, and gives a new reading at most every 2 seconds. The SHT31 and BME280 use I²C: two wires, SDA and SCL, shared with other sensors, each sensor at its own address. The I²C guide in this set covers the bus, its pull-ups and finding an address.',
+      },
+      {
+        title: 'Why it reads warm',
+        body: 'The ESP32-C3 warms up as it runs, more with WiFi on, and a sensor on the same breadboard measures the board instead of the room. Warmer air also makes the humidity read low. Put the sensor on wires a hand’s width away, outside any box, and read it once a minute rather than nonstop, because each reading warms the sensor a little too.',
+      },
+      {
+        title: 'A BME280 that isn’t one',
+        body: 'Boards sold as BME280 are sometimes a BMP280, which looks the same and has no humidity sensor. If the library can’t find a BME280 at the address an I²C scan shows, that is the likely reason.',
+      },
+    ],
+    takeaway: 'SHT31 for the closest temperature and humidity, BME280 if you want pressure too, and keep any of them away from the board.',
+    temps: true,
+  },
+  'sensors-pir-motion': {
+    tryIt: 'Set the two knobs and the jumper, then send a person or a cat through the room, or switch on the heater. Watch when the output goes high.',
+    ideas: [
+      {
+        title: 'It sees warmth move, not motion',
+        body: 'Behind the white dome, which is a lens, a PIR sensor has two halves that each see slices of the room. A warm body crossing from one slice to the next makes the halves disagree, and that is a trigger. Walking across its view triggers it best, walking straight at it much less, and a warm thing that keeps still not at all.',
+      },
+      {
+        title: 'Two knobs and a jumper',
+        body: 'On the HC-SR501 one knob sets the range, about 3 to 7 meters; turn it clockwise for less. The other sets how long the output stays high after a trigger, from about 5 seconds to about 5 minutes. The jumper picks single trigger (L), where the output drops when the time is up even if you are still moving, or repeat trigger (H), where every movement starts the time again. After the output drops it ignores everything for a few seconds.',
+      },
+      {
+        title: 'Give it a minute',
+        body: 'For about a minute after power-on it settles to the room and can trigger by itself. Ignore it for that first minute in your code, and keep it powered: switching it off to save power means waiting again.',
+      },
+      {
+        title: 'Why it keeps triggering',
+        body: 'A heater switching on, sun moving across the floor, a warm air vent and a pet are all warmth that moves. Point it away from windows and vents, turn the range down, or mount it high and aim it down so the floor where a cat walks is out of view.',
+      },
+      {
+        title: 'Safe on a 3.3 V pin',
+        body: 'The HC-SR501 wants 5 to 20 V, so power it from the SuperMini’s 5V pin, but its output is 3.3 V, safe to wire straight to a GPIO. Some other motion modules output 5 V: measure the output with a multimeter first, and if it is 5 V, the level shifting guide in this set shows what to do.',
+      },
+    ],
+    takeaway: 'Aim it across the path, away from heaters and windows, and give it a minute after power-on.',
+  },
+  'sensors-reed-switch': {
+    tryIt: 'Slide the door open and shut and watch the gap, the switch and what the pin reads. Then try the other kind of switch, and cut the wire.',
+    ideas: [
+      {
+        title: 'Two strips and a magnet',
+        body: 'A reed switch is two thin iron strips sealed in a glass tube. A magnet nearby makes them magnets too, and they snap together; take it away and they spring apart. Nothing rubs, so it lasts a long time. The glass is fragile: bend the legs with pliers, holding them away from the glass.',
+      },
+      {
+        title: 'Normally open or normally closed',
+        body: '“Normally” means with no magnet near. A normally open switch closes when the magnet comes close; a normally closed one opens. Door sensors sold for alarms are often labelled with the door shut, magnet beside them, so an alarm contact marked “NC” can be the same switch as a bare one marked normally open. Check with the demo’s logic, or a multimeter.',
+      },
+      {
+        title: 'Wire it with INPUT_PULLUP',
+        body: 'Connect one leg to a GPIO and the other to GND, and set the pin to INPUT_PULLUP. The pull-up holds the pin HIGH while the switch is open, and the closed switch pulls it LOW. With a normally open switch, LOW means the door is shut. The pull-up guide in this set explains why the pin needs one. Use GPIO 10, or 4 to 7: a switch holding GPIO 9 low at reset starts the board in download mode instead of your program.',
+      },
+      {
+        title: 'Mind the gap',
+        body: 'A small reed switch and magnet work up to about a centimeter apart; a door sensor’s bigger magnet reaches a little further. Mount the switch on the frame and the magnet on the door, lined up, with the gap when shut well inside that reach, so a door that sags still reads shut. Near the limit the switch flickers as the door rattles.',
+      },
+      {
+        title: 'Why alarms want the switch closed when the door is shut',
+        body: 'Then a cut or loose wire reads HIGH, the same as an open door, so you notice. Wire it the other way round and a cut wire looks like a door that is always shut. The door sensors you can buy work the same way inside, with a radio added; the Homelab guide on sensors at home covers where they go.',
+      },
+    ],
+    takeaway: 'Switch on the frame, magnet on the door, INPUT_PULLUP, and LOW means shut.',
+  },
+  'sensors-light-level': {
+    tryIt: 'Drag the light from night to full sun. Compare the photoresistor’s voltage with the BH1750’s lux, then try another fixed resistor.',
+    ideas: [
+      {
+        title: 'A resistor that light turns down',
+        body: 'A photoresistor’s resistance falls as the light rises: over a megaohm in the dark, around 10 kΩ in a dim room, a few hundred ohms in daylight. In a voltage divider with a fixed resistor, the middle point rises with the light, and analogReadMilliVolts() reads it. The analog input guide in the ESP32-C3 set covers the divider and the ADC; this one only picks the resistor.',
+      },
+      {
+        title: 'The fixed resistor sets what it can tell apart',
+        body: 'With 10 kΩ the voltage swings most between night and a dim room, and a lit living room already reads the same as sunlight, because the ADC stops tracking above about 2.5 V. With 1 kΩ it can tell an office from daylight but sees dusk as dark. With 100 kΩ it tells moonlight from a dark room and little else.',
+      },
+      {
+        title: 'Good for dark or light, not for lux',
+        body: 'Photoresistors vary from one to the next and drift with temperature, so the same light gives different numbers on two of them. That is fine for “turn the porch light on at dusk”: pick the threshold by testing in place.',
+      },
+      {
+        title: 'A BH1750 reports lux',
+        body: 'The BH1750 sees light about the way your eye does and reports lux over I²C, from 1 up to about 54,600 at its default setting, within about 20 percent. Direct sun is brighter than that, so there it reads its maximum. Its address is 0x23, or 0x5C with the ADDR pin high; the I²C guide in this set covers the bus.',
+      },
+      {
+        title: 'Which one',
+        body: 'Want to know whether it is dark? A photoresistor and a 10 kΩ resistor. Want to log daylight, compare rooms, or dim a lamp to a level? A BH1750.',
+      },
+    ],
+    takeaway: 'A photoresistor for dark or light, a BH1750 for lux.',
+  },
 };
 
 export const TOPICS: Topic[] = TOPIC_GUIDES.map((m) => {

@@ -98,6 +98,11 @@ import LocalFirstDemo from './LocalFirstDemo.svelte';
 import SensorPlacementDemo from './SensorPlacementDemo.svelte';
 import HistoryPatternDemo from './HistoryPatternDemo.svelte';
 import DriveHealthDemo from './DriveHealthDemo.svelte';
+// Sensors: temperature, motion, doors and light (#0774)
+import ClimateSensorDemo from './ClimateSensorDemo.svelte';
+import PirRoomDemo from './PirRoomDemo.svelte';
+import ReedDoorDemo from './ReedDoorDemo.svelte';
+import LightLevelDemo from './LightLevelDemo.svelte';
 import { formatTemp } from '../temperature';
 
 afterEach(cleanup);
@@ -1190,6 +1195,72 @@ describe('guide demos', () => {
     expect(h3()).toBe('Can’t tell');
     expect(r.container.textContent).toContain('smartctl -d sat');
     expect(r.container.querySelector('a[href="/guides/homelab-backups"]')).not.toBeNull();
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('climate demo: next to the board reads warm, away reads the room', async () => {
+    resetTempUnitForTest();
+    setTempUnit('C');
+    await tick();
+    const r = render(ClimateSensorDemo);
+    const h3 = () => r.getByRole('heading', { level: 3 }).textContent;
+    expect(h3()).toBe('Reads the board, not the room');
+    expect(r.container.textContent).toContain('3 degrees C warm');
+    await fireEvent.click(r.getByRole('radio', { name: 'On wires, a hand’s width away' }));
+    expect(h3()).toBe('Reads the room');
+    await fireEvent.click(r.getByRole('radio', { name: 'SHT31' }));
+    expect(r.container.textContent).toContain('0x44');
+    expect(r.container.textContent).toContain('Wire.begin(5, 6)');
+    expect(r.container.querySelector('a[href="/guides/sensors-i2c-basics"]')).not.toBeNull();
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+    resetTempUnitForTest();
+  });
+
+  it('PIR demo: single trigger flickers, the cat needs range', async () => {
+    const r = render(PirRoomDemo);
+    const h3 = () => r.getByRole('heading', { level: 3 }).textContent;
+    expect(h3()).toBe('Motion seen');
+    await fireEvent.click(r.getByRole('radio', { name: 'L: single trigger' }));
+    expect(r.container.textContent).toContain('High from 23 s to 28 s');
+    await fireEvent.input(r.getByRole('slider', { name: /Range/ }), { target: { value: '7' } });
+    await fireEvent.click(r.getByRole('checkbox', { name: 'A cat walks past' }));
+    expect(h3()).toBe('1 false trigger');
+    await fireEvent.click(r.getByRole('checkbox', { name: 'Just powered on (still warming up)' }));
+    expect(r.container.textContent).toContain('warm-up');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('reed demo: LOW means shut, and a cut wire hides with normally closed', async () => {
+    const r = render(ReedDoorDemo);
+    const h3 = () => r.getByRole('heading', { level: 3 }).textContent;
+    expect(h3()).toBe('Shut');
+    expect(r.container.textContent).toContain('pin LOW');
+    const slider = r.getByRole('slider', { name: /Door open/ });
+    await fireEvent.input(slider, { target: { value: '30' } });
+    expect(h3()).toBe('Open');
+    await fireEvent.input(slider, { target: { value: '10' } });
+    expect(h3()).toBe('Can’t tell');
+    await fireEvent.input(slider, { target: { value: '0' } });
+    await fireEvent.click(r.getByRole('radio', { name: 'Normally closed' }));
+    await fireEvent.click(r.getByRole('checkbox', { name: 'Cut the wire' }));
+    expect(r.container.textContent).toContain('never know');
+    expect(r.container.querySelector('a[href="/guides/sensors-pull-up-resistors"]')).not.toBeNull();
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('light demo: the photoresistor goes flat, the BH1750 tops out', async () => {
+    const r = render(LightLevelDemo);
+    const h3 = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(h3().startsWith('Living room')).toBe(true);
+    await fireEvent.click(r.getByRole('button', { name: 'Direct sun' }));
+    expect(r.container.textContent).toContain('54,612');
+    expect(r.container.textContent).toContain('its maximum');
+    await fireEvent.click(r.getByRole('button', { name: 'Moonlight' }));
+    expect(r.container.textContent).toContain('“dark”');
+    await fireEvent.click(r.getByRole('radio', { name: '1 kΩ' }));
+    await fireEvent.click(r.getByRole('button', { name: 'Office' }));
+    expect(r.container.textContent).toContain('“light”');
+    expect(r.container.querySelector('a[href="/guides/esp32-c3-analog-input"]')).not.toBeNull();
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
 });

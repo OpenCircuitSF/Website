@@ -94,4 +94,9 @@ export const TOPIC_DEMOS: Readonly<Record<string, () => Promise<DemoModule>>> = 
   'homelab-history-to-automations': () => import('./HistoryPatternDemo.svelte'),
   // Homelab: drive health (#0769)
   'homelab-drive-health': () => import('./DriveHealthDemo.svelte'),
+  // Sensors: temperature, motion, doors and light (#0774)
+  'sensors-temperature-humidity': () => import('./ClimateSensorDemo.svelte'),
+  'sensors-pir-motion': () => import('./PirRoomDemo.svelte'),
+  'sensors-reed-switch': () => import('./ReedDoorDemo.svelte'),
+  'sensors-light-level': () => import('./LightLevelDemo.svelte'),
 };
