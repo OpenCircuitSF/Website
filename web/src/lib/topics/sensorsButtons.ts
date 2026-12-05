@@ -1,4 +1,4 @@
-// Buttons on an ESP32-C3 GPIO (#0773): what the pin reads with no resistor,
+// Buttons on an ESP32-C3 GPIO (#0777): what the pin reads with no resistor,
 // a pull-up or a pull-down, and how contact bounce turns one press into
 // several unless the code debounces it.
 // Plain functions: no DOM, no timers, no Math.random. Every reading is simulated.

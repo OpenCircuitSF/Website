@@ -94,7 +94,7 @@ export const TOPIC_DEMOS: Readonly<Record<string, () => Promise<DemoModule>>> = 
   'homelab-history-to-automations': () => import('./HistoryPatternDemo.svelte'),
   // Homelab: drive health (#0769)
   'homelab-drive-health': () => import('./DriveHealthDemo.svelte'),
-  // Sensors: pull-ups, debouncing, I²C, level shifting (#0773)
+  // Sensors: pull-ups, debouncing, I²C, level shifting (#0777)
   'sensors-pull-up-resistors': () => import('./PullUpDemo.svelte'),
   'sensors-debounce-button': () => import('./DebounceDemo.svelte'),
   'sensors-i2c-basics': () => import('./I2cBusDemo.svelte'),

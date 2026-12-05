@@ -14,7 +14,7 @@ import {
   waveformPoints,
 } from './sensorsButtons';
 
-describe('pull-ups and debouncing (#0773)', () => {
+describe('pull-ups and debouncing (#0777)', () => {
   it('a released button floats with no resistor, and the reads vary', () => {
     expect(pinLevel('none', 'gnd', false)).toBe('floating');
     const a = readPin('none', 'gnd', false, 1);

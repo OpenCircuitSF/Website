@@ -160,7 +160,7 @@ describe('topic guides', () => {
     expect(ir).not.toContain('rmtWrite');
     for (const slug of ['sensors-ir-receiver', 'sensors-esphome-home-assistant']) expect(TOPICS.find((t) => t.slug === slug)!.set).toBe('sensors');
   });
-  it('sensors guides use INPUT_PULLUP, millis() subtraction and Wire.begin(5, 6), and point to the guides that own the rest (#0773)', () => {
+  it('sensors guides use INPUT_PULLUP, millis() subtraction and Wire.begin(5, 6), and point to the guides that own the rest (#0777)', () => {
     const body = (slug: string) => TOPIC_BODIES[slug].ideas.map((i) => i.body).join(' ');
     const pull = body('sensors-pull-up-resistors');
     for (const s of ['INPUT_PULLUP', 'about 45 kΩ', 'GPIO 2, 8 and 9', 'Mac, Windows and Linux']) expect(pull).toContain(s);

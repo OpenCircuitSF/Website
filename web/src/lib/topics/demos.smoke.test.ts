@@ -98,7 +98,7 @@ import LocalFirstDemo from './LocalFirstDemo.svelte';
 import SensorPlacementDemo from './SensorPlacementDemo.svelte';
 import HistoryPatternDemo from './HistoryPatternDemo.svelte';
 import DriveHealthDemo from './DriveHealthDemo.svelte';
-// Sensors: pull-ups, debouncing, I²C, level shifting (#0773)
+// Sensors: pull-ups, debouncing, I²C, level shifting (#0777)
 import PullUpDemo from './PullUpDemo.svelte';
 import DebounceDemo from './DebounceDemo.svelte';
 import I2cBusDemo from './I2cBusDemo.svelte';
@@ -1250,8 +1250,8 @@ describe('guide demos', () => {
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
 
-  // Sensors: pull-ups, debouncing, I²C, level shifting (#0773)
-  it('pull-ups: no resistor flickers; INPUT_PULLUP reads HIGH, then LOW when pressed (#0773)', async () => {
+  // Sensors: pull-ups, debouncing, I²C, level shifting (#0777)
+  it('pull-ups: no resistor flickers; INPUT_PULLUP reads HIGH, then LOW when pressed (#0777)', async () => {
     const r = render(PullUpDemo);
     expect(r.container.textContent).toContain('floats and reads at random');
     await fireEvent.click(r.getByRole('radio', { name: 'Pull-up (INPUT_PULLUP)' }));
@@ -1270,7 +1270,7 @@ describe('guide demos', () => {
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
 
-  it('debounce: a worn button counts five without debouncing and one at 30 ms (#0773)', async () => {
+  it('debounce: a worn button counts five without debouncing and one at 30 ms (#0777)', async () => {
     const r = render(DebounceDemo);
     await fireEvent.click(r.getByRole('radio', { name: 'Worn button' }));
     const slider = r.getByRole('slider', { name: /Debounce time/ });
@@ -1286,7 +1286,7 @@ describe('guide demos', () => {
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
 
-  it('i2c: three boards scan; a second BME280 clashes until its jumper is bridged (#0773)', async () => {
+  it('i2c: three boards scan; a second BME280 clashes until its jumper is bridged (#0777)', async () => {
     const r = render(I2cBusDemo);
     expect(r.container.textContent).toContain('3 device(s) found');
     await fireEvent.click(r.getByRole('checkbox', { name: 'Second temperature sensor (BME280)' }));
@@ -1301,7 +1301,7 @@ describe('guide demos', () => {
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
 
-  it('level shifting: HC-SR04 needs a divider, HC-SR501 is safe, 5 V I²C needs a shifter (#0773)', async () => {
+  it('level shifting: HC-SR04 needs a divider, HC-SR501 is safe, 5 V I²C needs a shifter (#0777)', async () => {
     const r = render(LevelShiftDemo);
     expect(r.container.textContent).toContain('Needs a divider');
     await fireEvent.click(r.getByRole('button', { name: 'HC-SR501 motion sensor' }));

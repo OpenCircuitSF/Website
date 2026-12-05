@@ -1,7 +1,7 @@
 <script lang="ts">
   // Pick a sensor's supply and output and see whether it goes straight into
   // a 3.3 V ESP32-C3 pin, needs a divider or a level shifter. Model in
-  // sensorsBus.ts (#0773).
+  // sensorsBus.ts (#0777).
   import { OUTPUTS, PRESETS, classify, pinVoltsUnfixed, type Output, type Supply } from './sensorsBus';
 
   let supply = $state<Supply>(5);

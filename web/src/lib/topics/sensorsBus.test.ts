@@ -7,7 +7,7 @@ const three = [
   { id: 'oled', alt: false },
 ];
 
-describe('I²C and level shifting (#0773)', () => {
+describe('I²C and level shifting (#0777)', () => {
   it('scans the default three boards', () => {
     const s = scan(three, true);
     expect(s.lines).toEqual(['Found a device at 0x23', 'Found a device at 0x3C', 'Found a device at 0x76', '3 device(s) found']);

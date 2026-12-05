@@ -1,6 +1,6 @@
 <script lang="ts">
   // Add breakout boards to an ESP32-C3's I²C bus and see what a scanner
-  // finds, including an address clash. Model in sensorsBus.ts (#0773).
+  // finds, including an address clash. Model in sensorsBus.ts (#0777).
   import { BREAKOUTS, SCANNER_SKETCH, addressOf, busVerdict, hex, parallelKohm, scan, type OnBus } from './sensorsBus';
 
   let on = $state<Record<string, boolean>>({ temp: true, temp2: false, light: true, oled: true });

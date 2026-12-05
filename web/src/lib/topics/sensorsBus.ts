@@ -1,4 +1,4 @@
-// Sensors on an ESP32-C3 (#0773): what an I²C scanner finds on a bus of
+// Sensors on an ESP32-C3 (#0777): what an I²C scanner finds on a bus of
 // breakout boards, including an address clash, and whether a 5 V sensor's
 // output can go straight into a 3.3 V pin, needs a divider or a level shifter.
 // Plain functions: no DOM, no timers, no Math.random.

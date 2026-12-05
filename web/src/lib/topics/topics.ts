@@ -1525,7 +1525,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ],
     takeaway: "Describe the SuperMini and its sensor in YAML, install once by USB from Chrome or Edge, then over WiFi, and Home Assistant adds each sensor as an entity on its own.",
   },
-  // Sensors: pull-ups, debouncing, I²C, level shifting (#0773)
+  // Sensors: pull-ups, debouncing, I²C, level shifting (#0777)
   'sensors-pull-up-resistors': {
     tryIt: "Pick a resistor and how the button is wired, then press and release it and read the pin 20 times. See which setups give a clean HIGH and LOW, and which flicker.",
     ideas: [

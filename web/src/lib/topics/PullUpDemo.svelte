@@ -1,6 +1,6 @@
 <script lang="ts">
   // A button on GPIO 4 with no resistor, a pull-up or a pull-down: press it
-  // and read the pin 20 times. Model in sensorsButtons.ts (#0773).
+  // and read the pin 20 times. Model in sensorsButtons.ts (#0777).
   import {
     BUTTON_TO,
     INTERNAL_PULL_KOHM,

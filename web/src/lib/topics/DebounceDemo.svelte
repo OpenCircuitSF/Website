@@ -1,6 +1,6 @@
 <script lang="ts">
   // A bouncy button press drawn as a waveform, counted by a plain counter
-  // and a debounced one. Model in sensorsButtons.ts (#0773).
+  // and a debounced one. Model in sensorsButtons.ts (#0777).
   import {
     BUTTONS,
     DEFAULT_DEBOUNCE_MS,
