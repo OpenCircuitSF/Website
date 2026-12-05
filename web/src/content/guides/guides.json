@@ -35,6 +35,12 @@
       "title": "Homelab",
       "blurb": "Running computers at home that work for you: an old laptop, a mini PC, a Raspberry Pi or a Mac mini, reached from anywhere with free tools, streaming your media, backing up your photos and files, and watching over the whole house."
     }
+,
+    {
+      "id": "sensors",
+      "title": "Sensors",
+      "blurb": "Buttons, switches and sensors on an ESP32-C3: wiring them so they read true, talking to them over I²C, and getting their readings into Home Assistant."
+    }
   ],
   "workshopGuides": [
     {
@@ -965,6 +971,58 @@
       ],
       "post": "Most drives report trouble before they fail. Check yours with smartctl on Mac, Windows or Linux, and let Scrutiny and Home Assistant warn your phone in time to replace it. Set a drive’s readings and see what it says.",
       "set": "homelab"
+    },
+    {
+      "slug": "sensors-pull-up-resistors",
+      "title": "Why an unconnected pin reads random values: pull-up and pull-down resistors",
+      "hook": "A pin with nothing holding it high or low picks up noise and reads at random. Wire a button with no resistor, a pull-up or a pull-down, press it, and watch what the pin reads.",
+      "minutes": 4,
+      "tags": [
+        "ESP32",
+        "sensors",
+        "buttons"
+      ],
+      "post": "A pin with nothing connected reads HIGH, LOW, HIGH at random. A pull-up or pull-down resistor fixes that, and the ESP32-C3 has both built in. Wire a button each way and watch what the pin reads.",
+      "set": "sensors"
+    },
+    {
+      "slug": "sensors-debounce-button",
+      "title": "One press, not five: debouncing a button",
+      "hook": "A button’s metal contacts bounce for a few milliseconds, and your code sees every bounce as a press. Set the debounce time and see how many presses get counted.",
+      "minutes": 4,
+      "tags": [
+        "ESP32",
+        "sensors",
+        "buttons"
+      ],
+      "post": "Pressed a button once and your counter jumped by five? The contacts bounce. A 30 ms check with millis() fixes it. See the bounce up close on an ESP32-C3 and set the debounce time yourself.",
+      "set": "sensors"
+    },
+    {
+      "slug": "sensors-i2c-basics",
+      "title": "I²C in two wires: addresses, pull-ups and finding what’s connected",
+      "hook": "Many sensors and a small screen can share the same two wires, each answering to its own address. Add boards to the bus and see what an I²C scanner finds, including two that clash.",
+      "minutes": 5,
+      "tags": [
+        "ESP32",
+        "sensors",
+        "I²C"
+      ],
+      "post": "Two wires, many sensors: that’s I²C. Each board answers to its own address, and a scanner sketch finds them all. Add boards to an ESP32-C3’s bus and see what it reports, including two that clash.",
+      "set": "sensors"
+    },
+    {
+      "slug": "sensors-level-shifting",
+      "title": "5 V sensors on a 3.3 V board: when you need a level shifter",
+      "hook": "The ESP32-C3’s pins take 3.3 V at most, and many sensors are sold for 5 V. Pick a sensor’s supply and output and see whether it’s safe as it is, needs two resistors or needs a level shifter.",
+      "minutes": 5,
+      "tags": [
+        "ESP32",
+        "sensors",
+        "level shifting"
+      ],
+      "post": "Many sensors are sold for 5 V, and the ESP32-C3’s pins take 3.3 V at most. Some are safe anyway, some need two resistors, and I²C needs a level shifter. Pick a sensor and see which it needs.",
+      "set": "sensors"
     }
   ]
 }

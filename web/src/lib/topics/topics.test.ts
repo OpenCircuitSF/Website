@@ -134,4 +134,21 @@ describe('topic guides', () => {
     expect(demoSources['./BackupDisasterDemo.svelte']).toContain('href="/guides/homelab-drive-health"');
     expect(demoSources['./HealthDashboardDemo.svelte']).toContain('href="/guides/homelab-drive-health"');
   });
+  it('sensors guides use INPUT_PULLUP, millis() subtraction and Wire.begin(5, 6), and point to the guides that own the rest (#0773)', () => {
+    const body = (slug: string) => TOPIC_BODIES[slug].ideas.map((i) => i.body).join(' ');
+    const pull = body('sensors-pull-up-resistors');
+    for (const s of ['INPUT_PULLUP', 'about 45 kΩ', 'GPIO 2, 8 and 9', 'Mac, Windows and Linux']) expect(pull).toContain(s);
+    const deb = body('sensors-debounce-button');
+    expect(deb).toContain('millis() - lastChange >= DEBOUNCE_MS');
+    expect(deb).toContain('Why delay() makes your project ignore you');
+    expect(deb).not.toContain('49.7 days');
+    const i2c = body('sensors-i2c-basics');
+    for (const s of ['Wire.begin(5, 6)', 'GPIO 8 and 9', '0x76 or 0x77', 'Mac, Windows or Linux']) expect(i2c).toContain(s);
+    const shift = body('sensors-level-shifting');
+    for (const s of ['not 5 V tolerant', 'Reading analog voltages on the ESP32-C3', 'BSS138']) expect(shift).toContain(s);
+    expect(shift).not.toContain('4095');
+    expect(shift).not.toContain('analogReadMilliVolts');
+    for (const slug of ['sensors-pull-up-resistors', 'sensors-debounce-button', 'sensors-i2c-basics', 'sensors-level-shifting'])
+      expect(TOPICS.find((t) => t.slug === slug)?.set).toBe('sensors');
+  });
 });

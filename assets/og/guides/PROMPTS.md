@@ -712,3 +712,37 @@ Use the shared STYLE block. Three soft glowing line graphs stacked across the mi
 - **Output:** `internal/seo/cardassets/guides/homelab-drive-health.png`, 1200×630 PNG
 
 Use the shared STYLE block. A single plain unbranded 3.5-inch hard drive in the middle band, seen at a slight angle as crisp glowing line art, its top cover lifted to show the round platter and the read arm; a tiny cluster of specks on the platter glows soft amber. A thin glowing line runs from the drive to the right, to a plain phone lying flat with one soft amber dot on its blank screen. Plain near-black ground, large dark areas: no tools, workbench props, breadboards, components or decorative circuit traces. No numbers, no labels, no logos or text.
+
+## Set: Sensors
+
+### sensors-pull-up-resistors
+
+- **Title:** Why an unconnected pin reads random values: pull-up and pull-down resistors
+- **Hook:** A pin with nothing holding it high or low picks up noise and reads at random. Wire a button with no resistor, a pull-up or a pull-down, press it, and watch what the pin reads.
+- **Output:** `internal/seo/cardassets/guides/sensors-pull-up-resistors.png`, 1200×630 PNG
+
+Use the shared STYLE block. A single thin vertical wire glowing across the middle band, ending at a small round pad. On the left half the wire is unanchored and a faint jittery trace beside it scatters up and down like static; on the right half a small zigzag resistor symbol ties the same wire up to a bright horizontal rail, and its trace runs as one steady flat line. Flat line art on a plain near-black ground: no boards, breadboards, tools or decorative circuit traces. No text, no numbers, no letters, no logos or marks.
+
+### sensors-debounce-button
+
+- **Title:** One press, not five: debouncing a button
+- **Hook:** A button’s metal contacts bounce for a few milliseconds, and your code sees every bounce as a press. Set the debounce time and see how many presses get counted.
+- **Output:** `internal/seo/cardassets/guides/sensors-debounce-button.png`, 1200×630 PNG
+
+Use the shared STYLE block. Macro photography of a small generic tactile push button seen from the side, a fingertip pressing it, lit by green rim light. Above it in the middle band, a glowing square-wave line drops from high to low with a short burst of tight jagged spikes at the drop, like a contact bouncing, then runs flat. Large dark areas. No text, no numbers, no labels, no logos or marks.
+
+### sensors-i2c-basics
+
+- **Title:** I²C in two wires: addresses, pull-ups and finding what’s connected
+- **Hook:** Many sensors and a small screen can share the same two wires, each answering to its own address. Add boards to the bus and see what an I²C scanner finds, including two that clash.
+- **Output:** `internal/seo/cardassets/guides/sensors-i2c-basics.png`, 1200×630 PNG
+
+Use the shared STYLE block. Two parallel glowing horizontal lines run across the middle band like a bus, with three small plain unbranded breakout boards hanging below them at even spacing, each joined to both lines by short vertical leads; one board is a tiny rectangular screen showing an abstract soft glow, the others plain square sensor boards. At the left end, a small generic microcontroller board. Isometric line art on a plain near-black ground. No text, no numbers, no part markings, no logos or marks.
+
+### sensors-level-shifting
+
+- **Title:** 5 V sensors on a 3.3 V board: when you need a level shifter
+- **Hook:** The ESP32-C3’s pins take 3.3 V at most, and many sensors are sold for 5 V. Pick a sensor’s supply and output and see whether it’s safe as it is, needs two resistors or needs a level shifter.
+- **Output:** `internal/seo/cardassets/guides/sensors-level-shifting.png`, 1200×630 PNG
+
+Use the shared STYLE block. Two glowing horizontal lines at different heights across the middle band, the left one higher and brighter, the right one lower, joined by a small plain square chip in the middle where the line steps down, like a staircase of light. A faint amber glow sits on the upper line, fading to steady brand green after the step. Flat line art on a plain near-black ground: no boards, tools or decorative traces. No text, no numbers, no voltage marks, no logos or marks.
