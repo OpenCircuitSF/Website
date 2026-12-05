@@ -1023,6 +1023,58 @@
       ],
       "post": "Many sensors are sold for 5 V, and the ESP32-C3’s pins take 3.3 V at most. Some are safe anyway, some need two resistors, and I²C needs a level shifter. Pick a sensor and see which it needs.",
       "set": "sensors"
+    },
+    {
+      "slug": "sensors-temperature-humidity",
+      "title": "Temperature and humidity: DHT22, SHT31 or BME280?",
+      "hook": "Three common sensors, three ways to be wrong. Pick one, see how it wires to an ESP32-C3 and how close its numbers are, then move it next to the board and watch it read warm.",
+      "minutes": 5,
+      "tags": [
+        "sensors",
+        "ESP32",
+        "temperature"
+      ],
+      "post": "DHT22, SHT31 or BME280? Pick a temperature and humidity sensor for your ESP32-C3, see how closely each one measures, and why one sitting next to the board reads warm and dry.",
+      "set": "sensors"
+    },
+    {
+      "slug": "sensors-pir-motion",
+      "title": "A PIR motion sensor: what it sees, and why it keeps triggering",
+      "hook": "A PIR sensor doesn’t see motion. It sees warm things move. Set the two knobs and the jumper, walk a person and a cat through the room, switch on a heater, and watch when the output goes high.",
+      "minutes": 5,
+      "tags": [
+        "sensors",
+        "ESP32",
+        "motion"
+      ],
+      "post": "A PIR motion sensor sees warmth move, not motion. Set the HC-SR501’s two knobs and its jumper, send a person and a cat through the room, switch on a heater, and see when your ESP32-C3 hears about it.",
+      "set": "sensors"
+    },
+    {
+      "slug": "sensors-reed-switch",
+      "title": "Is the door open? Reed switches and magnets",
+      "hook": "A reed switch is two thin metal strips in glass that snap together near a magnet. Slide a door open and shut and see the gap, the switch and what the pin reads, for both kinds of switch.",
+      "minutes": 4,
+      "tags": [
+        "sensors",
+        "ESP32",
+        "switches"
+      ],
+      "post": "Every door sensor has a reed switch inside: two metal strips that snap together near a magnet. Wire one to an ESP32-C3 with INPUT_PULLUP, slide the door and see what the pin reads.",
+      "set": "sensors"
+    },
+    {
+      "slug": "sensors-light-level",
+      "title": "How much light? A photoresistor or a BH1750",
+      "hook": "A photoresistor tells dark from light for a few cents. A BH1750 tells you how many lux. Drag the light from night to full sun and compare what each one reports.",
+      "minutes": 4,
+      "tags": [
+        "sensors",
+        "ESP32",
+        "light"
+      ],
+      "post": "A photoresistor tells dark from light for a few cents; a BH1750 reports lux over I²C. Drag the light from moonlight to full sun and see where each one gives up on an ESP32-C3.",
+      "set": "sensors"
     }
   ]
 }

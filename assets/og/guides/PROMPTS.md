@@ -746,3 +746,35 @@ Use the shared STYLE block. Two parallel glowing horizontal lines run across the
 - **Output:** `internal/seo/cardassets/guides/sensors-level-shifting.png`, 1200×630 PNG
 
 Use the shared STYLE block. Two glowing horizontal lines at different heights across the middle band, the left one higher and brighter, the right one lower, joined by a small plain square chip in the middle where the line steps down, like a staircase of light. A faint amber glow sits on the upper line, fading to steady brand green after the step. Flat line art on a plain near-black ground: no boards, tools or decorative traces. No text, no numbers, no voltage marks, no logos or marks.
+
+### sensors-temperature-humidity
+
+- **Title:** Temperature and humidity: DHT22, SHT31 or BME280?
+- **Hook:** Three common sensors, three ways to be wrong. Pick one, see how it wires to an ESP32-C3 and how close its numbers are, then move it next to the board and watch it read warm.
+- **Output:** `internal/seo/cardassets/guides/sensors-temperature-humidity.png`, 1200×630 PNG
+
+Use the shared STYLE block. Macro photograph, green rim light: a tiny bare generic board on a dark breadboard, and a small square sensor breakout on short wires a hand’s width to its right. A faint warm amber haze rises from the board only; the sensor sits in cool dark air. Shallow depth of field, large dark areas, no part markings, no labels, no logos or text.
+
+### sensors-pir-motion
+
+- **Title:** A PIR motion sensor: what it sees, and why it keeps triggering
+- **Hook:** A PIR sensor doesn’t see motion. It sees warm things move. Set the two knobs and the jumper, walk a person and a cat through the room, switch on a heater, and watch when the output goes high.
+- **Output:** `internal/seo/cardassets/guides/sensors-pir-motion.png`, 1200×630 PNG
+
+Use the shared STYLE block. Flat glowing line art seen from above: a small white faceted dome at the left of the middle band sending out a fan of thin alternating light and dark slices across the room, and a simple walking figure drawn as a soft green heat outline crossing two slices. Off to one side, outside the fan, a small cat outline and a plain heater shape glow faint amber. No faces, no labels, no numbers, no logos or text.
+
+### sensors-reed-switch
+
+- **Title:** Is the door open? Reed switches and magnets
+- **Hook:** A reed switch is two thin metal strips in glass that snap together near a magnet. Slide a door open and shut and see the gap, the switch and what the pin reads, for both kinds of switch.
+- **Output:** `internal/seo/cardassets/guides/sensors-reed-switch.png`, 1200×630 PNG
+
+Use the shared STYLE block. Crisp line art, close up: a slim glass capsule with two thin metal strips almost touching inside, mounted on the edge of a plain door frame, and a small rectangular magnet on the edge of the door just beside it, with faint curved field lines between them. A thin glowing wire leads away to the right. Plain near-black ground, no hardware brand, no labels, no logos or text.
+
+### sensors-light-level
+
+- **Title:** How much light? A photoresistor or a BH1750
+- **Hook:** A photoresistor tells dark from light for a few cents. A BH1750 tells you how many lux. Drag the light from night to full sun and compare what each one reports.
+- **Output:** `internal/seo/cardassets/guides/sensors-light-level.png`, 1200×630 PNG
+
+Use the shared STYLE block. A smooth horizontal gradient across the middle band from deep night on the left to bright pale sunlight on the right, drawn as soft light, not a landscape. In the centre a small round photoresistor with its squiggly track and two legs, and a tiny square sensor chip beside it, both catching the light. No sun disc, no scenery, no numbers, no labels, no logos or text.

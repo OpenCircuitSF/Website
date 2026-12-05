@@ -11,10 +11,10 @@ func TestCatalogLoadsEmbeddedGuides(t *testing.T) {
 		t.Fatalf("workshop guides = %+v", ws)
 	}
 	ts := Topics()
-	if len(ts) != 79 {
-		t.Fatalf("got %d topics, want 79", len(ts))
+	if len(ts) != 83 {
+		t.Fatalf("got %d topics, want 83", len(ts))
 	}
-	if len(All()) != 80 || All()[0].Kind != Workshop {
+	if len(All()) != 84 || All()[0].Kind != Workshop {
 		t.Fatalf("All() = %+v", All())
 	}
 	b, ok := Lookup("baud-rate")
