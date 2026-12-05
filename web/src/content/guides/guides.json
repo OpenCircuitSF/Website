@@ -34,6 +34,11 @@
       "id": "homelab",
       "title": "Homelab",
       "blurb": "Running computers at home that work for you: an old laptop, a mini PC, a Raspberry Pi or a Mac mini, reached from anywhere with free tools, streaming your media, backing up your photos and files, and watching over the whole house."
+    },
+    {
+      "id": "sensors",
+      "title": "Sensors",
+      "blurb": "Buttons, switches and sensors on an ESP32-C3: wiring them so they read true, talking to them over I²C, and getting their readings into Home Assistant."
     }
   ],
   "workshopGuides": [
@@ -965,6 +970,32 @@
       ],
       "post": "Most drives report trouble before they fail. Check yours with smartctl on Mac, Windows or Linux, and let Scrutiny and Home Assistant warn your phone in time to replace it. Set a drive’s readings and see what it says.",
       "set": "homelab"
+    },
+    {
+      "slug": "sensors-ir-receiver",
+      "title": "Reading your TV remote with an IR receiver",
+      "hook": "A remote flashes invisible light 38,000 times a second, in a pattern that is the button’s code. Press buttons on a remote and see the flashes, what the receiver passes on and the code IRremote prints.",
+      "minutes": 5,
+      "tags": [
+        "ESP32",
+        "sensors",
+        "IR"
+      ],
+      "post": "Every button on a TV remote sends its own code as flashes of invisible light. Wire a 38 kHz IR receiver to an ESP32-C3, print each button’s code, and use one to switch an LED on and off.",
+      "set": "sensors"
+    },
+    {
+      "slug": "sensors-esphome-home-assistant",
+      "title": "From a sensor on your desk to Home Assistant with ESPHome",
+      "hook": "ESPHome turns a few lines of YAML into firmware for your ESP32-C3, and Home Assistant finds the board on its own. Pick a sensor and see the YAML that describes it and the entity it becomes.",
+      "minutes": 5,
+      "tags": [
+        "ESP32",
+        "ESPHome",
+        "Home Assistant"
+      ],
+      "post": "No sketch needed: ESPHome builds ESP32-C3 firmware from a few lines of YAML, and Home Assistant finds the board by itself. Pick a sensor, like a door switch or a BME280, and see the entity it becomes.",
+      "set": "sensors"
     }
   ]
 }

@@ -94,4 +94,7 @@ export const TOPIC_DEMOS: Readonly<Record<string, () => Promise<DemoModule>>> = 
   'homelab-history-to-automations': () => import('./HistoryPatternDemo.svelte'),
   // Homelab: drive health (#0769)
   'homelab-drive-health': () => import('./DriveHealthDemo.svelte'),
+  // Sensors: IR receiver, ESPHome to Home Assistant (#0775)
+  'sensors-ir-receiver': () => import('./IrRemoteDemo.svelte'),
+  'sensors-esphome-home-assistant': () => import('./EsphomeDemo.svelte'),
 };

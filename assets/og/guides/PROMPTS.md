@@ -712,3 +712,21 @@ Use the shared STYLE block. Three soft glowing line graphs stacked across the mi
 - **Output:** `internal/seo/cardassets/guides/homelab-drive-health.png`, 1200×630 PNG
 
 Use the shared STYLE block. A single plain unbranded 3.5-inch hard drive in the middle band, seen at a slight angle as crisp glowing line art, its top cover lifted to show the round platter and the read arm; a tiny cluster of specks on the platter glows soft amber. A thin glowing line runs from the drive to the right, to a plain phone lying flat with one soft amber dot on its blank screen. Plain near-black ground, large dark areas: no tools, workbench props, breadboards, components or decorative circuit traces. No numbers, no labels, no logos or text.
+
+## Set: Sensors
+
+### sensors-ir-receiver
+
+- **Title:** Reading your TV remote with an IR receiver
+- **Hook:** A remote flashes invisible light 38,000 times a second, in a pattern that is the button’s code. Press buttons on a remote and see the flashes, what the receiver passes on and the code IRremote prints.
+- **Output:** `internal/seo/cardassets/guides/sensors-ir-receiver.png`, 1200×630 PNG
+
+Use the shared STYLE block. A small plain unbranded remote control on the left of the middle band, seen at a slight angle, its tip pointing right. From the tip, a row of short glowing dashes in an uneven rhythm, some long and some short, travels across the middle to a tiny three-legged dome-shaped receiver component on the right, standing upright on its legs. A faint soft violet haze at the remote’s tip, the rest in brand green. Flat line art on a plain near-black ground: no boards, breadboards, tools or decorative circuit traces. No text, no numbers, no button labels, no logos or marks.
+
+### sensors-esphome-home-assistant
+
+- **Title:** From a sensor on your desk to Home Assistant with ESPHome
+- **Hook:** ESPHome turns a few lines of YAML into firmware for your ESP32-C3, and Home Assistant finds the board on its own. Pick a sensor and see the YAML that describes it and the entity it becomes.
+- **Output:** `internal/seo/cardassets/guides/sensors-esphome-home-assistant.png`, 1200×630 PNG
+
+Use the shared STYLE block. A tiny generic microcontroller board on the left of the middle band with one small square sensor board wired to it, sending three soft concentric arcs of light to the right, like a wireless signal. On the right, a single plain rounded rectangular tile glowing softly, with one small round indicator dot lit inside it, like a dashboard card. Isometric line art on a plain near-black ground. No text, no numbers, no code, no house shapes, no logos or marks.

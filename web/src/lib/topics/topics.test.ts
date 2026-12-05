@@ -134,4 +134,29 @@ describe('topic guides', () => {
     expect(demoSources['./BackupDisasterDemo.svelte']).toContain('href="/guides/homelab-drive-health"');
     expect(demoSources['./HealthDashboardDemo.svelte']).toContain('href="/guides/homelab-drive-health"');
   });
+  it('the IR and ESPHome guides name the parts, pins and platforms, and point to the guides that own the rest (#0775)', () => {
+    const body = (slug: string) => {
+      const b = TOPIC_BODIES[slug];
+      return [b.tryIt, b.takeaway, ...b.ideas.flatMap((i) => [i.title, i.body])].join(' ');
+    };
+    const ir = body('sensors-ir-receiver');
+    for (const s of ['VS1838B', 'TSOP38238', '38 kHz', 'GPIO 4', 'arduino-irremote/IRremote@^4.7.1', 'UNKNOWN', 'Mac, Windows and Linux', 'Android', 'iPhone', 'Where did my Serial output go?'])
+      expect(ir).toContain(s);
+    const eh = body('sensors-esphome-home-assistant');
+    for (const s of [
+      'ESPHome Device Builder',
+      'variant: esp32c3',
+      'Chrome or Edge',
+      'web.esphome.io',
+      'Mac, Windows or Linux',
+      'iPhone and Android',
+      'Updating your ESP32 over WiFi',
+      'Your homelab is the foundation for home automation',
+      'Sensors are your automations’ eyes: what to measure at home',
+    ])
+      expect(eh).toContain(s);
+    expect(eh).not.toMatch(/trigger|condition|app0/);
+    expect(ir).not.toContain('rmtWrite');
+    for (const slug of ['sensors-ir-receiver', 'sensors-esphome-home-assistant']) expect(TOPICS.find((t) => t.slug === slug)!.set).toBe('sensors');
+  });
 });

@@ -98,6 +98,9 @@ import LocalFirstDemo from './LocalFirstDemo.svelte';
 import SensorPlacementDemo from './SensorPlacementDemo.svelte';
 import HistoryPatternDemo from './HistoryPatternDemo.svelte';
 import DriveHealthDemo from './DriveHealthDemo.svelte';
+// Sensors: IR receiver, ESPHome to Home Assistant (#0775)
+import IrRemoteDemo from './IrRemoteDemo.svelte';
+import EsphomeDemo from './EsphomeDemo.svelte';
 import { formatTemp } from '../temperature';
 
 afterEach(cleanup);
@@ -1190,6 +1193,50 @@ describe('guide demos', () => {
     expect(h3()).toBe('Can’t tell');
     expect(r.container.textContent).toContain('smartctl -d sat');
     expect(r.container.querySelector('a[href="/guides/homelab-backups"]')).not.toBeNull();
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  // Sensors: IR receiver, ESPHome to Home Assistant (#0775)
+  it('ir: the kit remote’s 1 decodes and toggles the LED; a Sony remote is garbled far off and unheard at 56 kHz (#0775)', async () => {
+    const r = render(IrRemoteDemo);
+    const text = () => r.container.textContent ?? '';
+    expect(text()).toContain('Press a button on the remote');
+    await fireEvent.click(r.getByRole('button', { name: '1' }));
+    expect(text()).toContain('Protocol=NEC Address=0x0 Command=0x45 Raw-Data=0xBA45FF00');
+    expect(text()).toContain('LED on GPIO 8: on');
+    await fireEvent.click(r.getByRole('radio', { name: 'Sony TV remote' }));
+    await fireEvent.click(r.getByRole('button', { name: 'Power' }));
+    expect(text()).toContain('Protocol=Sony Address=0x1 Command=0x15');
+    expect(text()).toContain('only because it’s close');
+    await fireEvent.input(r.getByRole('slider', { name: /Distance/ }), { target: { value: '4.5' } });
+    await fireEvent.click(r.getByRole('button', { name: 'Power' }));
+    expect(text()).toContain('Protocol=UNKNOWN');
+    await fireEvent.click(r.getByRole('radio', { name: '56 kHz (TSOP38256)' }));
+    await fireEvent.click(r.getByRole('button', { name: 'Power' }));
+    expect(text()).toContain('never hears it');
+    expect(r.container.querySelector('a[href="/guides/esp32-c3-serial-output"]')).not.toBeNull();
+    expect(r.getByRole('img').getAttribute('aria-label')).toContain('never hears it');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('esphome: a door switch opens and goes backwards when inverted; a BME280 without address: is Unknown (#0775)', async () => {
+    const r = render(EsphomeDemo);
+    const text = () => r.container.textContent ?? '';
+    expect(text()).toContain('device_class: door');
+    expect(text()).toContain('binary_sensor.desk_sensor_front_door: Closed');
+    await fireEvent.click(r.getByRole('button', { name: 'Open the door' }));
+    expect(text()).toContain('binary_sensor.desk_sensor_front_door: Open');
+    await fireEvent.click(r.getByRole('checkbox', { name: 'inverted: true' }));
+    expect(text()).toContain('Backwards');
+    expect(r.container.querySelector('pre.code')!.textContent).toContain('inverted: true');
+    await fireEvent.click(r.getByRole('radio', { name: 'BME280 (temperature, humidity, pressure)' }));
+    expect(text()).toContain('platform: bme280_i2c');
+    expect(text()).toContain('address: 0x76');
+    expect(text()).toContain('sensor.desk_sensor_humidity: Updates every 60 s');
+    await fireEvent.click(r.getByRole('radio', { name: 'Leave it out' }));
+    expect(text()).toContain('its default when the address: line is left out');
+    expect(text()).toContain('sensor.desk_sensor_humidity: Unknown');
+    expect(r.container.querySelector('a[href="/guides/homelab-home-automation"]')).not.toBeNull();
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
 });

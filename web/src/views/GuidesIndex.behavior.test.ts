@@ -26,6 +26,7 @@ describe('GuidesIndex sets', () => {
       'Components',
       'Raspberry Pi',
       'Homelab',
+      'Sensors',
       'Workshop guides',
     ]);
     const nav = screen.getByRole('navigation', { name: 'Filter guides' });
@@ -39,6 +40,7 @@ describe('GuidesIndex sets', () => {
       '/guides?set=components',
       '/guides?set=pi',
       '/guides?set=homelab',
+      '/guides?set=sensors',
     ]);
     expect(links[0].getAttribute('aria-current')).toBe('page');
   });
