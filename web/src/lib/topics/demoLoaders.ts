@@ -104,4 +104,7 @@ export const TOPIC_DEMOS: Readonly<Record<string, () => Promise<DemoModule>>> = 
   'sensors-pir-motion': () => import('./PirRoomDemo.svelte'),
   'sensors-reed-switch': () => import('./ReedDoorDemo.svelte'),
   'sensors-light-level': () => import('./LightLevelDemo.svelte'),
+  // Sensors: IR receiver, ESPHome to Home Assistant (#0775)
+  'sensors-ir-receiver': () => import('./IrRemoteDemo.svelte'),
+  'sensors-esphome-home-assistant': () => import('./EsphomeDemo.svelte'),
 };

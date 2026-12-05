@@ -1472,6 +1472,59 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ],
     takeaway: "Check your drives with smartctl, let Scrutiny read them every night and Home Assistant warn your phone, and when it does, check the backup and replace the drive.",
   },
+  // Sensors: IR receiver, ESPHome to Home Assistant (#0775)
+  'sensors-ir-receiver': {
+    tryIt: "Pick a remote and press its buttons. See the flashes it sends, what the receiver’s pin does and what the Serial Monitor prints. Then change the receiver’s frequency and the distance until the code stops coming through.",
+    ideas: [
+      {
+        title: "Flashes you can’t see",
+        body: "A remote has an infrared LED at its tip. Each button sends a short burst pattern: the LED flickers on and off 38,000 times a second (38 kHz) for a moment, pauses, flickers again, and the lengths of the bursts and pauses spell out a code. Your eyes can’t see infrared, but a phone camera can: most Android cameras show the tip flashing purple-white, and on an iPhone use the front camera, because the back ones filter most infrared.",
+      },
+      {
+        title: "The receiver does the hard part",
+        body: "A VS1838B or TSOP38238 receiver holds a light sensor, an amplifier and a filter tuned to 38 kHz, so it ignores sunlight and lamps and answers only to the flicker. Its OUT pin sits HIGH and drops LOW for as long as a burst lasts. Facing the dome, its legs are OUT, GND and VCC; on a small module board they are usually marked S, + and −. Both run on 3.3 V, so power it from the 3V3 pin and OUT can never go above 3.3 V. Wire OUT to GPIO 4, a pin with no other job (“Which ESP32-C3 pins are safe to use?”).",
+      },
+      {
+        title: "IRremote turns the pulses into a code",
+        body: "Add the library in platformio.ini with lib_deps = arduino-irremote/IRremote@^4.7.1 (“Your first PlatformIO project for the ESP32-C3” covers the rest of the file). The ^ keeps you on version 4; version 5, still in development, changes how the receiver starts. The sketch in the demo prints the protocol, address and command of every press. PlatformIO’s Serial Monitor shows it the same way on Mac, Windows and Linux; if it stays blank, see “Where did my Serial output go?”.",
+      },
+      {
+        title: "Why some presses say UNKNOWN",
+        body: "UNKNOWN means the pulses arrived but matched no protocol the library knows. Usually part of the frame was lost: the remote is too far away, it flashes at 36, 40 or 56 kHz so a 38 kHz receiver hears it only up close, or sunlight or a noisy supply broke up the start of the frame. Move closer, use a receiver for the remote’s frequency, or add the datasheet’s 100 Ω in series with the receiver’s VCC and a 0.1 µF capacitor from VCC to GND beside it. An air conditioner’s remote sends its whole state, over 100 bits, on every press; IRremote reports it as PulseDistance instead of a name, and on an ESP32 its buffer is already big enough.",
+      },
+      {
+        title: "Make a button do something",
+        body: "Compare the protocol, address and command together, not the raw data, and skip presses flagged as a repeat: holding a button sends repeat codes, and without that check one press would toggle many times. The demo’s sketch toggles the SuperMini’s blue LED on GPIO 8, which lights when the pin is LOW, each time you press 1 on the small kit remote. Swap in your own button’s numbers from the Serial Monitor, and call IrReceiver.resume() after every code or nothing more arrives. Sending codes back out is a separate project; with WiFi on, send with the ESP32’s RMT hardware, not IRremote’s sender.",
+      },
+    ],
+    takeaway: "A 38 kHz receiver on 3V3 with OUT on GPIO 4, IRremote 4 to print each button’s protocol, address and command, and all three matched to act on a press.",
+  },
+  'sensors-esphome-home-assistant': {
+    tryIt: "Pick a sensor and read the YAML that describes it and the entity Home Assistant makes from it. Open the door or press the button, flip inverted and see the state go backwards, or change the I²C address until the sensor answers.",
+    ideas: [
+      {
+        title: "Describe the board instead of programming it",
+        body: "ESPHome builds the firmware for you from a short YAML file: which chip, your WiFi, and which sensor is on which pin. The same ESP32-C3 SuperMini works, with no sketch to write. For the SuperMini the chip line is esp32: variant: esp32c3, and the sensors in this set each need only a few more lines, shown in the demo.",
+      },
+      {
+        title: "Install the Device Builder",
+        body: "ESPHome Device Builder is the page where you create, edit and install devices. If you run Home Assistant OS, go to Settings, Apps, Install App, find ESPHome Device Builder, then Install, Start and Open Web UI. Otherwise install the desktop app for Mac, Windows or Linux from esphome.io; on Linux, add yourself to the dialout group (sudo usermod -a -G dialout $USER, then log out and in) so the USB port shows up. If you prefer the command line on any of the three, pip install esphome needs Python 3.12 or newer, esphome wizard desk-sensor.yaml writes a starting file, and esphome run desk-sensor.yaml builds and installs it.",
+      },
+      {
+        title: "The first install goes over USB",
+        body: "Create device, New Device Setup, choose the ESP32-C3 and enter your WiFi; the wizard writes the YAML with an encryption key. Add the sensor lines from the demo and Save, then Install with the SuperMini plugged into the computer you’re using. The browser flashes it over USB, which works in Chrome or Edge on Mac, Windows and Linux but not in Safari or Firefox. If the page isn’t on https, it hands the firmware to web.esphome.io, which flashes it from the same browser without sending it anywhere. No port listed? Try a cable that carries data, then “The BOOT and RESET buttons on the ESP32-C3”.",
+      },
+      {
+        title: "After that, over WiFi",
+        body: "Every later Install goes over the network, because the YAML’s ota: line keeps the board listening for updates (“Updating your ESP32 over WiFi” explains how an update lands safely). The Device Builder’s Logs view shows each reading as it arrives, a quick check that the sensor works before you look in Home Assistant. With I²C sensors, ESPHome also scans the bus at startup and logs every address it finds.",
+      },
+      {
+        title: "Home Assistant finds it",
+        body: "Once the board is on your WiFi, Home Assistant shows it as discovered under Settings, Devices & services; it can take a few minutes. Add it, and paste the key from the YAML’s api: section if asked. Each sensor becomes an entity, like binary_sensor.desk_sensor_front_door, and it shows in the Home Assistant app on iPhone and Android too. If it never appears, your network may block discovery: Add Integration, ESPHome, and type desk-sensor.local or the board’s IP address. Building automations with it is the job of “Your homelab is the foundation for home automation”, and choosing what to measure and where is in “Sensors are your automations’ eyes: what to measure at home”.",
+      },
+    ],
+    takeaway: "Describe the SuperMini and its sensor in YAML, install once by USB from Chrome or Edge, then over WiFi, and Home Assistant adds each sensor as an entity on its own.",
+  },
   // Sensors: pull-ups, debouncing, I²C, level shifting (#0773)
   'sensors-pull-up-resistors': {
     tryIt: "Pick a resistor and how the button is wired, then press and release it and read the pin 20 times. See which setups give a clean HIGH and LOW, and which flicker.",

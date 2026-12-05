@@ -1075,6 +1075,32 @@
       ],
       "post": "A photoresistor tells dark from light for a few cents; a BH1750 reports lux over I²C. Drag the light from moonlight to full sun and see where each one gives up on an ESP32-C3.",
       "set": "sensors"
+    },
+    {
+      "slug": "sensors-ir-receiver",
+      "title": "Reading your TV remote with an IR receiver",
+      "hook": "A remote flashes invisible light 38,000 times a second, in a pattern that is the button’s code. Press buttons on a remote and see the flashes, what the receiver passes on and the code IRremote prints.",
+      "minutes": 5,
+      "tags": [
+        "ESP32",
+        "sensors",
+        "IR"
+      ],
+      "post": "Every button on a TV remote sends its own code as flashes of invisible light. Wire a 38 kHz IR receiver to an ESP32-C3, print each button’s code, and use one to switch an LED on and off.",
+      "set": "sensors"
+    },
+    {
+      "slug": "sensors-esphome-home-assistant",
+      "title": "From a sensor on your desk to Home Assistant with ESPHome",
+      "hook": "ESPHome turns a few lines of YAML into firmware for your ESP32-C3, and Home Assistant finds the board on its own. Pick a sensor and see the YAML that describes it and the entity it becomes.",
+      "minutes": 5,
+      "tags": [
+        "ESP32",
+        "ESPHome",
+        "Home Assistant"
+      ],
+      "post": "No sketch needed: ESPHome builds ESP32-C3 firmware from a few lines of YAML, and Home Assistant finds the board by itself. Pick a sensor, like a door switch or a BME280, and see the entity it becomes.",
+      "set": "sensors"
     }
   ]
 }
