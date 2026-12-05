@@ -17,7 +17,7 @@
 
 import { tick } from 'svelte';
 import { writable } from 'svelte/store';
-import { TOPIC_GUIDES, WORKSHOP_GUIDES } from './guides';
+import { TOPIC_GUIDE_SLUGS, WORKSHOP_GUIDE_SLUGS } from './guideSlugs';
 
 /** Every view the SPA can route to. Includes the Phase 1 auth views
  * (login/account/admin/register-verify/recover-verify) alongside the public
@@ -114,19 +114,18 @@ const WORKSHOP_DETAIL = /^\/events\/([^/]+)$/;
 const ARCHIVE_DETAIL = /^\/archive\/([^/]+)$/;
 const LEGACY_WORKSHOP_DETAIL = /^\/workshops\/([^/]+)$/;
 
-/** Short topic guides at /guides/{slug}. The slugs come from the shared
- * catalog web/src/content/guides/guides.json, which the Go server also embeds. */
-export const TOPIC_GUIDE_SLUGS: ReadonlySet<string> = new Set(TOPIC_GUIDES.map((g) => g.slug));
 const TOPIC_GUIDE_DETAIL = /^\/guides\/([^/]+)$/;
 
 /**
- * Student workshop guides: static, client-side pages at /workshops/{slug}.
- * The slugs come from the shared catalog web/src/content/guides/guides.json, embedded
- * in the Go binary too, never a store lookup, so the #0614 redirect below
- * still reveals nothing about drafts. Every /workshops/{slug} NOT in this
+ * TOPIC_GUIDE_SLUGS: short topic guides at /guides/{slug}.
+ * WORKSHOP_GUIDE_SLUGS: student workshop guides, static client-side pages at
+ * /workshops/{slug}. Both come from guideSlugs.ts (#0771), generated from the
+ * shared catalog web/src/content/guides/guides.json, which the Go binary
+ * embeds too; never a store lookup, so the #0614 redirect below still
+ * reveals nothing about drafts. Every /workshops/{slug} NOT in the workshop
  * list keeps its 301 to /events/{slug}.
  */
-export const WORKSHOP_GUIDE_SLUGS: ReadonlySet<string> = new Set(WORKSHOP_GUIDES.map((g) => g.slug));
+export { TOPIC_GUIDE_SLUGS, WORKSHOP_GUIDE_SLUGS };
 
 /**
  * The /events URL an old /workshops path now lives at (#0614), or null for

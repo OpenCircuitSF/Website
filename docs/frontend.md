@@ -127,12 +127,14 @@ the hour. A tab never writes its own build there.
 
 ## Code splitting (`#0717`)
 
-The public landing pages (home, about, privacy, subscribe, workshops, guides
-index, archive, not-found) stay in the entry chunk. Everything else -- the
-admin console, account and login, the magic-link landings, the subscription
-pages, the workshop guide, the topic guide view, and each topic guide's demo
--- is a dynamic `import()` owned by `web/src/lib/routeViews.ts`
-(`LAZY_ROUTE_LOADERS`, plus `web/src/lib/topics/demoLoaders.ts` for demos).
+The public landing pages (home, subscribe and its thanks page, workshops,
+workshop detail, archive and archive detail, not-found) stay in the entry
+chunk. Everything else -- the admin console, account and login, the
+magic-link landings, the subscription pages, about, privacy, the docs pages,
+the feed, the guides index (lazy since `#0771`), the workshop guide, the
+topic guide view, and each topic guide's demo -- is a dynamic `import()`
+owned by `web/src/lib/routeViews.ts` (`LAZY_ROUTE_LOADERS`, plus
+`web/src/lib/topics/demoLoaders.ts` for demos).
 `App.svelte` renders them through `LazyView.svelte`.
 
 - `main.ts` awaits the current route's chunks before mounting, so a direct
@@ -144,6 +146,16 @@ pages, the workshop guide, the topic guide view, and each topic guide's demo
   per URL, guarded by a `sessionStorage` key `oc.chunkReload:<href>` that a
   later successful load clears. A second failure shows a "didn't load" page
   with a Reload button.
+- The entry knows the guide catalog only as slugs (`#0771`):
+  `web/src/lib/guideSlugs.ts`, served from the `virtual:guide-slugs` plugin in
+  `web/vite.config.ts`, which reads `guides.json` at build time. The full
+  catalog (`web/src/lib/guides.ts`) loads with the guides index and the guide
+  views, so adding a guide costs the entry only its slug (about 28 B gzipped),
+  and a topic guide's tab title is set once that chunk is in.
+  `entryGuideCatalog.guard.test.ts` fails if the entry statically imports the
+  catalog again. `scripts/check.sh web` does not run `npm run budget`; run it
+  after adding a guide. Under `./scripts/dev.sh`, restart Vite if a newly
+  added guide's slug is not routed.
 
 ## Testing
 

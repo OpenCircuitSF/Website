@@ -20,12 +20,12 @@
 // the entry, its 42 import() calls and their preload-dependency lists cost
 // ~2.9 KB gzipped on every page, `/` included. A guide page fetches it in
 // parallel with TopicGuide (preloadForRoute), so the demo still does not wait
-// for the guide view. Which slugs have a demo is read from the catalog
-// (lib/guides.ts, already in the entry); routeViews.test.ts asserts the
+// for the guide view. Which slugs have a demo is read from guideSlugs.ts
+// (the catalog's slugs only, #0771); routeViews.test.ts asserts the
 // demo map and the catalog name the same slugs.
 import type { Component } from 'svelte';
 import type { Route, RouteName } from './router';
-import { topicGuideBySlug } from './guides';
+import { TOPIC_GUIDE_SLUGS } from './guideSlugs';
 import { reloadToSameURL } from './versionCheck';
 
 export type ViewModule = { default: Component<any> };
@@ -35,6 +35,8 @@ export const LAZY_ROUTE_LOADERS: Readonly<Partial<Record<RouteName, Loader>>> = 
   login: () => import('../views/Login.svelte'),
   account: () => import('../views/Account.svelte'),
   admin: () => import('../views/Admin.svelte'),
+  // #0771: lazy so the guide catalog (lib/guides.ts) leaves the entry.
+  guides: () => import('../views/GuidesIndex.svelte'),
   'register-verify': () => import('../views/RegisterVerify.svelte'),
   'recover-verify': () => import('../views/RecoverVerify.svelte'),
   'workshop-guide': () => import('../views/GuideProgrammingLeds.svelte'),
@@ -193,7 +195,7 @@ export function lazyKeyForRoute(route: Route): string | null {
 
 function topicDemoKey(route: Route): string | null {
   const slug = route.params?.slug;
-  return route.name === 'topic-guide' && slug && topicGuideBySlug(slug) ? demoKey(slug) : null;
+  return route.name === 'topic-guide' && slug && TOPIC_GUIDE_SLUGS.has(slug) ? demoKey(slug) : null;
 }
 
 /** Loads the route's view and (for a topic guide) its demo; never rejects. */

@@ -2,7 +2,11 @@
 // topic guide (/guides/{slug}), read from web/src/content/guides/guides.json.
 // The Go server embeds the same file (internal/guides), so the route lists,
 // SEO meta and sitemap on both sides come from one copy.
+//
+// #0771: only lazy chunks import this module; the entry reads guide slugs
+// from guideSlugs.ts instead (entryGuideCatalog.guard.test.ts).
 import catalog from '../content/guides/guides.json';
+import { workshopGuideSlugForEventSlug } from './guideSlugs';
 
 export interface GuideMeta {
   slug: string;
@@ -50,11 +54,8 @@ export function guidePath(kind: GuideKind, slug: string): string {
  * slugify names a second run of the same title.
  */
 export function workshopGuideForEventSlug(eventSlug: string): GuideMeta | undefined {
-  return WORKSHOP_GUIDES.find((g) => {
-    if (eventSlug === g.slug) return true;
-    if (!eventSlug.startsWith(g.slug + '-')) return false;
-    return /^\d+$/.test(eventSlug.slice(g.slug.length + 1));
-  });
+  const slug = workshopGuideSlugForEventSlug(eventSlug);
+  return slug === undefined ? undefined : WORKSHOP_GUIDES.find((g) => g.slug === slug);
 }
 
 // #0710: the /guides card image, served by Go (internal/seo/guidethumb.go,

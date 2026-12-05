@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import catalog from '../content/guides/guides.json';
 import { TOPIC_GUIDES, WORKSHOP_GUIDES, guidePath, guideThumbPath, topicGuideBySlug, workshopGuideForEventSlug } from './guides';
 import { TOPIC_GUIDE_SLUGS, WORKSHOP_GUIDE_SLUGS, parsePath } from './router';
-import { formatTitle, titleForRoute } from './pageTitle';
+import { formatTitle, titleForRoute, topicTitleForRoute } from './pageTitle';
+import { workshopGuideSlugForEventSlug } from './guideSlugs';
 
 describe('guide catalog (#0656)', () => {
   it('router slug sets are exactly the catalog slugs', () => {
@@ -29,9 +30,22 @@ describe('guide catalog (#0656)', () => {
     expect(titleForRoute(parsePath('/workshops/programming-leds'))).toBe(formatTitle(WORKSHOP_GUIDES[0].title));
   });
 
-  it('topic guide title is the topic title', () => {
-    expect(titleForRoute(parsePath('/guides/baud-rate'))).toBe(formatTitle(topicGuideBySlug('baud-rate')!.title));
+  it('topic guide title is the topic title, set once the catalog chunk loads (#0771)', async () => {
+    expect(await topicTitleForRoute(parsePath('/guides/baud-rate'))).toBe(
+      formatTitle(topicGuideBySlug('baud-rate')!.title),
+    );
+    expect(titleForRoute(parsePath('/guides/baud-rate'))).toBe(formatTitle('Guide'));
+    expect(await topicTitleForRoute(parsePath('/guides'))).toBeNull();
     expect(titleForRoute(parsePath('/guides'))).toBe(formatTitle('Guides'));
+  });
+
+  it('workshopGuideSlugForEventSlug matches by slug or numbered repeat (#0771)', () => {
+    expect(workshopGuideSlugForEventSlug('programming-leds')).toBe('programming-leds');
+    expect(workshopGuideSlugForEventSlug('programming-leds-2')).toBe('programming-leds');
+    expect(workshopGuideSlugForEventSlug('programming-leds-advanced')).toBeUndefined();
+    expect(workshopGuideSlugForEventSlug('programming-ledsx')).toBeUndefined();
+    expect(workshopGuideSlugForEventSlug('programming-leds-')).toBeUndefined();
+    expect(workshopGuideSlugForEventSlug('solder-101')).toBeUndefined();
   });
 
   it('builds paths per kind', () => {

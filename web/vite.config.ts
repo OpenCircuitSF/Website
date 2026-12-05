@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import type { Plugin } from 'vite';
 import type { IncomingMessage } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 // The SPA is built to `dist/` and embedded into the Go binary via //go:embed at
 // compile time. In development the dev server proxies the API, auth, account,
@@ -64,8 +67,35 @@ function spaNavigationBypass(req: IncomingMessage): string | undefined {
   return undefined;
 }
 
+// #0771: the entry chunk needs only the guide slugs (router.ts routes
+// /guides/{slug} and /workshops/{slug} exactly). This plugin serves them as
+// `virtual:guide-slugs`, generated from guides.json at build time; the full
+// catalog stays in lib/guides.ts, which only lazy chunks import, so adding a
+// guide costs the entry its slug rather than its whole catalog entry.
+const GUIDE_CATALOG = fileURLToPath(new URL('./src/content/guides/guides.json', import.meta.url));
+const GUIDE_SLUGS_ID = 'virtual:guide-slugs';
+function guideSlugs(): Plugin {
+  const resolved = '\0' + GUIDE_SLUGS_ID;
+  return {
+    name: 'guide-slugs',
+    resolveId(id) {
+      return id === GUIDE_SLUGS_ID ? resolved : undefined;
+    },
+    load(id) {
+      if (id !== resolved) return undefined;
+      this.addWatchFile(GUIDE_CATALOG);
+      const c = JSON.parse(readFileSync(GUIDE_CATALOG, 'utf8')) as {
+        topics: { slug: string }[];
+        workshopGuides: { slug: string }[];
+      };
+      const slugs = (gs: { slug: string }[]) => JSON.stringify(gs.map((g) => g.slug));
+      return `export const TOPIC_SLUGS = ${slugs(c.topics)};\nexport const WORKSHOP_SLUGS = ${slugs(c.workshopGuides)};\n`;
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [svelte()],
+  plugins: [svelte(), guideSlugs()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,

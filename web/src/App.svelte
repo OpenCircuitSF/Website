@@ -5,7 +5,7 @@
   import { currentRoute, initRouter, navigate, needsSessionGate, parsePath } from './lib/router';
   import { prefetchForRoute, routeViewReady } from './lib/routeViews';
   import { getMe } from './lib/api';
-  import { titleForRoute, shouldAnnounceNavigation } from './lib/pageTitle';
+  import { titleForRoute, topicTitleForRoute, shouldAnnounceNavigation } from './lib/pageTitle';
   import { updatePageMetaFor } from './lib/pageMeta';
   import { reloadToSameURL, restoreScrollAfterReload, startVersionWatch } from './lib/versionCheck';
   import Button from './lib/Button.svelte';
@@ -20,7 +20,6 @@
   import Subscribe from './views/Subscribe.svelte';
   import SubscribeThanks from './views/SubscribeThanks.svelte';
   import NotFound from './views/NotFound.svelte';
-  import GuidesIndex from './views/GuidesIndex.svelte';
 
   let sessionChecked = $state(false);
   // #0715: set when a newer build is out but unsaved work holds back the reload.
@@ -158,8 +157,13 @@
     // composes with router.ts's restoreScroll instead of racing it.
     // #0717: a lazily loaded view's <h1> exists only once its chunk is in,
     // so wait for routeViewReady first; skip if the route moved on meanwhile.
-    void routeViewReady(route)
-      .then(() => tick())
+    // #0771: a topic guide's title comes from the lazy catalog chunk, so it
+    // is set here once that chunk is in, if the route has not moved on.
+    void Promise.all([routeViewReady(route), topicTitleForRoute(route)])
+      .then(([, title]) => {
+        if (title && get(currentRoute) === route) document.title = title;
+        return tick();
+      })
       .then(() => {
         if (get(currentRoute) !== route) return;
         const heading = document.querySelector('h1[tabindex="-1"]') as HTMLElement | null;
@@ -197,7 +201,7 @@
     <!-- WORKSHOP_GUIDE_SLUGS (router.ts) has one entry so far. -->
     <LazyView key="workshop-guide" />
   {:else if $currentRoute.name === 'guides'}
-    <GuidesIndex />
+    <LazyView key="guides" />
   {:else if $currentRoute.name === 'topic-guide'}
     <LazyView key="topic-guide" />
   {:else if $currentRoute.name === 'feed'}

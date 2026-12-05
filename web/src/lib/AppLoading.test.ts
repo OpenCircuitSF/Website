@@ -18,6 +18,7 @@ import type { User } from './types';
 import App from '../App.svelte';
 import { TOPIC_GUIDES } from './guides';
 import { preloadForRoute } from './routeViews';
+import { formatTitle } from './pageTitle';
 
 vi.stubGlobal(
   'fetch',
@@ -143,5 +144,16 @@ describe('App.svelte #0521: no Loading flash between server content and the moun
     await waitFor(() => expect(document.activeElement?.tagName).toBe('H1'));
     expect(document.activeElement?.textContent).toBe(TOPIC_GUIDES[0].title);
     expect(document.querySelectorAll('h1').length).toBe(1);
+    expect(document.title).toBe(formatTitle(TOPIC_GUIDES[0].title));
+  });
+
+  it('client navigation to /guides renders the lazy guides index (#0771)', async () => {
+    vi.spyOn(api, 'getMe').mockRejectedValue(new Error('signed out'));
+    currentRoute.set(parsePath('/about'));
+    render(App);
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'About Open Circuit SF' })).toBeTruthy());
+    currentRoute.set(parsePath('/guides'));
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('H1'));
+    expect(screen.getByRole('heading', { level: 1, name: 'Guides' })).toBe(document.activeElement);
   });
 });

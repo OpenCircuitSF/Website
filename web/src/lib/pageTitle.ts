@@ -48,7 +48,6 @@
 // uses for the live-region classification problem.
 import { APP_NAME } from './branding';
 import type { Route, RouteName } from './router';
-import { topicGuideBySlug } from './guides';
 import { docsPageByPath } from './docsPages';
 
 const SUFFIX = ` — ${APP_NAME}`;
@@ -94,6 +93,8 @@ const STATIC_HEADING: Record<RouteName, string> = {
   feed: 'The Feed',
   // fallback — web/src/views/TopicGuide.svelte's <h1> is the topic's own
   // catalog title; titleForRoute uses it when the slug is known.
+  // #0771: the fallback until the catalog chunk loads; App.svelte then sets
+  // the topic's own title through topicTitleForRoute.
   'topic-guide': 'Guide',
   // guarded — web/src/views/About.svelte: pageTitle.guard.test.ts follows
   // the view through <StaticPage content> to web/src/content/about.json's h1
@@ -140,10 +141,6 @@ const STATIC_HEADING: Record<RouteName, string> = {
  * no DOM access -- so it's unit-testable without jsdom, matching this
  * project's DOM-avoidance convention for testable logic. */
 export function titleForRoute(route: Route): string {
-  if (route.name === 'topic-guide') {
-    const topic = topicGuideBySlug(route.params.slug ?? '');
-    if (topic) return formatTitle(topic.title);
-  }
   if (route.name === 'docs') {
     const p = docsPageByPath(route.path);
     if (p) return formatTitle(p.h1);
@@ -179,4 +176,21 @@ export function shouldAnnounceNavigation(): boolean {
     return false;
   }
   return true;
+}
+
+/**
+ * #0771: a topic guide's catalog title. The catalog is a lazy chunk
+ * (lib/guides.ts), so App.svelte sets this once it loads; titleForRoute gives
+ * the "Guide" fallback until then. null for every other route, or if the
+ * chunk fails to load.
+ */
+export function topicTitleForRoute(route: Route): Promise<string | null> {
+  if (route.name !== 'topic-guide') return Promise.resolve(null);
+  return import('./guides').then(
+    (m) => {
+      const topic = m.topicGuideBySlug(route.params.slug ?? '');
+      return topic ? formatTitle(topic.title) : null;
+    },
+    () => null,
+  );
 }
