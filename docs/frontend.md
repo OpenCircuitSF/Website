@@ -150,11 +150,11 @@ owned by `web/src/lib/routeViews.ts` (`LAZY_ROUTE_LOADERS`, plus
   `web/src/lib/guideSlugs.ts`, served from the `virtual:guide-slugs` plugin in
   `web/vite.config.ts`, which reads `guides.json` at build time. The full
   catalog (`web/src/lib/guides.ts`) loads with the guides index and the guide
-  views, so adding a guide costs the entry only its slug (about 28 B gzipped),
+  views, so adding a guide costs the entry only its slug (about 20 B gzipped),
   and a topic guide's tab title is set once that chunk is in.
   `entryGuideCatalog.guard.test.ts` fails if the entry statically imports the
-  catalog again. `scripts/check.sh web` does not run `npm run budget`; run it
-  after adding a guide. Under `./scripts/dev.sh`, restart Vite if a newly
+  catalog again. `scripts/check.sh web` runs `npm run budget` as its last step
+  (`#0736`), so an ordinary web run after adding a guide checks it. Under `./scripts/dev.sh`, restart Vite if a newly
   added guide's slug is not routed.
 
 ## Testing
