@@ -10,6 +10,7 @@ import {
   sensorYaml,
   type GpioSensor,
 } from './sensorsEsphome';
+import { TOPIC_GUIDES } from '../guides';
 
 describe('ESPHome to Home Assistant (#0775)', () => {
   it('the base YAML is the SuperMini’s, with api, ota and wifi', () => {
@@ -79,6 +80,22 @@ describe('ESPHome to Home Assistant (#0775)', () => {
     const r = i2cResult('bh1750', true, null);
     expect(r.ok).toBe(false);
     expect(r.text).toContain('0x5C');
+  });
+
+  it('every sensor links the Sensors guide that wires it, by its catalog title (#0778)', () => {
+    const want: Record<string, string> = {
+      reed: 'sensors-reed-switch',
+      button: 'sensors-pull-up-resistors',
+      pir: 'sensors-pir-motion',
+      bme280: 'sensors-temperature-humidity',
+      bh1750: 'sensors-light-level',
+    };
+    for (const s of ESPHOME_SENSORS) {
+      expect(s.guide.slug, s.id).toBe(want[s.id]);
+      const g = TOPIC_GUIDES.find((t) => t.slug === s.guide.slug);
+      expect(g?.set, s.id).toBe('sensors');
+      expect(g?.title, s.id).toBe(s.guide.title);
+    }
   });
 
   it('no reading is ever a temperature', () => {

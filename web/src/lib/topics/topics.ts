@@ -1417,7 +1417,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: "Battery or plugged in, bought or built",
-        body: "Zigbee and Thread sensors run on a small battery for a long time; Wi-Fi sensors usually want power. Or build one with an ESP32 and ESPHome for a few dollars.",
+        body: "Zigbee and Thread sensors run on a small battery for a long time; Wi-Fi sensors usually want power. Or build one with an ESP32 and ESPHome for a few dollars (“From a sensor on your desk to Home Assistant with ESPHome”).",
       },
     ],
     takeaway: "Decide which question you want answered, then put the right sensor where it can actually see the answer.",
@@ -1516,7 +1516,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: "After that, over WiFi",
-        body: "Every later Install goes over the network, because the YAML’s ota: line keeps the board listening for updates (“Updating your ESP32 over WiFi” explains how an update lands safely). The Device Builder’s Logs view shows each reading as it arrives, a quick check that the sensor works before you look in Home Assistant. With I²C sensors, ESPHome also scans the bus at startup and logs every address it finds.",
+        body: "Every later Install goes over the network, because the YAML’s ota: line keeps the board listening for updates (“Updating your ESP32 over WiFi” explains how an update lands safely). The Device Builder’s Logs view shows each reading as it arrives, a quick check that the sensor works before you look in Home Assistant. With I²C sensors, ESPHome also scans the bus at startup and logs every address it finds, as the scanner in “I²C in two wires: addresses, pull-ups and finding what’s connected” does.",
       },
       {
         title: "Home Assistant finds it",
@@ -1547,7 +1547,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: "When an external resistor is better",
-        body: "45 kΩ is weak. For a long wire to a door switch or a button across the room, add a 10 kΩ pull-up to 3.3 V, which holds the pin more firmly against noise. I²C needs stronger pull-ups too, usually 4.7 kΩ, which most breakout boards already carry. Keep pull-downs and buttons to ground off GPIO 2, 8 and 9, which the chip reads at reset (“The pins that can stop your ESP32-C3 from booting”).",
+        body: "45 kΩ is weak. For a long wire to a door switch (“Is the door open? Reed switches and magnets”) or a button across the room, add a 10 kΩ pull-up to 3.3 V, which holds the pin more firmly against noise. I²C needs stronger pull-ups too, usually 4.7 kΩ, which most breakout boards already carry (“I²C in two wires: addresses, pull-ups and finding what’s connected”). Keep pull-downs and buttons to ground off GPIO 2, 8 and 9, which the chip reads at reset (“The pins that can stop your ESP32-C3 from booting”).",
       },
     ],
     takeaway: "Never leave an input floating: use INPUT_PULLUP with the button to ground, and read LOW as pressed.",
@@ -1561,7 +1561,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: "Believe it once it stays put",
-        body: "Debouncing means accepting a new level only after it has held for a while, usually 20 to 50 ms. Note when the reading last changed with millis(); once it has stayed the same for the debounce time and differs from the level you last accepted, accept it, and count a press when it goes LOW. The sketch is in the demo, with the button on GPIO 4 and INPUT_PULLUP (the pull-up guide in this set explains why pressed reads LOW).",
+        body: "Debouncing means accepting a new level only after it has held for a while, usually 20 to 50 ms. Note when the reading last changed with millis(); once it has stayed the same for the debounce time and differs from the level you last accepted, accept it, and count a press when it goes LOW. The sketch is in the demo, with the button on GPIO 4 and INPUT_PULLUP (“Why an unconnected pin reads random values: pull-up and pull-down resistors” explains why pressed reads LOW).",
       },
       {
         title: "Subtract, and don’t overdo it",
@@ -1583,7 +1583,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: "Each chip has its address",
-        body: "The address is set by the chip’s maker, often with a jumper or pin that picks a second one: a BME280 is 0x76 or 0x77, an SHT31 0x44 or 0x45, a BH1750 light sensor 0x23 or 0x5C, and a small SSD1306 OLED screen 0x3C or 0x3D. The board’s listing or the chip’s datasheet says which. Two boards of the same kind need different addresses.",
+        body: "The address is set by the chip’s maker, often with a jumper or pin that picks a second one: a BME280 is 0x76 or 0x77, an SHT31 0x44 or 0x45, a BH1750 light sensor 0x23 or 0x5C, and a small SSD1306 OLED screen 0x3C or 0x3D. The board’s listing or the chip’s datasheet says which. Two boards of the same kind need different addresses. “Temperature and humidity: DHT22, SHT31 or BME280?” and “How much light? A photoresistor or a BH1750” cover the sensors themselves.",
       },
       {
         title: "The bus needs pull-ups",
@@ -1609,7 +1609,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: "Many 5 V sensors are safe anyway",
-        body: "Check what the output does, not what the label says. Many modules also run on 3.3 V, so power them from the 3V3 pin. Some have their own regulator and send 3.3 V even on 5 V, like the HC-SR501 motion sensor. And an open-drain output only ever pulls low: give it a pull-up to 3.3 V, or use INPUT_PULLUP, and it can never send more.",
+        body: "Check what the output does, not what the label says. Many modules also run on 3.3 V, so power them from the 3V3 pin. Some have their own regulator and send 3.3 V even on 5 V, like the HC-SR501 motion sensor (“A PIR motion sensor: what it sees, and why it keeps triggering”). And an open-drain output only ever pulls low: give it a pull-up to 3.3 V, or use INPUT_PULLUP, and it can never send more.",
       },
       {
         title: "One way in: two resistors",
@@ -1640,7 +1640,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'One wire or two',
-        body: 'The DHT22 talks over one data wire with its own timing, and gives a new reading at most every 2 seconds. The SHT31 and BME280 use I²C: two wires, SDA and SCL, shared with other sensors, each sensor at its own address. The I²C guide in this set covers the bus, its pull-ups and finding an address.',
+        body: 'The DHT22 talks over one data wire with its own timing, and gives a new reading at most every 2 seconds. The SHT31 and BME280 use I²C: two wires, SDA and SCL, shared with other sensors, each sensor at its own address. “I²C in two wires: addresses, pull-ups and finding what’s connected” covers the bus, its pull-ups and finding an address.',
       },
       {
         title: 'Why it reads warm',
@@ -1675,7 +1675,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'Safe on a 3.3 V pin',
-        body: 'The HC-SR501 wants 4.5 to 20 V, so power it from the SuperMini’s 5V pin, but its output is 3.3 V, safe to wire straight to a GPIO. Some other motion modules output 5 V: measure the output with a multimeter first, and if it is 5 V, the level shifting guide in this set shows what to do.',
+        body: 'The HC-SR501 wants 4.5 to 20 V, so power it from the SuperMini’s 5V pin, but its output is 3.3 V, safe to wire straight to a GPIO. Some other motion modules output 5 V: measure the output with a multimeter first, and if it is 5 V, “5 V sensors on a 3.3 V board: when you need a level shifter” shows what to do.',
       },
     ],
     takeaway: 'Aim it across the path, away from heaters and windows, and give it a minute after power-on.',
@@ -1693,15 +1693,15 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'Wire it with INPUT_PULLUP',
-        body: 'Connect one leg to a GPIO and the other to GND, and set the pin to INPUT_PULLUP. The pull-up holds the pin HIGH while the switch is open, and the closed switch pulls it LOW. With a normally open switch, LOW means the door is shut. The pull-up guide in this set explains why the pin needs one. Use GPIO 10, or 4 to 7: a switch holding GPIO 9 low at reset starts the board in download mode instead of your program.',
+        body: 'Connect one leg to a GPIO and the other to GND, and set the pin to INPUT_PULLUP. The pull-up holds the pin HIGH while the switch is open, and the closed switch pulls it LOW. With a normally open switch, LOW means the door is shut. “Why an unconnected pin reads random values: pull-up and pull-down resistors” explains why the pin needs one. Use GPIO 10, or 4 to 7: a switch holding GPIO 9 low at reset starts the board in download mode instead of your program.',
       },
       {
         title: 'Mind the gap',
-        body: 'A small reed switch and magnet work up to about a centimeter apart; a door sensor’s bigger magnet reaches a little further. Mount the switch on the frame and the magnet on the door, lined up, with the gap when shut well inside that reach, so a door that sags still reads shut. Near the limit the switch flickers as the door rattles.',
+        body: 'A small reed switch and magnet work up to about a centimeter apart; a door sensor’s bigger magnet reaches a little further. Mount the switch on the frame and the magnet on the door, lined up, with the gap when shut well inside that reach, so a door that sags still reads shut. Near the limit the switch flickers as the door rattles; “One press, not five: debouncing a button” shows how code ignores that.',
       },
       {
         title: 'Why alarms want the switch closed when the door is shut',
-        body: 'Then a cut or loose wire reads HIGH, the same as an open door, so you notice. Wire it the other way round and a cut wire looks like a door that is always shut. The door sensors you can buy work the same way inside, with a radio added; the Homelab guide on sensors at home covers where they go.',
+        body: 'Then a cut or loose wire reads HIGH, the same as an open door, so you notice. Wire it the other way round and a cut wire looks like a door that is always shut. The door sensors you can buy work the same way inside, with a radio added; “Sensors are your automations’ eyes: what to measure at home” covers where they go.',
       },
     ],
     takeaway: 'Switch on the frame, magnet on the door, INPUT_PULLUP, and LOW means shut.',
@@ -1711,7 +1711,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
     ideas: [
       {
         title: 'A resistor that light turns down',
-        body: 'A photoresistor’s resistance falls as the light rises: over a megaohm in the dark, around 10 kΩ in a dim room, a few hundred ohms in daylight. In a voltage divider with a fixed resistor, the middle point rises with the light, and analogReadMilliVolts() reads it. The analog input guide in the ESP32-C3 set covers the divider and the ADC; this one only picks the resistor.',
+        body: 'A photoresistor’s resistance falls as the light rises: over a megaohm in the dark, around 10 kΩ in a dim room, a few hundred ohms in daylight. In a voltage divider with a fixed resistor, the middle point rises with the light, and analogReadMilliVolts() reads it. “Reading analog voltages on the ESP32-C3” covers the divider and the ADC; this one only picks the resistor.',
       },
       {
         title: 'The fixed resistor sets what it can tell apart',
@@ -1723,7 +1723,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'A BH1750 reports lux',
-        body: 'The BH1750 sees light about the way your eye does and reports lux over I²C, from 1 up to about 54,600 at its default setting, within about 20 percent. Direct sun is brighter than that, so there it reads its maximum. Its address is 0x23, or 0x5C with the ADDR pin high; the I²C guide in this set covers the bus.',
+        body: 'The BH1750 sees light about the way your eye does and reports lux over I²C, from 1 up to about 54,600 at its default setting, within about 20 percent. Direct sun is brighter than that, so there it reads its maximum. Its address is 0x23, or 0x5C with the ADDR pin high; “I²C in two wires: addresses, pull-ups and finding what’s connected” covers the bus.',
       },
       {
         title: 'Which one',

@@ -177,6 +177,32 @@ describe('topic guides', () => {
     for (const slug of ['sensors-pull-up-resistors', 'sensors-debounce-button', 'sensors-i2c-basics', 'sensors-level-shifting'])
       expect(TOPICS.find((t) => t.slug === slug)?.set).toBe('sensors');
   });
+  it('sensors guides name each other by catalog title instead of “the guide in this set” (#0778)', () => {
+    const joined = (slug: string) => {
+      const b = TOPIC_BODIES[slug];
+      return [b.tryIt, b.takeaway, ...b.ideas.flatMap((i) => [i.title, i.body])].join(' ');
+    };
+    const title = (slug: string) => TOPICS.find((t) => t.slug === slug)!.title;
+    const links: [string, string][] = [
+      ['sensors-pull-up-resistors', 'sensors-reed-switch'],
+      ['sensors-pull-up-resistors', 'sensors-i2c-basics'],
+      ['sensors-debounce-button', 'sensors-pull-up-resistors'],
+      ['sensors-i2c-basics', 'sensors-temperature-humidity'],
+      ['sensors-i2c-basics', 'sensors-light-level'],
+      ['sensors-level-shifting', 'sensors-pir-motion'],
+      ['sensors-temperature-humidity', 'sensors-i2c-basics'],
+      ['sensors-pir-motion', 'sensors-level-shifting'],
+      ['sensors-reed-switch', 'sensors-pull-up-resistors'],
+      ['sensors-reed-switch', 'sensors-debounce-button'],
+      ['sensors-reed-switch', 'homelab-sensors-at-home'],
+      ['sensors-light-level', 'esp32-c3-analog-input'],
+      ['sensors-light-level', 'sensors-i2c-basics'],
+      ['sensors-esphome-home-assistant', 'sensors-i2c-basics'],
+      ['homelab-sensors-at-home', 'sensors-esphome-home-assistant'],
+    ];
+    for (const [from, to] of links) expect(joined(from), `${from} -> ${to}`).toContain(`“${title(to)}”`);
+    for (const t of TOPICS.filter((x) => x.set === 'sensors')) expect(joined(t.slug), t.slug).not.toMatch(/guide in (this|the \S+) set|Homelab guide on/);
+  });
   it('sensors guides point at the guides that own each topic and cover every computer (#0774)', () => {
     const joined = (slug: string) => {
       const b = TOPIC_BODIES[slug];
@@ -185,10 +211,10 @@ describe('topic guides', () => {
     expect(TOPIC_BODIES['sensors-temperature-humidity'].temps).toBe(true);
     for (const slug of ['sensors-pir-motion', 'sensors-reed-switch', 'sensors-light-level']) expect(TOPIC_BODIES[slug].temps, slug).toBeUndefined();
     const want: Record<string, string[]> = {
-      'sensors-temperature-humidity': ['I²C guide in this set', '0.9 degrees F', 'BMP280'],
-      'sensors-pir-motion': ['level shifting guide in this set', '5 seconds to about 5 minutes', 'about a minute'],
-      'sensors-reed-switch': ['pull-up guide in this set', 'INPUT_PULLUP', 'download mode', 'Homelab guide on sensors at home'],
-      'sensors-light-level': ['analog input guide in the ESP32-C3 set', '0x23', '54,600'],
+      'sensors-temperature-humidity': ['I²C in two wires: addresses, pull-ups and finding what’s connected', '0.9 degrees F', 'BMP280'],
+      'sensors-pir-motion': ['5 V sensors on a 3.3 V board: when you need a level shifter', '5 seconds to about 5 minutes', 'about a minute'],
+      'sensors-reed-switch': ['Why an unconnected pin reads random values: pull-up and pull-down resistors', 'INPUT_PULLUP', 'download mode', 'Sensors are your automations’ eyes: what to measure at home'],
+      'sensors-light-level': ['Reading analog voltages on the ESP32-C3', '0x23', '54,600'],
     };
     for (const [slug, parts] of Object.entries(want)) {
       for (const s of parts) expect(joined(slug), slug).toContain(s);

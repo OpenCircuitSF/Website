@@ -10,10 +10,17 @@ export type EsphomeSensorId = 'reed' | 'button' | 'pir' | 'bme280' | 'bh1750';
 export type GpioId = 'reed' | 'button' | 'pir';
 export type I2cId = 'bme280' | 'bh1750';
 
+/** The guide in the Sensors set that covers wiring this sensor (#0778). */
+export interface SensorGuide {
+  slug: string;
+  title: string;
+}
+
 export interface GpioSensor {
   id: GpioId;
   kind: 'gpio';
   label: string;
+  guide: SensorGuide;
   entityName: string;
   pullup: boolean;
   correctInverted: boolean;
@@ -25,6 +32,7 @@ export interface I2cSensor {
   id: I2cId;
   kind: 'i2c';
   label: string;
+  guide: SensorGuide;
   platform: string;
   addresses: readonly [number, number];
   esphomeDefault: number;
@@ -32,11 +40,11 @@ export interface I2cSensor {
 }
 
 export const ESPHOME_SENSORS: readonly (GpioSensor | I2cSensor)[] = [
-  { id: 'reed', kind: 'gpio', label: 'Door switch (reed switch)', entityName: 'Front door', pullup: true, correctInverted: false, deviceClass: 'door', action: 'Open the door', undo: 'Close the door' },
-  { id: 'button', kind: 'gpio', label: 'Push button', entityName: 'Button', pullup: true, correctInverted: true, deviceClass: null, action: 'Press the button', undo: 'Release the button' },
-  { id: 'pir', kind: 'gpio', label: 'Motion sensor (HC-SR501)', entityName: 'Motion', pullup: false, correctInverted: false, deviceClass: 'motion', action: 'Walk past', undo: 'Walk away' },
-  { id: 'bme280', kind: 'i2c', label: 'BME280 (temperature, humidity, pressure)', platform: 'bme280_i2c', addresses: [0x76, 0x77], esphomeDefault: 0x77, jumper: 'SDO jumper' },
-  { id: 'bh1750', kind: 'i2c', label: 'BH1750 light sensor', platform: 'bh1750', addresses: [0x23, 0x5c], esphomeDefault: 0x23, jumper: 'ADDR pin to 3.3 V' },
+  { id: 'reed', kind: 'gpio', label: 'Door switch (reed switch)', guide: { slug: 'sensors-reed-switch', title: 'Is the door open? Reed switches and magnets' }, entityName: 'Front door', pullup: true, correctInverted: false, deviceClass: 'door', action: 'Open the door', undo: 'Close the door' },
+  { id: 'button', kind: 'gpio', label: 'Push button', guide: { slug: 'sensors-pull-up-resistors', title: 'Why an unconnected pin reads random values: pull-up and pull-down resistors' }, entityName: 'Button', pullup: true, correctInverted: true, deviceClass: null, action: 'Press the button', undo: 'Release the button' },
+  { id: 'pir', kind: 'gpio', label: 'Motion sensor (HC-SR501)', guide: { slug: 'sensors-pir-motion', title: 'A PIR motion sensor: what it sees, and why it keeps triggering' }, entityName: 'Motion', pullup: false, correctInverted: false, deviceClass: 'motion', action: 'Walk past', undo: 'Walk away' },
+  { id: 'bme280', kind: 'i2c', label: 'BME280 (temperature, humidity, pressure)', guide: { slug: 'sensors-temperature-humidity', title: 'Temperature and humidity: DHT22, SHT31 or BME280?' }, platform: 'bme280_i2c', addresses: [0x76, 0x77], esphomeDefault: 0x77, jumper: 'SDO jumper' },
+  { id: 'bh1750', kind: 'i2c', label: 'BH1750 light sensor', guide: { slug: 'sensors-light-level', title: 'How much light? A photoresistor or a BH1750' }, platform: 'bh1750', addresses: [0x23, 0x5c], esphomeDefault: 0x23, jumper: 'ADDR pin to 3.3 V' },
 ];
 
 export const DEVICE_NAME = 'desk-sensor';

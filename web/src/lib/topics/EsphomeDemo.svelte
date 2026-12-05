@@ -62,6 +62,8 @@
     </fieldset>
   {/if}
 
+  <p class="muted">Wiring it: <a href="/guides/{s.guide.slug}">{s.guide.title}</a></p>
+
   <h4>desk-sensor.yaml</h4>
   <pre class="code">{yaml}</pre>
   {#if level}<p>GPIO 4 reads {level}</p>{/if}

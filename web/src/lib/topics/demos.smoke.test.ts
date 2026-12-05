@@ -1234,6 +1234,7 @@ describe('guide demos', () => {
     const text = () => r.container.textContent ?? '';
     expect(text()).toContain('device_class: door');
     expect(text()).toContain('binary_sensor.desk_sensor_front_door: Closed');
+    expect(r.getByRole('link', { name: 'Is the door open? Reed switches and magnets' }).getAttribute('href')).toBe('/guides/sensors-reed-switch');
     await fireEvent.click(r.getByRole('button', { name: 'Open the door' }));
     expect(text()).toContain('binary_sensor.desk_sensor_front_door: Open');
     await fireEvent.click(r.getByRole('checkbox', { name: 'inverted: true' }));
@@ -1241,6 +1242,8 @@ describe('guide demos', () => {
     expect(r.container.querySelector('pre.code')!.textContent).toContain('inverted: true');
     await fireEvent.click(r.getByRole('radio', { name: 'BME280 (temperature, humidity, pressure)' }));
     expect(text()).toContain('platform: bme280_i2c');
+    expect(r.container.querySelector('a[href="/guides/sensors-temperature-humidity"]')).not.toBeNull();
+    expect(r.container.querySelector('a[href="/guides/sensors-reed-switch"]')).toBeNull();
     expect(text()).toContain('address: 0x76');
     expect(text()).toContain('sensor.desk_sensor_humidity: Updates every 60 s');
     await fireEvent.click(r.getByRole('radio', { name: 'Leave it out' }));
