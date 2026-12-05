@@ -764,7 +764,7 @@ func TestCampaignStore_Delete_NotFound(t *testing.T) {
 	}
 }
 
-// TestCampaignStore_Update_DraftOnly pins #0759's DraftOnly flag: the v1 API
+// TestCampaignStore_Update_DraftOnly pins #0772's DraftOnly flag: the v1 API
 // may change a draft only, while the admin path (DraftOnly false) still
 // edits a scheduled campaign.
 func TestCampaignStore_Update_DraftOnly(t *testing.T) {

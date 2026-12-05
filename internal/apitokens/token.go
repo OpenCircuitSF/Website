@@ -55,10 +55,10 @@ const (
 	ScopeMediaRead = "media:read"
 	// ScopeMediaWrite lets a token upload and change media (#0696).
 	ScopeMediaWrite = "media:write"
-	// ScopeNewsletterRead lets a token read newsletter campaigns (#0759).
+	// ScopeNewsletterRead lets a token read newsletter campaigns (#0772).
 	ScopeNewsletterRead = "newsletter:read"
 	// ScopeNewsletterWrite lets a token create and edit newsletter drafts,
-	// never send them (#0759).
+	// never send them (#0772).
 	ScopeNewsletterWrite = "newsletter:write"
 )
 

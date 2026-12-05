@@ -75,4 +75,23 @@ export const TOPIC_DEMOS: Readonly<Record<string, () => Promise<DemoModule>>> = 
   'pi-zero-audio-out': () => import('./ZeroAudioDemo.svelte'),
   'pi-rgb-matrix-basics': () => import('./RgbLayoutDemo.svelte'),
   'pi-rgb-matrix-power': () => import('./RgbPowerDemo.svelte'),
+  // Homelab: what it is, an always-on server, Tailscale (#0765)
+  'homelab-what-is-it': () => import('./HomelabMachineDemo.svelte'),
+  'homelab-always-on-server': () => import('./AlwaysOnDemo.svelte'),
+  'tailscale-homelab': () => import('./TailnetDemo.svelte'),
+  // Homelab: Plex and Jellyfin, Immich, Syncthing (#0759)
+  'plex-and-jellyfin': () => import('./MediaServerDemo.svelte'),
+  'immich-photo-backup': () => import('./PhotoStorageDemo.svelte'),
+  'syncthing-file-sync': () => import('./SyncthingDemo.svelte'),
+  // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
+  'homelab-backups': () => import('./BackupDisasterDemo.svelte'),
+  'homelab-home-automation': () => import('./HaAutomationDemo.svelte'),
+  'homelab-grafana-health': () => import('./HealthDashboardDemo.svelte'),
+  'homelab-with-claude': () => import('./ClaudeHelperDemo.svelte'),
+  // Homelab: local-first devices, sensors, history to automations (#0762)
+  'homelab-local-first-devices': () => import('./LocalFirstDemo.svelte'),
+  'homelab-sensors-at-home': () => import('./SensorPlacementDemo.svelte'),
+  'homelab-history-to-automations': () => import('./HistoryPatternDemo.svelte'),
+  // Homelab: drive health (#0769)
+  'homelab-drive-health': () => import('./DriveHealthDemo.svelte'),
 };

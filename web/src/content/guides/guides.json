@@ -29,6 +29,11 @@
       "id": "pi",
       "title": "Raspberry Pi",
       "blurb": "Setting up a Raspberry Pi without a screen, keeping it powered and its SD card healthy, and the projects we run on them: a streaming speaker and RGB LED panels."
+    },
+    {
+      "id": "homelab",
+      "title": "Homelab",
+      "blurb": "Running computers at home that work for you: an old laptop, a mini PC, a Raspberry Pi or a Mac mini, reached from anywhere with free tools, streaming your media, backing up your photos and files, and watching over the whole house."
     }
   ],
   "workshopGuides": [
@@ -783,6 +788,183 @@
       ],
       "post": "One 64×32 RGB LED panel at full white can pull about 4 A at 5 V. Pick the panel count, brightness and content and see the current, the supply size and the wire gauge it needs.",
       "set": "pi"
+    },
+    {
+      "slug": "homelab-what-is-it",
+      "title": "A homelab is just a computer that works for you at home",
+      "hook": "No rack, no server room. An old laptop, a used mini PC, a Raspberry Pi or a Mac mini can stream your films, back up your photos and run the house. Pick one and see what it costs to leave on.",
+      "minutes": 4,
+      "tags": [
+        "homelab",
+        "hardware"
+      ],
+      "post": "A homelab isn’t a server rack. It’s an old laptop, a used mini PC, a Raspberry Pi or a Mac mini at home, doing jobs for you. Pick a machine and the jobs, and see if it fits and what it costs to leave on.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-always-on-server",
+      "title": "Setting up a cheap computer as an always-on server",
+      "hook": "A server that sleeps at night, stays off after a power cut or changes address when the router restarts isn’t much of a server. Switch each setting off and see what breaks.",
+      "minutes": 5,
+      "tags": [
+        "homelab",
+        "Linux",
+        "macOS"
+      ],
+      "post": "An always-on server has to stay awake, come back after a power cut and keep its address when the router restarts. Switch each setting off, then cut the power or leave for a month, and see what breaks.",
+      "set": "homelab"
+    },
+    {
+      "slug": "tailscale-homelab",
+      "title": "Tailscale: reach your homelab from anywhere, for free",
+      "hook": "Watch your own films or check Home Assistant from your phone away from home, without opening a single port on your router. Compare port forwarding with a tailnet and see who can reach what.",
+      "minutes": 5,
+      "tags": [
+        "homelab",
+        "Tailscale",
+        "SSH"
+      ],
+      "post": "Reach your home server from your phone or a café without opening a port on your router. Tailscale’s free plan links your own devices into a private network. Compare it with port forwarding and see who gets in.",
+      "set": "homelab"
+    },
+    {
+      "slug": "plex-and-jellyfin",
+      "title": "Your own streaming service: Plex and Jellyfin side by side",
+      "hook": "Both can read the same media folder on one small computer. Plex has apps on nearly every TV; Jellyfin is free, open source and needs no account. Run both.",
+      "minutes": 5,
+      "tags": [
+        "Homelab",
+        "streaming"
+      ],
+      "post": "Plex or Jellyfin? Run both from the same media folder. Pick a situation, from the TV at home to a phone away from home or family in another city, and see which one handles it and whether it’s free.",
+      "set": "homelab"
+    },
+    {
+      "slug": "immich-photo-backup",
+      "title": "Your own photo backup, off the cloud",
+      "hook": "Immich backs up every phone in the house to a computer you own, with search, faces and shared albums. See how long a disk lasts for your household’s photos.",
+      "minutes": 4,
+      "tags": [
+        "Homelab",
+        "photos"
+      ],
+      "post": "Tired of paying for cloud photo storage? Immich backs up every phone in the house to a computer you own. Set how many photos and videos your household takes and see how many years a disk lasts.",
+      "set": "homelab"
+    },
+    {
+      "slug": "syncthing-file-sync",
+      "title": "Syncthing: your files on every device, no cloud in the middle",
+      "hook": "Syncthing keeps a folder the same on your Mac, your Windows PC and your Raspberry Pi, directly between them. No account, no server in the middle, no monthly fee.",
+      "minutes": 5,
+      "tags": [
+        "Homelab",
+        "file sync"
+      ],
+      "post": "Syncthing keeps a folder the same on your Mac, Windows PC and Raspberry Pi, with no cloud and no account. Edit on two computers while they’re apart and see when a conflict file appears, and why an always-on Pi helps.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-backups",
+      "title": "Back up every computer in the house to your homelab",
+      "hook": "Three copies, two kinds of storage, one away from home. Point your Macs, Windows PCs and Linux boxes at one machine at home, then see which disasters your copies survive.",
+      "minutes": 7,
+      "tags": [
+        "homelab",
+        "backups"
+      ],
+      "post": "Back up every Mac, Windows PC and Linux box to one machine at home, then keep copies elsewhere: drives you rotate, a friend’s homelab or a cloud archive. See how much each disaster would cost you.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-home-automation",
+      "title": "Your homelab is the foundation for home automation",
+      "hook": "An always-on computer you control is what makes home automation local and reliable, and Home Assistant is the clear choice to run on it. Build a first automation and watch an evening play out.",
+      "minutes": 5,
+      "tags": [
+        "homelab",
+        "Home Assistant",
+        "automation"
+      ],
+      "post": "A computer that’s always on at home is the foundation for home automation that keeps working when the internet doesn’t. Why Home Assistant is the clear choice to run on it, and a first automation to try.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-grafana-health",
+      "title": "Is everything OK? Watching every device’s health in Grafana",
+      "hook": "Disk space, temperature, memory and whether a machine is still there. Collect them with free tools, see every machine on one dashboard, and get a phone alert before something breaks.",
+      "minutes": 5,
+      "tags": [
+        "homelab",
+        "monitoring",
+        "Grafana"
+      ],
+      "post": "Is every computer in the house OK? Collect disk space, temperature and uptime with free tools, see them on one Grafana dashboard, and get a phone alert when a disk fills or a Pi runs hot.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-with-claude",
+      "title": "Let Claude help you run your homelab",
+      "hook": "Ask in plain English which machine is low on disk or why the Pi rebooted. Claude reads logs and device states to find out, and waits for your yes before it changes anything.",
+      "minutes": 5,
+      "tags": [
+        "homelab",
+        "Claude",
+        "AI"
+      ],
+      "post": "Ask Claude which machine is low on disk space or why the Pi rebooted last night. It reads logs and device states to find out, and waits for your yes before it restarts, updates or deletes anything.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-local-first-devices",
+      "title": "Local first: smart devices that keep working when the internet doesn’t",
+      "hook": "A cloud-only light stops answering when the internet drops, and for good when its maker shuts down. Mark each device in a small house as cloud or local, cut the internet, and see what still works.",
+      "minutes": 4,
+      "tags": [
+        "homelab",
+        "smart home",
+        "Matter"
+      ],
+      "post": "A cloud-only smart plug stops working when your internet drops, or for good when its maker shuts down. Zigbee, Thread, Matter and ESPHome devices stay local on your homelab. Cut the internet and see what still works.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-sensors-at-home",
+      "title": "Sensors are your automations’ eyes: what to measure at home",
+      "hook": "An automation can only react to what something measures. Place a few sensors around a small home and see which everyday questions they answer, and which spots give bad readings.",
+      "minutes": 4,
+      "tags": [
+        "homelab",
+        "sensors",
+        "smart home"
+      ],
+      "post": "An automation can only react to what a sensor measures. Put temperature, motion, door, leak and power sensors around a floor plan and see which everyday questions they answer, and which spots read wrong.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-history-to-automations",
+      "title": "Watch first, automate second: using your homelab’s history to find what to automate",
+      "hook": "One data point makes a crude rule. Arriving home, after more than 30 minutes away, after sunset: together they make a useful one. Step through a day and see when the lights come on.",
+      "minutes": 5,
+      "tags": [
+        "homelab",
+        "Home Assistant",
+        "automation"
+      ],
+      "post": "One data point makes a crude rule. Arriving home, and away more than 30 minutes, and after sunset: together they turn the lights on at the right moment, because your homelab remembers when you left. Step through a day.",
+      "set": "homelab"
+    },
+    {
+      "slug": "homelab-drive-health",
+      "title": "Drive health: a warning on your phone before a drive fails",
+      "hook": "Most drives report trouble before they die. Set a drive’s readings and see whether it is healthy, worth watching or due for replacing, and how the warning reaches your phone through Home Assistant.",
+      "minutes": 6,
+      "tags": [
+        "homelab",
+        "drives",
+        "Home Assistant"
+      ],
+      "post": "Most drives report trouble before they fail. Check yours with smartctl on Mac, Windows or Linux, and let Scrutiny and Home Assistant warn your phone in time to replace it. Set a drive’s readings and see what it says.",
+      "set": "homelab"
     }
   ]
 }

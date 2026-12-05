@@ -1093,7 +1093,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'dd copies whatever you point it at',
-        body: 'Find the card by its size with diskutil list on a Mac or lsblk on Linux, unmount it, then dd if= the card of= pi.img. if is the input, of is the output. Swap them, or pick the wrong disk number, and dd overwrites that disk without asking. On a Mac, the rdisk name reads much faster than disk. Compress the image with gzip afterwards: it is as big as the card.',
+        body: 'Find the card by its size with diskutil list on a Mac or lsblk on Linux, unmount it, then dd if= the card of= pi.img. if is the input, of is the output. Swap them, or pick the wrong disk number, and dd overwrites that disk without asking. On a Mac, the rdisk name reads much faster than disk. Windows has no dd: Win32 Disk Imager’s Read button saves the card to an .img file instead. Compress the image with gzip afterwards: it is as big as the card.',
       },
       {
         title: 'Other ways in and out',
@@ -1156,6 +1156,321 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
     ],
     takeaway: 'Budget about 4 A per 64×32 panel at full white, give them their own 5 V supply with thick wires to every panel, and share ground with the Pi.',
+  },
+  // Homelab: what it is, an always-on server, Tailscale (#0765)
+  'homelab-what-is-it': {
+    tryIt: 'Pick a machine and the jobs you want it to do. See whether it’s a comfortable fit, and what it costs to leave on all month at your electricity price.',
+    ideas: [
+      {
+        title: 'A computer that works for you',
+        body: 'A homelab is simply a computer at home, running all the time, doing jobs for you: streaming your films, backing up the family’s photos, keeping files in sync, running the house. It isn’t a rack of servers or expensive networking gear. Most people start with one small machine they already own.',
+      },
+      {
+        title: 'Four good starting machines',
+        body: 'An old laptop is free and its battery rides out short power cuts. A used ex-office mini PC is cheap, quiet and has an SSD. A Raspberry Pi is tiny and sips power, but wants a USB SSD rather than an SD card for a server. A Mac mini is fast and quiet at idle, and costs the most. Linux on cheap hardware is a perfectly good choice.',
+      },
+      {
+        title: 'It costs a few dollars a month',
+        body: 'A small machine left on draws roughly 3 to 15 watts at idle, which is most of the day. Watts times 720 hours, divided by 1000, is kilowatt-hours a month; times your price per kWh is the bill. Even at San Francisco prices that is a few dollars a month.',
+      },
+      {
+        title: 'What it can do for you',
+        body: 'The rest of this set covers the everyday jobs: reaching it from anywhere for free with Tailscale, streaming with Plex and Jellyfin, phone photo backup with Immich, file sync with Syncthing, backing up every computer, Home Assistant, watching every device’s health, and letting Claude help run it all.',
+      },
+    ],
+    takeaway: 'Start with the computer you have. One small, quiet machine left on can do most of what you need for a few dollars a month.',
+  },
+  'homelab-always-on-server': {
+    tryIt: 'Pick the operating system and leave every setting on. Then switch one off, pick what happens, and see what breaks.',
+    ideas: [
+      {
+        title: 'Install a server system',
+        body: 'On a PC or laptop, even one that came with Windows, install Ubuntu Server or Debian in its place; on a Pi, Raspberry Pi OS Lite, written with Raspberry Pi Imager. They have no desktop, so they use less memory and power. A Mac keeps macOS.',
+      },
+      {
+        title: 'No screen, log in over SSH',
+        body: 'Once it’s set up, put it on a shelf by the router and log in from your computer with ssh and its name plus .local: in Terminal on a Mac, a terminal on Linux, or PowerShell on Windows 10 and 11. Turn on the SSH server while installing, and you never need a screen on it again.',
+      },
+      {
+        title: 'Never sleep, and come back on',
+        body: 'A desktop system goes to sleep when nobody touches it, and a server that sleeps answers nothing. Turn sleep off, set a laptop to ignore the lid, and set the BIOS or Energy setting that starts it again after a power cut. A Pi does both by itself.',
+      },
+      {
+        title: 'A fixed address and automatic updates',
+        body: 'Ask your router to always give it the same address with a DHCP reservation, so bookmarks keep working after the router restarts. Turn on automatic security updates, so it stays patched while you forget about it.',
+      },
+    ],
+    takeaway: 'SSH on, sleep off, start after power loss, a reserved address and automatic updates. Then it can sit on a shelf for years.',
+  },
+  'tailscale-homelab': {
+    tryIt: 'Switch between port forwarding and Tailscale, and pick a connection. See which of your devices get through, and what a stranger on the internet can reach.',
+    ideas: [
+      {
+        title: 'A private network of your own devices',
+        body: 'Tailscale joins your phone, laptop and home machines into one private network, called a tailnet, built on WireGuard encryption. Each device gets a name and an address that work wherever it is: at home, on cellular or in a café.',
+      },
+      {
+        title: 'Nothing opened on the router',
+        body: 'Port forwarding punches a hole in your router for each service, and the whole internet can knock on it; bots try passwords on open SSH ports all day. With Tailscale the router stays closed: your devices make outgoing connections and find each other.',
+      },
+      {
+        title: 'Free for personal use',
+        body: 'The free Personal plan covers up to six people and an unlimited number of their own devices, for non-commercial use (Tailscale’s pricing page, December 2026). Install it on each device and sign in with the same account. MagicDNS, on by default, lets you type a machine’s name instead of its address.',
+      },
+      {
+        title: 'Log in without passwords',
+        body: 'On Linux, sudo tailscale set --ssh lets Tailscale handle SSH logins for your own devices. Or make an SSH key once with ssh-keygen and copy it to each machine with ssh-copy-id. Windows 10 and 11 have ssh and ssh-keygen in PowerShell (the OpenSSH Client optional feature) but no ssh-copy-id, so paste the .pub key into ~/.ssh/authorized_keys on the server yourself. To log in to a Mac, turn on Remote Login on it and use a key.',
+      },
+    ],
+    takeaway: 'Install Tailscale on every device, keep the router closed, and reach your homelab by name from anywhere.',
+  },
+  // Homelab: Plex and Jellyfin, Immich, Syncthing (#0759)
+  'plex-and-jellyfin': {
+    tryIt: 'Pick a situation and the computer the server runs on, and see how Plex and Jellyfin each handle it, and whether it costs anything. Then pick what’s inside a .mkv and see how to convert it once so it plays everywhere.',
+    ideas: [
+      {
+        title: 'One folder, two servers',
+        body: 'Your homelab is any computer at home that works for you: an old laptop, a mini PC, a Raspberry Pi or a Mac mini. Put your movies and shows in one folder on it and point both Plex and Jellyfin at it. Neither copies your files, so running both costs a little memory and processor, not a second library. Name things the way both expect: Movies/Title (Year)/Title (Year).mkv, and Shows/Name (Year)/Season 01/Name (Year) S01E01.mkv. Both servers run as their own user, so make sure that user can read the folder.',
+      },
+      {
+        title: 'What each does best',
+        body: 'Plex has polished apps on almost every TV and streaming stick and makes sharing with family easy, but it needs a Plex account, and streaming your own videos from outside your home needs a Plex Pass on the server or a Remote Watch Pass for each viewer (since April 2025; at home it is free). Jellyfin is free and open source, needs no account with any company, keeps everything on your network and puts nothing behind a subscription. Away from home, reach it over Tailscale (see the Tailscale guide in this set) for free. That is why running both makes sense: Plex for the TV and the family, Jellyfin for you, anywhere.',
+      },
+      {
+        title: 'Direct play is easy, converting is hard',
+        body: 'When the TV or phone can play the file as it is, the server just sends it, and even a Raspberry Pi does that. When it can’t, the server converts the video on the fly (transcoding). A processor alone struggles; a graphics chip built for it does it easily. Jellyfin uses hardware transcoding for free; in Plex it is a Plex Pass feature. A Pi can’t keep up, so convert files ahead of time into formats your players handle.',
+      },
+      {
+        title: 'What’s inside the .mkv decides',
+        body: 'A .mkv is a container, not a video format: whether a TV, phone or browser can play it depends on the video, audio and subtitles inside. The safest target is an .mp4 with H.264 video (MPEG-4 AVC, which plays almost everywhere) and AAC stereo audio. HEVC (H.265, MPEG-H Part 2) makes files about half the size at the same quality, but Chrome, Edge and Firefox play it only on some computers. AV1 is efficient too, but it comes from the Alliance for Open Media, not MPEG. Convert a file once and the server can send it as it is (direct play) instead of converting it every time someone watches.',
+      },
+      {
+        title: 'Remux or re-encode, once',
+        body: 'If the video inside is already H.264, a remux copies it into an .mp4 in seconds with no loss of quality; audio such as DTS or TrueHD is converted to AAC on the way. Any other video has to be re-encoded: it takes much longer and loses a little quality, but you only do it once. A .mkv ripped from a Blu-ray is big because it keeps the disc’s video and lossless audio, often tens of gigabytes for a film; a remux keeps that size, while a re-encode usually brings it down to a few gigabytes with little difference you’d notice on a TV, and HEVC roughly halves it again. HandBrake, free for Mac, Windows and Linux (on Linux from Flathub), re-encodes with presets: Fast 1080p30 gives H.264 and AAC in an .mp4. It always re-encodes the video, so for a remux use ffmpeg, a free command-line tool for all three: brew install ffmpeg on a Mac with Homebrew, winget install Gyan.FFmpeg on Windows, or sudo apt install ffmpeg on Debian or Ubuntu. Blu-ray subtitles (PGS) are pictures and can’t go into an .mp4: burn them into the picture, or keep that film as a .mkv. Text subtitles can sit beside the film as Title (Year).en.srt. Plex’s Optimize feature can also make a converted copy on the server.',
+      },
+    ],
+    takeaway: 'Keep one well-named media folder and run both: Plex for the TVs and the family, Jellyfin for free streaming anywhere over Tailscale.',
+  },
+  'immich-photo-backup': {
+    tryIt: 'Set how many photos and videos your household takes each month and the disk you have, and see how many years until it fills.',
+    ideas: [
+      {
+        title: 'Your own photo library',
+        body: 'Immich is a self-hosted photo and video library with phone apps for iPhone and Android that back up new photos automatically to a computer you own. It has a timeline, search by what is in a picture, faces grouped by person, shared albums, and partner sharing so a household sees each other’s photos.',
+      },
+      {
+        title: 'Installing it',
+        body: 'Immich runs in Docker. Follow its own instructions: download its docker-compose.yml and example.env, set where the photos go (UPLOAD_LOCATION), a database password and your time zone in .env, then docker compose up -d. It wants a 64-bit Linux computer with 6 GB of memory or more (4 GB works with the machine-learning features turned off) and runs on Intel and ARM machines. Keep the database on a local disk, not a network share. Sign in to the web page, then point the phone app at the server.',
+      },
+      {
+        title: 'Backup settings on the phone, and the catch',
+        body: 'In the app, pick the albums to back up and turn on backup. By default it uploads only on Wi-Fi; Android can also be limited to while charging, and on iPhone Background App Refresh must be on (Low Power Mode pauses it). Immich is one copy of your photos, not a backup of them: if its disk dies, they are gone, so back up the library too. The backups guide in this set covers a rotation of drives, a fireproof safe, a friend’s homelab and a cloud archive.',
+      },
+    ],
+    takeaway: 'Immich gets your photos off the cloud and onto a disk you own. Then back that disk up.',
+  },
+  'syncthing-file-sync': {
+    tryIt: 'Take computers offline, edit notes.txt on two of them, bring them back, and watch what syncs. Then turn the Raspberry Pi off and try again.',
+    ideas: [
+      {
+        title: 'A folder that stays the same everywhere',
+        body: 'Syncthing keeps a folder identical on your computers, sending changes directly between them, encrypted. There is no account, no company server and no fee. Each computer has a long device ID; add each other’s IDs, then share a folder. Install it on your Mac, your Windows PC and the Raspberry Pi you leave on. Its web page is at localhost:8384.',
+      },
+      {
+        title: 'Which computers it runs on',
+        body: 'Syncthing’s own downloads page has builds for macOS, Windows and Linux, including the ARM builds a Raspberry Pi needs, and also FreeBSD, OpenBSD, NetBSD and illumos. On Raspberry Pi OS, Debian or Ubuntu, install it with apt; Syncthing also runs its own apt repository at apt.syncthing.net for the newest release.',
+      },
+      {
+        title: 'Why the always-on box helps',
+        body: 'Two computers only sync when both are on and can reach each other. A Mac laptop and a Windows PC are rarely on together, so a change waits. An always-on Raspberry Pi or other homelab box in the middle takes every change and hands it on later. Folders can be Send & Receive, Send Only (changes go out, nothing comes in) or Receive Only, useful for a box that only keeps a copy. File versioning keeps old copies in a .stversions folder, but it is off until you turn it on.',
+      },
+      {
+        title: 'Conflicts, and why sync is not a backup',
+        body: 'If the same file changes on two devices before they sync, Syncthing keeps the newer one and renames the other to name.sync-conflict-date-time-device.ext on every device, so nothing is lost; open both and merge by hand. But a deletion syncs too: delete a file on one device and it is gone from all of them. Keep a real backup (see the backups guide in this set).',
+      },
+    ],
+    takeaway: 'Put Syncthing on every computer and on an always-on box like a Raspberry Pi, turn on versioning, and still keep a backup.',
+  },
+  // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
+  'homelab-backups': {
+    tryIt: 'Choose which copies you keep, from a nightly copy on the homelab to a monthly drive in a safe or at a friend’s, and whether your backups keep older versions. Then pick a disaster and see whether your files make it, and how much you would lose.',
+    ideas: [
+      {
+        title: 'Three copies, two kinds, one away',
+        body: 'The 3-2-1 rule: keep three copies of anything you care about (the original and two backups), on at least two kinds of storage, with one copy away from the house. A homelab machine is a good second copy because it is always on and backs everything up overnight; a drive at a friend’s or an encrypted cloud copy is the one that survives a fire or a burglary. Test a restore now and then: a backup you have never restored from is a guess.',
+      },
+      {
+        title: 'Point every computer at it',
+        body: 'A Mac backs up with Time Machine to a network folder: on another Mac, turn on File Sharing in System Settings, add a folder, and in its Advanced Options turn on “Share as a Time Machine backup destination”. A Linux box can offer the same thing with Samba and its fruit module (the settings are in the demo). On Windows, File History saves your files to a network location (Control Panel, System and Security, Save backup copies of your files with File History, then Select drive); the newer Windows Backup app saves to OneDrive instead. On a Linux desktop, Déjà Dup makes encrypted, scheduled backups to a network server; on any Linux box, a scheduled restic or borg job sends encrypted, versioned backups over SSH.',
+      },
+      {
+        title: 'Back up the homelab too',
+        body: 'The homelab now holds things that exist nowhere else: your photo library, your Home Assistant backups, your synced folders. Copy those off site as well, to an external drive you swap with a friend or to an encrypted cloud copy with restic, so one house fire cannot take the originals and the backups together.',
+      },
+      {
+        title: 'A daily, weekly and monthly rotation',
+        body: 'Three drives make a simple schedule. Every night, back up to one that stays connected at home, such as the homelab’s own disk. Once a week, copy to a second drive and unplug it again. Once a month, bring in a third drive, update it and take it back: to a fireproof safe at home or, better, away from home at a friend’s or in a storage unit. A dead disk then costs at most a day of work; ransomware, or a mistake you notice late, is caught by a drive that was unplugged at the time; and a fire or a burglary is survived by the monthly drive away from home, at most a month old. Most fire safes are rated only for paper, and drives fail at much lower temperatures, so pick one rated for data or digital media (UL 125, or ETL’s digital media rating). Time Machine on a Mac takes turns between several drives by itself; on Windows, change File History’s drive under Select drive; on Linux, point Déjà Dup or restic at whichever drive is plugged in. Drives fail, and a separate guide in this set shows how to get a warning first.',
+      },
+      {
+        title: 'Back up to a friend’s homelab',
+        body: 'If a friend or relative also runs a homelab, back up to each other and skip the monthly trip with a drive. Each of you keeps a disk for the other’s backups, and a schedule sends them every night. Connect with Tailscale: its node sharing lets your friend share just their backup machine with you, and you reach nothing else on their network. restic or rclone, both free for Mac, Windows and Linux, send the copy over SFTP to an SSH login on that machine, encrypted on your side first, so your friend stores your files but cannot read them. Lose restic’s password, or rclone’s crypt password, and the copy cannot be read, so keep it somewhere other than the computer it protects.',
+      },
+      {
+        title: 'A cloud archive, the last resort',
+        body: 'A cloud copy is the copy away from home that needs no drive carried and no friend. restic can send encrypted, versioned backups every night to ordinary cloud storage, such as Amazon S3 or Backblaze B2, and restore from them whenever you need. A cloud archive such as AWS’s S3 Glacier Deep Archive is far cheaper to keep, about $1 per terabyte a month (AWS’s price in December 2026), but slow and costly to get back: a restore takes up to 12 hours, or up to 48 for the cheapest option, and downloading a terabyte costs around $100. You also pay for at least 180 days of anything you put there. So it is the last resort, for the day every other copy is gone. rclone can copy a folder there, encrypted with its crypt option and with the storage class set to DEEP_ARCHIVE; restic’s support for archive storage is still experimental.',
+      },
+    ],
+    takeaway: 'Three copies, two kinds of storage, one away from home, with older versions kept. Rotate drives daily, weekly and monthly, or back up to a friend’s homelab, and keep a cloud archive as the last resort. Then restore something to prove it works.',
+  },
+  'homelab-home-automation': {
+    tryIt: 'Pick a trigger, an optional condition and an action, then step through a simulated evening and see when the automation runs and when the condition stops it.',
+    ideas: [
+      {
+        title: 'The homelab is the foundation',
+        body: 'Home automation needs something that is always on, always home and always yours to decide what happens. A cloud app can do some of it, but when the internet or the company’s servers go down, so do your lights and rules, and every sensor reading leaves the house. A homelab machine (a Raspberry Pi, a mini PC, an old laptop) runs the automations locally, so they keep working offline, respond instantly and keep your data at home.',
+      },
+      {
+        title: 'Home Assistant is the clear choice',
+        body: 'Home Assistant is free, open source and runs entirely on your own machine. It works with almost every device and brand (thousands of integrations, from smart plugs and lights to TVs, speakers, thermostats and printers) and finds many of them on your network by itself during setup. A huge community writes integrations, answers questions and shares automations. The easy install is Home Assistant OS on a Raspberry Pi 4 or 5 or a small mini PC. If a box already runs other things, the container install works too, but it has no app store (Home Assistant’s name for its add-ons), so a few extras need setting up by hand.',
+      },
+      {
+        title: 'A first automation: trigger, condition, action',
+        body: 'Every automation has three parts. The trigger starts it: sunset, someone arriving home, a door opening. A condition is an optional check that must also be true: only after 10 pm, only when nobody is home. The action is what happens: a light turns on, your phone gets a notification. Notifications to your phone and knowing when you arrive home come from the Home Assistant Companion app for iPhone and Android (on Android, turn on Zone Based Tracking in the app’s settings). Build them under Settings, Automations and scenes, without writing code. Back up Home Assistant to another machine, and reach it from away over Tailscale rather than opening your router. Choosing devices that work locally, adding sensors, and using recorded history to decide what to automate each have their own guide.',
+      },
+    ],
+    takeaway: 'An always-on machine at home makes automation local and reliable; Home Assistant is the one to run on it. Every automation is a trigger, an optional condition and an action.',
+  },
+  'homelab-grafana-health': {
+    temps: true,
+    tryIt: 'Drag a machine’s disk use or temperature past its threshold, or take it offline, and watch its panel and the alert on your phone change. The values are simulated.',
+    ideas: [
+      {
+        title: 'What to watch',
+        body: 'A few numbers tell you whether a machine is healthy: free disk space, temperature, memory, how long it has been up, and whether it answers at all. The ones that actually bite are a disk filling up, a Pi running hot, and a machine that has gone quiet. Watch those first.',
+      },
+      {
+        title: 'Collect it with free tools',
+        body: 'Prometheus is a free program that asks every machine for its numbers every 15 seconds and keeps the history. On each Linux box and Pi, install node_exporter, which serves those numbers on port 9100. The machine running Home Assistant OS can report itself through Home Assistant’s System Monitor integration (turn on the sensors you want; they start disabled). Grafana, also free, draws the graphs from both.',
+      },
+      {
+        title: 'One dashboard, a few alerts',
+        body: 'Make one dashboard with a row per machine and look at it. Then add alert rules in Grafana for the three things that bite and send them to your phone, for example through Telegram, Pushover or email. Few alerts you trust beat many you learn to ignore.',
+      },
+    ],
+    takeaway: 'Watch disk, temperature and whether each machine answers. Collect with Prometheus and node_exporter, draw it in Grafana, and alert on the few things that bite.',
+  },
+  'homelab-with-claude': {
+    tryIt: 'Pick a question and see the steps Claude would take. Reads run right away; anything that changes a machine waits until you approve it. An illustration, not a recording.',
+    ideas: [
+      {
+        title: 'Ask in plain English',
+        body: 'Instead of remembering commands, ask: which machine is lowest on disk space, why did the Pi reboot last night, is everything up to date. Claude reads the logs and numbers, explains what it finds in plain words, and suggests a fix. You learn the commands by watching it work.',
+      },
+      {
+        title: 'Two ways in',
+        body: 'Claude Code runs commands on your machines over SSH from your own computer, the way you would. Home Assistant’s Model Context Protocol integration lets Claude read your device states (and, if you allow it, control the devices you expose). Add the integration under Settings, Devices and services, turn on its Read-only option to start, and connect Claude Code to the address Home Assistant shows under Settings, System, AI. Claude Code only connects over HTTPS, so Home Assistant needs an https address first.',
+      },
+      {
+        title: 'It asks before it changes anything',
+        body: 'Reading is safe. A restart, an update, a config edit or a deletion should always wait for your yes, and Claude Code asks before it runs a command; keep it that way rather than approving everything in advance. Use a normal user, not root; keep passwords and tokens out of the chat; back up before letting it edit a config file; and start with read-only questions.',
+      },
+    ],
+    takeaway: 'Let Claude read and explain; you approve every change. Start read-only, back up first, and never give it root.',
+  },
+  // Homelab: local-first devices, sensors, history to automations (#0762)
+  'homelab-local-first-devices': {
+    tryIt: "Mark each device as cloud only or local. Then cut the internet, or have a maker shut down its servers, and see which devices and automations keep working.",
+    ideas: [
+      {
+        title: "The cloud is someone else’s computer",
+        body: "Many smart devices send every button press to their maker’s server and back, even when you are standing next to them. When your internet drops they stop answering, and when the company shuts its servers down for good they can stop forever.",
+      },
+      {
+        title: "Zigbee and Thread: a small radio on your homelab",
+        body: "Zigbee and Thread devices talk over their own low-power radio instead of Wi-Fi. Plug a small USB radio into your homelab (for Zigbee it is called a coordinator; for Thread it acts as a border router) and the bulbs, sensors and switches talk to it directly. Battery sensors on these radios last a long time.",
+      },
+      {
+        title: "Matter: one standard across brands",
+        body: "Matter is the cross-brand standard many new devices support. It is local by design, works over Wi-Fi or Thread, and one Matter device works with Home Assistant, Apple Home and Google Home alike.",
+      },
+      {
+        title: "Wi-Fi devices with a local way in",
+        body: "Some Wi-Fi devices offer a local API, and many plugs and sensors built on ESP chips can run ESPHome, which talks to Home Assistant directly with no cloud at all.",
+      },
+    ],
+    takeaway: "Before you buy, look for Matter, Zigbee, Works with Home Assistant or ESPHome on the box. A device that only works through an app account will one day stop working.",
+  },
+  'homelab-sensors-at-home': {
+    tryIt: "Place each sensor somewhere in the home. See which everyday questions it can answer, and which spots will give you bad readings.",
+    ideas: [
+      {
+        title: "An automation only knows what is measured",
+        body: "A rule like “turn on the fan when the bedroom is warm” needs something in the bedroom measuring temperature. Every useful automation starts with a sensor in the right place.",
+      },
+      {
+        title: "The everyday six",
+        body: "Temperature and humidity, motion, door and window contacts, water leaks, power use through a smart plug, and light level answer most everyday questions: is anyone home, did I leave a window open, is the laundry done.",
+      },
+      {
+        title: "Placement is half the job",
+        body: "A temperature sensor in the sun reads hot when the room is not. A motion sensor facing a window sees the street. A leak sensor belongs on the floor, where water ends up.",
+      },
+      {
+        title: "Battery or plugged in, bought or built",
+        body: "Zigbee and Thread sensors run on a small battery for a long time; Wi-Fi sensors usually want power. Or build one with an ESP32 and ESPHome for a few dollars.",
+      },
+    ],
+    takeaway: "Decide which question you want answered, then put the right sensor where it can actually see the answer.",
+  },
+  'homelab-history-to-automations': {
+    temps: true,
+    tryIt: "First pick a sensor and spot the pattern in a week of readings. Then switch the three conditions on and off and step through a day to see when the lights come on.",
+    ideas: [
+      {
+        title: "Your homelab keeps a diary",
+        body: "Because it is always on, your homelab records every reading and every change: when the washer stopped, when the hallway got busy, when you left home. Home Assistant shows this as history, and Grafana can chart months of it.",
+      },
+      {
+        title: "Watch first, then write the rule",
+        body: "Look at a week before you automate anything. The hallway gets busy at 7 am on weekdays; the washer drops to almost nothing when it finishes; the bedroom passes {temp:26} most afternoons. A pattern you have seen is a rule worth writing.",
+      },
+      {
+        title: "One data point makes a crude rule",
+        body: "“Turn the lights on when I get home” also fires at lunchtime and after a walk to the mailbox. “Turn the lights on at sunset” lights an empty house.",
+      },
+      {
+        title: "The intersection makes a useful one",
+        body: "Arriving home, and away more than 30 minutes, and after sunset: together they turn the lights on at exactly the right moment. The 30 minutes only works because your homelab remembered when you left. Each extra data point you collect makes rules like this possible.",
+      },
+    ],
+    takeaway: "Watch a week of history, write the pattern as “when this happens, and that is true, do this”, and start with one small automation.",
+  },
+  // Homelab: drive health (#0769)
+  'homelab-drive-health': {
+    tryIt: "Pick a kind of drive and set its readings, or load an example. See whether it is healthy, worth watching or due for replacing, what smartctl would show, and when the warning reaches your phone.",
+    ideas: [
+      {
+        title: "Every drive wears out, and most say so first",
+        body: "Hard drives wear mechanically and SSDs wear a little with every write, so every drive fails one day. Most report trouble first through SMART, the self-check built into the drive. Backblaze, which publishes data on its own fleet, found that 76.7% of its failed drives had first shown at least one of five warning signs, against 4.2% of drives still working. The other 23.3% failed with none of those signs, which is why a warning never replaces a backup.",
+      },
+      {
+        title: "What a drive reports",
+        body: "A hard drive or SATA SSD keeps numbered SMART attributes. Watch three: 5, reallocated sectors (bad spots already swapped for spares); 197, pending sectors it could not read; and 198, sectors it could not recover. An NVMe SSD keeps a health log instead: Percentage Used (its wear, which can pass 100 without the drive failing), Available Spare, Media and Data Integrity Errors, and a Critical Warning. Many USB cases do not pass any of this through, and the SD card in a Raspberry Pi reports almost nothing.",
+      },
+      {
+        title: "Check a drive by hand",
+        body: "Install the free smartmontools: on Raspberry Pi OS, Debian or Ubuntu with sudo apt install smartmontools; on a Mac with Homebrew, brew install smartmontools; on Windows with winget install smartmontools.smartmontools, or the installer on smartmontools’ GitHub releases page. Then run sudo smartctl -a /dev/sda on Linux (an NVMe SSD is /dev/nvme0), sudo smartctl -a disk0 on a Mac, or smartctl -a /dev/sda in PowerShell run as administrator on Windows; smartctl --scan lists the names. Each system also has a built-in view: GNOME Disks on Linux (SMART Data & Self-Tests), Disk Utility on a Mac (diskutil info disk0 prints SMART Status, a pass or fail only), and on Windows, Settings, System, Storage, Advanced storage settings, Disks & volumes, Properties, which shows Drive health for NVMe SSDs only.",
+      },
+      {
+        title: "Get the warning in Home Assistant",
+        body: "Home Assistant’s System Monitor shows disk space, not drive health, and its Glances integration has no SMART sensors either. Add Scrutiny: a free dashboard that runs in Docker on a Linux homelab, reads every drive with smartctl once a night, and flags a failing one using failure rates from real drives, not only the maker’s own thresholds. A Mac or Windows PC can report to it too, with Scrutiny’s collector for macOS or Windows and smartmontools installed. Then make a Home Assistant automation with a Webhook trigger and a notify action for the Companion app for iPhone and Android, and give Scrutiny the webhook’s address as its notification URL; the settings are in the demo. If your files live on a Synology NAS, its Home Assistant integration already has sensors for each drive’s bad sectors and remaining life.",
+      },
+      {
+        title: "When the warning comes",
+        body: "Don’t wait. Check that your latest backup finished and that a file restores from it, then replace the drive and restore onto the new one. If a drive is only worth watching, look again in a week: a count that stays put is fine, and one that climbs belongs to a drive on its way out. The backups guide in this set covers where the copies go.",
+      },
+    ],
+    takeaway: "Check your drives with smartctl, let Scrutiny read them every night and Home Assistant warn your phone, and when it does, check the backup and replace the drive.",
   },
 };
 

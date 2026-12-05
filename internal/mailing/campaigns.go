@@ -128,7 +128,7 @@ var (
 	ErrCampaignNotEditable = errors.New("mailing: campaign can only be edited while draft or scheduled")
 
 	// ErrCampaignNotDraft is returned by Update when CampaignUpdate.DraftOnly
-	// is set and the locked row is not a draft. #0759's v1
+	// is set and the locked row is not a draft. #0772's v1
 	// update_newsletter_draft sets DraftOnly and gets this error.
 	ErrCampaignNotDraft = errors.New("mailing: campaign can only be changed through the API while it is a draft")
 
@@ -323,7 +323,7 @@ type CampaignUpdate struct {
 	// has to special-case it.
 	Slug string
 	// DraftOnly, when true, makes Update refuse with ErrCampaignNotDraft
-	// unless the locked row is draft (#0759). The v1 API sets it; the admin
+	// unless the locked row is draft (#0772). The v1 API sets it; the admin
 	// editor leaves it false, so it can still edit a scheduled campaign.
 	DraftOnly bool
 }

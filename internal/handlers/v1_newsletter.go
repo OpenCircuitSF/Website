@@ -141,7 +141,7 @@ type newsletterCampaignCursor struct {
 	ID int64 `json:"id"`
 }
 
-// newsletterOperations are #0759's four newsletter operations: list, get,
+// newsletterOperations are #0772's four newsletter operations: list, get,
 // create a draft, and edit a draft. None sends, schedules, test-sends,
 // deletes or changes a campaign's status — that stays in the admin. The
 // writes run CampaignDrafts, the same code as POST/PATCH /admin/campaigns.

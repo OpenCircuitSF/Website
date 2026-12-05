@@ -738,7 +738,7 @@ higher.
 
 ### Newsletter drafts (`newsletter:read`, `newsletter:write`)
 
-An agent can write a newsletter into the site as a draft (`#0759`). **Sending
+An agent can write a newsletter into the site as a draft (`#0772`). **Sending
 is UI-only**: no v1 operation or MCP tool sends, schedules, test-sends,
 archives or deletes a campaign, or changes its status. The user does that in
 the admin, at the campaign's `admin_url`.

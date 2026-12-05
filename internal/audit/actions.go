@@ -448,12 +448,12 @@ const (
 	// (grouping short links), which never reused these strings.
 	//
 	// ActionEmailCampaignCreated is written by POST /admin/campaigns, and by
-	// the v1 create_newsletter_draft operation (#0759), attributed to the
+	// the v1 create_newsletter_draft operation (#0772), attributed to the
 	// API token.
 	// ActionEmailCampaignUpdated is written by PATCH /admin/campaigns/{id}
 	// for a content-only edit (name/subject/preheader/body_md/audience_mode/
 	// interest_ids) — PATCH never changes status; see admin_campaigns.go —
-	// and by the v1 update_newsletter_draft operation (#0759), attributed to
+	// and by the v1 update_newsletter_draft operation (#0772), attributed to
 	// the API token.
 	ActionEmailCampaignCreated = "email_campaign.created"
 	ActionEmailCampaignUpdated = "email_campaign.updated"

@@ -35,7 +35,7 @@ type V1Deps struct {
 	// Subscribers backs #0741's aggregate list counts; never a
 	// per-subscriber row.
 	Subscribers subscriberStatsStore
-	// Campaigns backs #0759's newsletter draft operations: the admin
+	// Campaigns backs #0772's newsletter draft operations: the admin
 	// campaign editor's CampaignDrafts, which can create, edit and read,
 	// never send.
 	Campaigns *CampaignDrafts

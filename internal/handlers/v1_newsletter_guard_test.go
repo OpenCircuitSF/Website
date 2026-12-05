@@ -13,7 +13,7 @@ import (
 	"github.com/brennanMKE/OpenCircuitSF/internal/mailing"
 )
 
-// #0759 criterion 4: no v1 operation or MCP tool may send, schedule,
+// #0772 criterion 4: no v1 operation or MCP tool may send, schedule,
 // test-send, approve or delete a campaign, or change its status. These
 // guards need no database.
 //
@@ -161,7 +161,7 @@ func TestV1NewsletterOperationsAreDraftOnly(t *testing.T) {
 			}
 		}
 		if (strings.Contains(op.Name, "campaign") || strings.Contains(op.Name, "newsletter")) && !slices.Contains(want, op.Name) {
-			t.Errorf("operation %q names a campaign or newsletter but is not one of the four draft operations (#0759: sending stays in the admin)", op.Name)
+			t.Errorf("operation %q names a campaign or newsletter but is not one of the four draft operations (#0772: sending stays in the admin)", op.Name)
 		}
 	}
 	slices.Sort(scoped)

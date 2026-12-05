@@ -80,6 +80,25 @@ import PiBackupDemo from './PiBackupDemo.svelte';
 import ZeroAudioDemo from './ZeroAudioDemo.svelte';
 import RgbLayoutDemo from './RgbLayoutDemo.svelte';
 import RgbPowerDemo from './RgbPowerDemo.svelte';
+// Homelab: what it is, an always-on server, Tailscale (#0765)
+import HomelabMachineDemo from './HomelabMachineDemo.svelte';
+import AlwaysOnDemo from './AlwaysOnDemo.svelte';
+import TailnetDemo from './TailnetDemo.svelte';
+// Homelab: Plex and Jellyfin, Immich, Syncthing (#0759)
+import MediaServerDemo from './MediaServerDemo.svelte';
+import PhotoStorageDemo from './PhotoStorageDemo.svelte';
+import SyncthingDemo from './SyncthingDemo.svelte';
+// Homelab: backups, Home Assistant, Grafana, Claude (#0760)
+import BackupDisasterDemo from './BackupDisasterDemo.svelte';
+import HaAutomationDemo from './HaAutomationDemo.svelte';
+import HealthDashboardDemo from './HealthDashboardDemo.svelte';
+import ClaudeHelperDemo from './ClaudeHelperDemo.svelte';
+// Homelab: local-first devices, sensors, history to automations (#0762)
+import LocalFirstDemo from './LocalFirstDemo.svelte';
+import SensorPlacementDemo from './SensorPlacementDemo.svelte';
+import HistoryPatternDemo from './HistoryPatternDemo.svelte';
+import DriveHealthDemo from './DriveHealthDemo.svelte';
+import { formatTemp } from '../temperature';
 
 afterEach(cleanup);
 
@@ -917,5 +936,260 @@ describe('guide demos', () => {
     expect(h()).toBe('Plenty of supply');
     expect(r.container.textContent).toContain('Never power panels from the Pi’s 5 V pin');
     expect(r.getByRole('link', { name: /Power budgets for LED strips/ }).getAttribute('href')).toBe('/guides/led-power-budget');
+  });
+
+  // Homelab: what it is, an always-on server, Tailscale (#0765)
+  it('homelab machine: Pi fits files and Home Assistant; video conversion does not; the price changes the cost', async () => {
+    const r = render(HomelabMachineDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(h()).toBe('A comfortable fit');
+    expect(r.container.textContent).toContain('$1.15');
+    await fireEvent.click(r.getByRole('checkbox', { name: /old TVs and phones/ }));
+    expect(h()).toBe('Not a good match for this job');
+    await fireEvent.click(r.getByRole('radio', { name: /Used mini PC/ }));
+    expect(h()).toBe('A comfortable fit');
+    await fireEvent.input(r.getByRole('spinbutton', { name: /Electricity price/ }), { target: { value: '0.20' } });
+    expect(r.container.textContent).toContain('$1.44');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('always-on: sleep off leaves it asleep overnight; a Pi comes back after a power cut by itself', async () => {
+    const r = render(AlwaysOnDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(h()).toBe('Still awake at 3 a.m.');
+    expect(r.container.textContent).toContain('systemctl mask');
+    await fireEvent.click(r.getByRole('checkbox', { name: /Never sleep/ }));
+    expect(h()).toBe('Asleep, so nothing answers');
+    await fireEvent.click(r.getByRole('checkbox', { name: /Never sleep/ }));
+    await fireEvent.click(r.getByRole('checkbox', { name: /Start after a power cut/ }));
+    await fireEvent.click(r.getByRole('radio', { name: /A power cut/ }));
+    expect(h()).toBe('Still off when the power came back');
+    await fireEvent.click(r.getByRole('radio', { name: /Raspberry Pi OS Lite/ }));
+    expect(h()).toBe('Back on by itself');
+    expect((r.getByRole('checkbox', { name: /Start after a power cut/ }) as HTMLInputElement).disabled).toBe(true);
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('tailnet: port forwarding exposes SSH to strangers; Tailscale reaches home by name with nothing open', async () => {
+    const r = render(TailnetDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(h()).toBe('It works, but the whole internet can knock');
+    await fireEvent.click(r.getByRole('radio', { name: /A stranger on the internet → the Pi’s SSH/ }));
+    expect(r.container.textContent).toContain('bots try passwords');
+    await fireEvent.click(r.getByRole('radio', { name: 'Tailscale' }));
+    expect(h()).toBe('Your devices connect; the internet sees nothing open');
+    await fireEvent.click(r.getByRole('radio', { name: /Laptop in a café/ }));
+    expect(r.container.textContent).toContain('ssh you@pi');
+    expect(r.container.textContent).toContain('curl -fsSL https://tailscale.com/install.sh | sh');
+    expect(r.container.textContent).toContain('On a Mac or Windows PC, an iPhone, an iPad or an Android phone');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  // Homelab: Plex and Jellyfin, Immich, Syncthing (#0759)
+  it('media server: at home both free; away needs a pass for Plex; Jellyfin links Tailscale', async () => {
+    const r = render(MediaServerDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion')).toHaveLength(0);
+    expect(h()).toBe('At home, both are free');
+    await fireEvent.click(r.getByRole('radio', { name: 'Phone away from home' }));
+    expect(h()).toBe('Away from home: Jellyfin over Tailscale is free');
+    expect(r.container.textContent).toContain('Remote Watch Pass');
+    expect(r.getByRole('link', { name: /Tailscale/ }).getAttribute('href')).toBe('/guides/tailscale-homelab');
+    await fireEvent.click(r.getByRole('checkbox', { name: 'Plex Pass on the server' }));
+    expect(h()).toBe('Away from home: both work');
+    await fireEvent.click(r.getByRole('radio', { name: 'A file the player can’t play' }));
+    await fireEvent.click(r.getByRole('radio', { name: 'Raspberry Pi' }));
+    expect(h()).toBe('The server has to convert it, and a Pi can’t keep up');
+  });
+
+  it('media server: converting a .mkv shows remux, audio conversion, re-encode and burn-in (#0766)', async () => {
+    const r = render(MediaServerDemo);
+    const h4 = () => r.getByRole('heading', { level: 4 }).textContent ?? '';
+    const code = () => [...r.container.querySelectorAll('pre code')].map((e) => e.textContent).join('\n');
+    expect(h4()).toBe('Copy the video, convert the audio');
+    expect(code()).toContain('-c:v copy -c:a aac -ac 2 -b:a 192k');
+    await fireEvent.click(r.getByRole('radio', { name: 'AAC' }));
+    expect(h4()).toBe('Remux: seconds, nothing lost');
+    await fireEvent.click(r.getByRole('radio', { name: 'HEVC (H.265)' }));
+    expect(h4()).toBe('Re-encode to H.264: slow, but only once');
+    expect(r.container.textContent).toContain('Fast 1080p30');
+    await fireEvent.click(r.getByRole('radio', { name: 'HEVC: about half the size' }));
+    expect(h4()).toBe('Remux: seconds, nothing lost');
+    await fireEvent.click(r.getByRole('radio', { name: 'Blu-ray pictures (PGS)' }));
+    expect(h4()).toBe('Re-encode to HEVC: slow, but only once');
+    expect(r.container.textContent).toContain('Burn In');
+    await fireEvent.click(r.getByRole('radio', { name: 'Text (SRT)' }));
+    expect(code()).toContain('"Arrival (2016).en.srt"');
+    expect(r.getByRole('heading', { level: 3 }).textContent).toBe('At home, both are free');
+  });
+
+  it('photo storage: defaults last about 12 years; heavy use fills; backups link', async () => {
+    const r = render(PhotoStorageDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion')).toHaveLength(0);
+    expect(r.container.textContent).toContain('about 12 years');
+    expect(h()).toBe('Room for years');
+    await fireEvent.input(r.getByRole('slider', { name: /Photos per month/ }), { target: { value: '3000' } });
+    await fireEvent.input(r.getByRole('slider', { name: /Videos per month/ }), { target: { value: '200' } });
+    expect(h()).toBe('Fills within two years');
+    await fireEvent.click(r.getByRole('radio', { name: '8 TB' }));
+    expect(h()).toBe('Room for years');
+    expect(r.getByRole('link', { name: /Back up every computer/ }).getAttribute('href')).toBe('/guides/homelab-backups');
+    expect(r.container.querySelectorAll('.bar')).toHaveLength(11);
+  });
+
+  it('syncthing: a conflict appears; without the Pi the Windows PC stays behind', async () => {
+    const r = render(SyncthingDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    const click = (name: string) => fireEvent.click(r.getByRole('button', { name }));
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion')).toHaveLength(0);
+    expect(h()).toBe('All in sync');
+    await click('Windows PC online');
+    await click('Edit notes.txt on Mac');
+    await click('Edit notes.txt on Windows PC');
+    await click('Windows PC online');
+    expect(h()).toBe('Conflict: both edits kept');
+    expect(r.container.textContent).toContain('.sync-conflict-');
+    await click('Reset');
+    await click('Raspberry Pi online');
+    await click('Windows PC online');
+    await click('Edit notes.txt on Mac');
+    await click('Mac online');
+    await click('Windows PC online');
+    expect(h()).toBe('Not in sync yet');
+  });
+
+  // Homelab: backups, Home Assistant, Grafana, Claude (#0760)
+  it('homelab backups: a fire takes the laptop and the homelab; the monthly drive at a friend’s saves you, a month behind (#0767)', async () => {
+    const r = render(BackupDisasterDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(h()).toBe('Files lost');
+    expect(r.container.textContent).toContain('You lose everything.');
+    await fireEvent.click(r.getByRole('checkbox', { name: /homelab machine/ }));
+    expect(h()).toBe('Files lost');
+    await fireEvent.click(r.getByRole('checkbox', { name: /at a friend’s or a storage unit/ }));
+    expect(h()).toBe('You keep your files');
+    expect(r.container.textContent).toContain('You lose up to a month of changes.');
+    expect(r.container.textContent).toContain('3-2-1 met');
+    await fireEvent.click(r.getByRole('radio', { name: /stolen/ }));
+    expect(h()).toBe('You keep your files');
+    expect(r.container.textContent).toContain('You lose at most a day of changes.');
+    await fireEvent.click(r.getByRole('radio', { name: /fire/ }));
+    await fireEvent.click(r.getByRole('checkbox', { name: /at a friend’s or a storage unit/ }));
+    await fireEvent.click(r.getByRole('checkbox', { name: /fireproof safe/ }));
+    expect(h()).toBe('You keep your files');
+    expect(r.container.textContent).toContain('3-2-1 not met yet');
+    expect(r.getByRole('link', { name: /Syncthing/ }).getAttribute('href')).toBe('/guides/syncthing-file-sync');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('home automation: door only when nobody is home runs for the dog walker', async () => {
+    const r = render(HaAutomationDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    await fireEvent.click(r.getByRole('radio', { name: 'The front door opens' }));
+    await fireEvent.click(r.getByRole('radio', { name: 'Only when nobody is home' }));
+    const next = r.getByRole('button', { name: 'Next event' });
+    for (let i = 0; i < 3; i++) await fireEvent.click(next);
+    expect(h()).toContain('Runs:');
+    for (let i = 0; i < 2; i++) await fireEvent.click(next);
+    expect(h()).toContain('Stopped by the condition');
+    expect(r.container.textContent).toContain('Whole evening: Ran 1 time');
+    expect(r.getByRole('link', { name: /Tailscale/ }).getAttribute('href')).toBe('/guides/tailscale-homelab');
+    expect(r.getByRole('link', { name: /without the cloud/ }).getAttribute('href')).toBe('/guides/homelab-local-first-devices');
+  });
+
+  it('health dashboard: a full disk and an offline machine raise alerts', async () => {
+    resetTempUnitForTest();
+    const r = render(HealthDashboardDemo);
+    const h = () => r.getByRole('heading', { level: 3 }).textContent ?? '';
+    expect(h()).toBe('All OK');
+    const mini = within(r.getByRole('group', { name: 'Mini PC' }));
+    await fireEvent.input(mini.getByRole('slider', { name: /Disk used/ }), { target: { value: '93' } });
+    expect(h()).toBe('1 alert(s) sent to your phone');
+    expect(r.container.textContent).toContain('Mini PC: disk 93% full.');
+    await fireEvent.click(within(r.getByRole('group', { name: 'Mac mini' })).getByRole('checkbox', { name: /Online/ }));
+    expect(h()).toBe('2 alert(s) sent to your phone');
+    expect(r.container.textContent).toContain('has gone quiet');
+    setTempUnit('C');
+    await tick();
+    const pi = within(r.getByRole('group', { name: 'Raspberry Pi 4' }));
+    await fireEvent.input(pi.getByRole('slider', { name: /Temperature/ }), { target: { value: '82' } });
+    expect(r.container.textContent).toContain('running hot');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('claude helper: reads run, a change waits for approval', async () => {
+    const r = render(ClaudeHelperDemo);
+    expect(r.container.textContent).toContain('Read: runs right away');
+    expect(r.container.textContent).toContain('Waits for your yes.');
+    await fireEvent.click(r.getByRole('button', { name: 'Approve: Delete unused Docker images on the mini PC' }));
+    expect(r.container.textContent).toContain('Freed space on the mini PC');
+    await fireEvent.click(r.getByRole('radio', { name: /reboot/ }));
+    expect(r.queryAllByRole('button', { name: /^Approve/ }).length).toBe(0);
+    expect(r.container.textContent).toContain('0x50005');
+    await fireEvent.click(r.getByRole('radio', { name: /up to date/ }));
+    expect(r.getAllByRole('button', { name: /^Approve/ }).length).toBe(2);
+    await fireEvent.click(r.getAllByRole('button', { name: /^Decline/ })[0]);
+    expect(r.container.textContent).toContain('Skipped: nothing was changed.');
+  });
+
+  // Homelab: local-first devices, sensors, history to automations (#0762)
+  it('local first: cutting the internet breaks the cloud devices; making them local fixes it', async () => {
+    const r = render(LocalFirstDemo);
+    expect(r.getByRole('heading', { level: 3 }).textContent).toBe('2 of 4 devices stopped answering');
+    await fireEvent.click(within(r.getByRole('radiogroup', { name: 'Hallway light' })).getByRole('radio', { name: 'Local' }));
+    await fireEvent.click(within(r.getByRole('radiogroup', { name: 'Thermostat' })).getByRole('radio', { name: 'Local' }));
+    expect(r.getByRole('heading', { level: 3 }).textContent).toBe('Still working: everything is local');
+    expect(r.container.textContent).toContain('Works with Home Assistant');
+    expect(r.container.querySelector('a[href="/guides/homelab-home-automation"]')).not.toBeNull();
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('sensor placement: a window-facing motion sensor warns; the hallway answers who is home', async () => {
+    const r = render(SensorPlacementDemo);
+    expect(r.getByRole('heading', { level: 3 }).textContent).toBe('1 of 7 everyday questions answered');
+    expect(r.container.textContent).toContain('face the room');
+    await fireEvent.change(r.getByRole('combobox', { name: 'Motion' }), { target: { value: 'hall' } });
+    expect(r.getByRole('heading', { level: 3 }).textContent).toBe('2 of 7 everyday questions answered');
+    expect(r.container.textContent).not.toContain('face the room');
+    expect(r.container.querySelector('a[href="/guides/esp32-c3-analog-input"]')).not.toBeNull();
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  it('history: the week shows the washer pattern; dropping sunset lights up lunchtime', async () => {
+    resetTempUnitForTest();
+    const r = render(HistoryPatternDemo);
+    expect(r.getAllByRole('heading', { level: 3 })[0].textContent).toContain('hundreds of watts');
+    await fireEvent.click(r.getByRole('radio', { name: 'Bedroom temperature' }));
+    expect(r.container.textContent).toContain(formatTemp(26, 'F'));
+    await fireEvent.click(r.getByRole('checkbox', { name: 'The sun has set' }));
+    await fireEvent.click(r.getByRole('button', { name: 'Next event' }));
+    await fireEvent.click(r.getByRole('button', { name: 'Next event' }));
+    expect(r.container.textContent).toContain('Lights on, but it’s the middle of the day.');
+    expect(r.container.textContent).toContain('On 1 time when you didn’t want it');
+    expect(r.container.textContent).toContain('Sensors set');
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
+  });
+
+  // Homelab: drive health (#0769)
+  it('drive health: pending sectors fail a hard drive and reach the phone; NVMe wear is watch; a USB case can’t tell (#0769)', async () => {
+    const r = render(DriveHealthDemo);
+    const h3 = () => r.getByRole('heading', { level: 3 }).textContent;
+    expect(h3()).toBe('Healthy');
+    await fireEvent.input(r.getByRole('slider', { name: /197 Pending sectors/ }), { target: { value: '3' } });
+    expect(h3()).toBe('Replace it now');
+    expect(r.container.textContent).toContain('197 Current_Pending_Sector is 3');
+    expect(r.container.textContent).toContain('Your phone: Drive health warning');
+    expect(r.getByRole('img').getAttribute('aria-label')).toContain('Replace it now');
+    await fireEvent.click(r.getByRole('radio', { name: 'NVMe SSD' }));
+    expect(h3()).toBe('Healthy');
+    await fireEvent.click(r.getByRole('button', { name: 'Worth watching' }));
+    expect(h3()).toBe('Watch it');
+    expect(r.container.textContent).toContain('Percentage Used:                    85%');
+    await fireEvent.click(r.getByRole('radio', { name: 'Drive in a USB case' }));
+    expect(h3()).toBe('Can’t tell');
+    expect(r.container.textContent).toContain('smartctl -d sat');
+    expect(r.container.querySelector('a[href="/guides/homelab-backups"]')).not.toBeNull();
+    expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
 });

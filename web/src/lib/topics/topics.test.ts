@@ -9,6 +9,8 @@ import SolderWireDemo from './SolderWireDemo.svelte';
 import MosfetSwitchDemo from './MosfetSwitchDemo.svelte';
 import SwitchPickerDemo from './SwitchPickerDemo.svelte';
 import PiHeatDemo from './PiHeatDemo.svelte';
+import HealthDashboardDemo from './HealthDashboardDemo.svelte';
+import HistoryPatternDemo from './HistoryPatternDemo.svelte';
 
 const demoSources = import.meta.glob('./*.svelte', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
@@ -32,7 +34,7 @@ describe('topic guides', () => {
   });
 
   it('temps flag matches content', async () => {
-    const tempDemos = new Set<unknown>([IronTempDemo, SolderWireDemo, MosfetSwitchDemo, SwitchPickerDemo, PiHeatDemo]);
+    const tempDemos = new Set<unknown>([IronTempDemo, SolderWireDemo, MosfetSwitchDemo, SwitchPickerDemo, PiHeatDemo, HealthDashboardDemo, HistoryPatternDemo]);
     for (const [slug, b] of Object.entries(TOPIC_BODIES)) {
       const prose = [b.tryIt, b.takeaway, ...b.ideas.flatMap((i) => [i.title, i.body])].some((x) => x.includes('{temp:'));
       expect(b.temps === true, slug).toBe(prose || tempDemos.has((await TOPIC_DEMOS[slug]()).default));
@@ -41,7 +43,7 @@ describe('topic guides', () => {
       .filter(([, src]) => src.includes('tempUnit.svelte'))
       .map(([k]) => k)
       .sort();
-    expect(importers).toEqual(['./IronTempDemo.svelte', './MosfetSwitchDemo.svelte', './PiHeatDemo.svelte', './SolderWireDemo.svelte', './SwitchPickerDemo.svelte']);
+    expect(importers).toEqual(['./HealthDashboardDemo.svelte', './HistoryPatternDemo.svelte', './IronTempDemo.svelte', './MosfetSwitchDemo.svelte', './PiHeatDemo.svelte', './SolderWireDemo.svelte', './SwitchPickerDemo.svelte']);
   });
 
   it('every topic has a post short enough for Bluesky with a link', () => {
@@ -50,5 +52,86 @@ describe('topic guides', () => {
 
   it('every catalog topic has a body and every body a catalog entry', () => {
     expect(Object.keys(TOPIC_BODIES).sort()).toEqual(TOPIC_GUIDES.map((g) => g.slug).sort());
+  });
+
+  it('guides give the Windows, Linux and Android way, not just the Mac one', () => {
+    const bodies = (slug: string) => TOPIC_BODIES[slug].ideas.map((i) => i.body).join(' ');
+    expect(bodies('tailscale-homelab')).toContain('PowerShell');
+    expect(bodies('homelab-always-on-server')).toContain('PowerShell on Windows');
+    expect(bodies('homelab-backups')).toContain('Déjà Dup');
+    expect(bodies('homelab-backups')).toContain('File History');
+    expect(bodies('homelab-home-automation')).toContain('Companion app for iPhone and Android');
+    expect(bodies('pi-backup-sd-card')).toContain('Win32 Disk Imager');
+  });
+
+  it('homelab-backups covers the drive rotation, a friend’s homelab and a cloud archive; immich only points at it (#0767)', () => {
+    const b = TOPIC_BODIES['homelab-backups'];
+    expect(b.ideas.map((i) => i.title)).toEqual([
+      'Three copies, two kinds, one away',
+      'Point every computer at it',
+      'Back up the homelab too',
+      'A daily, weekly and monthly rotation',
+      'Back up to a friend’s homelab',
+      'A cloud archive, the last resort',
+    ]);
+    const text = b.ideas.map((i) => i.body).join(' ');
+    for (const s of [
+      'Every night',
+      'Once a week',
+      'Once a month',
+      'storage unit',
+      'UL 125',
+      'node sharing',
+      'S3 Glacier Deep Archive',
+      'up to 12 hours, or up to 48',
+      'at least 180 days',
+      'last resort',
+      'DEEP_ARCHIVE',
+      'Time Machine on a Mac takes turns between several drives',
+      'File History',
+      'Déjà Dup',
+    ])
+      expect(text, s).toContain(s);
+    expect(text).not.toMatch(/SMART|smartctl/);
+    expect(b.takeaway).toContain('last resort');
+    const immich = TOPIC_BODIES['immich-photo-backup'];
+    expect(immich.ideas).toHaveLength(3);
+    expect(immich.ideas[2].body).toContain('The backups guide in this set covers a rotation of drives, a fireproof safe, a friend’s homelab and a cloud archive');
+    expect(immich.ideas.map((i) => i.body).join(' ')).not.toMatch(/Glacier|UL 125|rclone/);
+  });
+  it('plex-and-jellyfin shows converting a .mkv for Mac, Windows and Linux (#0766)', () => {
+    const body = TOPIC_BODIES['plex-and-jellyfin'].ideas.map((i) => i.body).join(' ');
+    for (const s of ['MPEG-4 AVC', 'MPEG-H Part 2', 'remux', 'Fast 1080p30', 'PGS', 'brew install ffmpeg', 'winget install Gyan.FFmpeg', 'sudo apt install ffmpeg', 'Flathub'])
+      expect(body).toContain(s);
+    expect(body).toContain('tens of gigabytes');
+    expect(body).toContain('a remux keeps that size');
+    expect(TOPIC_BODIES['plex-and-jellyfin'].tryIt).toContain('convert it once');
+  });
+  it('syncthing names computers only, as Syncthing’s downloads page does (#0768)', () => {
+    const b = TOPIC_BODIES['syncthing-file-sync'];
+    const g = TOPICS.find((t) => t.slug === 'syncthing-file-sync')!;
+    const text = [b.tryIt, b.takeaway, ...b.ideas.flatMap((i) => [i.title, i.body]), g.hook, g.post, demoSources['./SyncthingDemo.svelte']].join(' ');
+    expect(text).not.toMatch(/phone|android|\bios\b|synctrain|möbius|basicsync|syncthing-fork/i);
+    expect(text).toContain('macOS, Windows and Linux');
+    expect(text).toContain('Raspberry Pi');
+  });
+  it('homelab-drive-health checks drives on Mac, Windows and Linux and warns iPhone and Android; backups points at it (#0769)', () => {
+    const b = TOPIC_BODIES['homelab-drive-health'].ideas.map((i) => i.body).join(' ');
+    for (const s of [
+      'sudo apt install smartmontools',
+      'brew install smartmontools',
+      'winget install smartmontools.smartmontools',
+      'GNOME Disks',
+      'Disk Utility',
+      'Drive health for NVMe SSDs only',
+      'System Monitor shows disk space, not drive health',
+      'Companion app for iPhone and Android',
+      'Scrutiny',
+    ])
+      expect(b).toContain(s);
+    const rotation = TOPIC_BODIES['homelab-backups'].ideas.find((i) => i.title === 'A daily, weekly and monthly rotation')!;
+    expect(rotation.body.endsWith('Drives fail, and a separate guide in this set shows how to get a warning first.')).toBe(true);
+    expect(demoSources['./BackupDisasterDemo.svelte']).toContain('href="/guides/homelab-drive-health"');
+    expect(demoSources['./HealthDashboardDemo.svelte']).toContain('href="/guides/homelab-drive-health"');
   });
 });

@@ -9,13 +9,27 @@ its Bluesky post thumbnail. Filed as `#0709`.
 
 1. Give the generator the **STYLE** block below, followed by one guide's prompt.
 2. Generate a landscape image (1536×1024 or wider is fine), then make it exactly
-   **1200×630 PNG**, centre-cropped. With the stock macOS `sips`:
+   **1200×630 PNG**, centre-cropped, with the stock macOS `sips`. Read the raw
+   size first with `sips -g pixelWidth -g pixelHeight in.png`. If width ÷ height
+   is 1.905 or less (most raws, such as 1536×1024 or 1731×909), scale to 1200
+   wide, then crop:
 
        sips --resampleWidth 1200 in.png --out /tmp/w.png
        sips --cropToHeightWidth 630 1200 /tmp/w.png --out <slug>.png
 
-   This removes about a fifth of the height, top and bottom, so keep the subject
-   in the middle band (the safe area below).
+   If the raw is wider than 1200:630 (a ratio above 1.905, such as 1774×887),
+   scale to 630 high instead, then crop the same way. Scaling it to 1200 wide
+   would leave it under 630 high, and the crop then pads black bars onto the
+   top and bottom instead of cutting:
+
+       sips --resampleHeight 630 in.png --out /tmp/w.png
+       sips --cropToHeightWidth 630 1200 /tmp/w.png --out <slug>.png
+
+   Before cropping, `sips -g pixelWidth -g pixelHeight /tmp/w.png` must show at
+   least 1200 wide and 630 high. Afterwards, check there are no black padding
+   rows at the top or bottom. The crop removes up to about a fifth of the
+   height, top and bottom, so keep the subject in the middle band (the safe
+   area below).
 3. Keep the file **under 1,000,000 bytes**, which is Bluesky's thumbnail limit.
    A detailed 1200×630 PNG can go over it; `pngquant --quality 65-90` brings it
    down without visible loss. Each image's 640×336 thumbnail must also stay
@@ -59,8 +73,10 @@ Use this before every prompt:
 > captions, and no legible screen text. Where a screen or display appears, its
 > content is abstract shapes or out of focus. No logos or brand marks of any
 > kind, including Espressif, Arduino, PlatformIO, USB-IF, Bluetooth and WiFi
-> logos, the Raspberry Pi raspberry, and Volumio, Spotify and Apple marks, and
-> none on parts, tools, devices or packaging. No real people and no faces; a
+> logos, the Raspberry Pi raspberry, and Volumio, Spotify and Apple marks; the
+> Tailscale, Plex, Jellyfin, Immich, Syncthing, Home Assistant, Grafana,
+> Windows, Anthropic and Claude marks; the Zigbee, Thread and Matter marks; and none on parts, tools, devices or
+> packaging. No real people and no faces; a
 > fingertip or hand is fine. Not a product photo of any real, identifiable
 > product or its packaging; boards and tools are generic and unbranded.
 
@@ -582,3 +598,117 @@ Use the shared STYLE block. Three plain dark rectangular panels side by side acr
 - **Output:** `internal/seo/cardassets/guides/pi-rgb-matrix-power.png`, 1200×630 PNG
 
 Use the shared STYLE block. One plain dark rectangular panel in the middle band glowing an even, bright white, fed by two thick wires, one red and one black, from a plain metal-box power supply left of centre, shown whole with clear dark space between it and the left edge (no labels, stickers or warning symbols on it). A tiny bare board sits below it, joined only by a thin black ground wire. Simple and uncluttered, large dark areas, no numbers or text.
+
+## Set: Homelab
+
+### homelab-what-is-it
+
+- **Title:** A homelab is just a computer that works for you at home
+- **Hook:** No rack, no server room. An old laptop, a used mini PC, a Raspberry Pi or a Mac mini can stream your films, back up your photos and run the house. Pick one and see what it costs to leave on.
+- **Output:** `internal/seo/cardassets/guides/homelab-what-is-it.png`, 1200×630 PNG
+
+Use the shared STYLE block. Isometric line art: a single plain shelf in the middle band holding exactly four small generic, unbranded computers side by side and nothing else (no books, plants, boxes or other objects), an open old laptop, a small box-shaped mini PC, a tiny bare board and a low square desktop box, each with one small glowing green status light. Thin glowing traces run from them to a few soft icon-like shapes floating above (a film frame, a photo, a folder, a house outline), drawn as simple outlines, kept low enough to sit inside the middle band. No rack, no server cabinet, no lower shelves. Large calm dark areas, no logos or text.
+
+### homelab-always-on-server
+
+- **Title:** Setting up a cheap computer as an always-on server
+- **Hook:** A server that sleeps at night, stays off after a power cut or changes address when the router restarts isn’t much of a server. Switch each setting off and see what breaks.
+- **Output:** `internal/seo/cardassets/guides/homelab-always-on-server.png`, 1200×630 PNG
+
+Use the shared STYLE block. Moody macro photograph: a small, plain, unbranded mini PC sitting alone on a shelf at night beside a small generic home router, both well inside the frame with dark space on either side (the router ends well short of the right edge), a single steady green power light glowing on its front, one network cable between them catching green rim light. Through a dark window behind, a faint crescent moon. No plants or other props, no screen, no keyboard, no people, no logos or text.
+
+### tailscale-homelab
+
+- **Title:** Tailscale: reach your homelab from anywhere, for free
+- **Hook:** Watch your own films or check Home Assistant from your phone away from home, without opening a single port on your router. Compare port forwarding with a tailnet and see who can reach what.
+- **Output:** `internal/seo/cardassets/guides/tailscale-homelab.png`, 1200×630 PNG
+
+Use the shared STYLE block. Flat vector diagram: a simple house outline on the right holding two small generic boxes; on the left a plain phone and an open laptop with no markings. Glowing green dotted paths link all four devices into one loop that passes over the house's roof, not through its door; the door is drawn shut with a small closed padlock shape. A few faint dark dots outside the loop are not connected. No brand marks or logos of any VPN, phone or computer maker, no text.
+
+### plex-and-jellyfin
+
+- **Title:** Your own streaming service: Plex and Jellyfin side by side
+- **Hook:** Both can read the same media folder on one small computer. Plex has apps on nearly every TV; Jellyfin is free, open source and needs no account. Run both.
+- **Output:** `internal/seo/cardassets/guides/plex-and-jellyfin.png`, 1200×630 PNG
+
+Use the shared STYLE block. Isometric line-art render: a small plain box computer in the middle band with one glowing folder above it, and two thin streams of light leaving the folder in different directions, one to a plain wall-mounted TV screen on the left glowing with abstract soft shapes, one to a plain phone on the right. Large dark areas, no logos, no play-button marks, no text.
+
+### immich-photo-backup
+
+- **Title:** Your own photo backup, off the cloud
+- **Hook:** Immich backs up every phone in the house to a computer you own, with search, faces and shared albums. See how long a disk lasts for your household’s photos.
+- **Output:** `internal/seo/cardassets/guides/immich-photo-backup.png`, 1200×630 PNG
+
+Use the shared STYLE block. Moody macro photography: a stack of blank square photo prints fanning out of a plain phone lying face-up and drifting as faint glowing squares toward a small plain hard drive at the right of the middle band. Prints show only soft abstract shapes in muted greens, no faces or people. No logos or text.
+
+### syncthing-file-sync
+
+- **Title:** Syncthing: your files on every device, no cloud in the middle
+- **Hook:** Syncthing keeps a folder the same on your Mac, your Windows PC and your Raspberry Pi, directly between them. No account, no server in the middle, no monthly fee.
+- **Output:** `internal/seo/cardassets/guides/syncthing-file-sync.png`, 1200×630 PNG
+
+Use the shared STYLE block. Flat vector diagram: three plain computers, a laptop, a desktop PC and a small single-board computer, at the corners of a triangle in the middle band, joined by glowing green lines, with one small document icon travelling along a line. A faint second document icon beside one device, slightly offset, hints at a copy. No logos, no text, plenty of negative space.
+
+### homelab-backups
+
+- **Title:** Back up every computer in the house to your homelab
+- **Hook:** Three copies, two kinds of storage, one away from home. Point your Macs, Windows PCs and Linux boxes at one machine at home, then see which disasters your copies survive.
+- **Output:** `internal/seo/cardassets/guides/homelab-backups.png`, 1200×630 PNG
+
+Use the shared STYLE block. A plain unbranded laptop on the left of the middle band, with three thin glowing lines running from it: one to a small, plain box-shaped computer beside it, one to a small external drive set apart on the right, and one rising to a soft, simple cloud shape. Large dark areas, no labels, no logos or text.
+
+### homelab-home-automation
+
+- **Title:** Your homelab is the foundation for home automation
+- **Hook:** An always-on computer you control is what makes home automation local and reliable, and Home Assistant is the clear choice to run on it. Build a first automation and watch an evening play out.
+- **Output:** `internal/seo/cardassets/guides/homelab-home-automation.png`, 1200×630 PNG
+
+Use the shared STYLE block. A simple house outline in thin glowing lines across the middle band, resting on one small plain box-shaped computer drawn at its base like a foundation stone; a few small unbranded devices inside (a light bulb, a door, a small speaker) are each joined by a faint line down to it. A soft pale green-white light glows over the door. No screens with text, no logos.
+
+### homelab-grafana-health
+
+- **Title:** Is everything OK? Watching every device’s health in Grafana
+- **Hook:** Disk space, temperature, memory and whether a machine is still there. Collect them with free tools, see every machine on one dashboard, and get a phone alert before something breaks.
+- **Output:** `internal/seo/cardassets/guides/homelab-grafana-health.png`, 1200×630 PNG
+
+Use the shared STYLE block. Three small plain computers in a row in the middle band (a tiny bare board, a small box, a low flat box), each with a short soft line graph glowing above it, two in calm green and one rising into amber. A plain phone lies to one side with a single soft glowing dot on its blank screen. Plain near-black ground: no tools, workbench props, breadboards, components or decorative circuit traces. No numbers, no text, no logos.
+
+### homelab-with-claude
+
+- **Title:** Let Claude help you run your homelab
+- **Hook:** Ask in plain English which machine is low on disk or why the Pi rebooted. Claude reads logs and device states to find out, and waits for your yes before it changes anything.
+- **Output:** `internal/seo/cardassets/guides/homelab-with-claude.png`, 1200×630 PNG
+
+Use the shared STYLE block. A plain unbranded laptop in the middle band with a soft speech-bubble shape glowing above its blank screen, joined by thin lines to three small plain box-shaped computers (not laptops) to the right. The middle line stops short at a small closed two-post picket gate with a latch (a garden gate, not a logic-gate symbol), as if waiting for permission; beyond the gate the rest of that line is dim and unlit up to its computer. Plain near-black ground: no tools, workbench props, breadboards, components or decorative circuit traces. No text, no letters, no logos or marks.
+
+### homelab-local-first-devices
+
+- **Title:** Local first: smart devices that keep working when the internet doesn’t
+- **Hook:** A cloud-only light stops answering when the internet drops, and for good when its maker shuts down. Mark each device in a small house as cloud or local, cut the internet, and see what still works.
+- **Output:** `internal/seo/cardassets/guides/homelab-local-first-devices.png`, 1200×630 PNG
+
+Use the shared STYLE block. A simple house outline in thin glowing lines across the middle band, holding a small plain box-shaped computer with a short plain stick plugged into its side, joined by short bright lines to a plain bulb, a small door sensor and a plain round wall dial, all generic and unbranded. Outside the house to the right but inside the frame, a soft cloud shape hangs dim and disconnected, its single line broken. Plain near-black ground, no props. No logos or radio-standard marks, no labels, no text.
+
+### homelab-sensors-at-home
+
+- **Title:** Sensors are your automations’ eyes: what to measure at home
+- **Hook:** An automation can only react to what something measures. Place a few sensors around a small home and see which everyday questions they answer, and which spots give bad readings.
+- **Output:** `internal/seo/cardassets/guides/homelab-sensors-at-home.png`, 1200×630 PNG
+
+Use the shared STYLE block. A top-down floor plan of a small home in thin glowing lines across the middle band, four rooms, with a handful of small plain round sensor pucks placed on walls, a door frame and the floor by a sink, each giving off a soft ring of light. Rooms drawn with simple outlines only, almost no furniture. No labels, no numbers, no logos or text.
+
+### homelab-history-to-automations
+
+- **Title:** Watch first, automate second: using your homelab’s history to find what to automate
+- **Hook:** One data point makes a crude rule. Arriving home, after more than 30 minutes away, after sunset: together they make a useful one. Step through a day and see when the lights come on.
+- **Output:** `internal/seo/cardassets/guides/homelab-history-to-automations.png`, 1200×630 PNG
+
+Use the shared STYLE block. Three soft glowing line graphs stacked across the middle band, each with a regular rise and fall, and a thin vertical line of light crossing all three at one point where they line up. The graphs are bare curves: no axes, axis labels, tick marks, gridlines or numbers. To the right, well inside the frame, a small house drawn as a simple glowing line outline with one window lit in soft amber. Flat line art on a plain near-black ground: no hands, tools, breadboards, components or other props, and no city, skyline, bridge, trees or landscape. No numbers, no labels, no logos or text.
+
+### homelab-drive-health
+
+- **Title:** Drive health: a warning on your phone before a drive fails
+- **Hook:** Most drives report trouble before they die. Set a drive’s readings and see whether it is healthy, worth watching or due for replacing, and how the warning reaches your phone through Home Assistant.
+- **Output:** `internal/seo/cardassets/guides/homelab-drive-health.png`, 1200×630 PNG
+
+Use the shared STYLE block. A single plain unbranded 3.5-inch hard drive in the middle band, seen at a slight angle as crisp glowing line art, its top cover lifted to show the round platter and the read arm; a tiny cluster of specks on the platter glows soft amber. A thin glowing line runs from the drive to the right, to a plain phone lying flat with one soft amber dot on its blank screen. Plain near-black ground, large dark areas: no tools, workbench props, breadboards, components or decorative circuit traces. No numbers, no labels, no logos or text.

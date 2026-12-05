@@ -58,7 +58,7 @@
 // (test-only) reverts to the pre-#0044 behavior of accepting confirm_count
 // unverified.
 //
-// Create and Patch run CampaignDrafts (#0759), which the v1 draft operations
+// Create and Patch run CampaignDrafts (#0772), which the v1 draft operations
 // share.
 package handlers
 
@@ -96,7 +96,7 @@ type campaignStore interface {
 }
 
 // campaignDraftStore is the part of campaignStore the draft writers need
-// (#0759): no Send, Cancel, Resume or Delete. CampaignDrafts holds only
+// (#0772): no Send, Cancel, Resume or Delete. CampaignDrafts holds only
 // this, so the v1 operations built on it cannot reach a send path
 // (v1_newsletter_guard_test.go).
 type campaignDraftStore interface {
@@ -241,7 +241,7 @@ type AdminCampaignsHandler struct {
 	// upcomingEvents serves /admin/campaigns/{id}/upcoming-events; nil omits
 	// the route. Set with SetUpcomingEvents (#0643).
 	upcomingEvents *AdminNewsletterEventsHandler
-	// drafts runs Create and Patch (#0759), shared with the v1 draft
+	// drafts runs Create and Patch (#0772), shared with the v1 draft
 	// operations.
 	drafts *CampaignDrafts
 }
@@ -493,10 +493,10 @@ func (h *AdminCampaignsHandler) Patch(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, toCampaignView(updated))
 }
 
-// ── CampaignDrafts: the transport-free create/patch (#0759) ─────────────────
+// ── CampaignDrafts: the transport-free create/patch (#0772) ─────────────────
 
 // CampaignDrafts creates and edits campaigns without the transport
-// (#0759): validation, the store write and the audit row. POST/PATCH
+// (#0772): validation, the store write and the audit row. POST/PATCH
 // /admin/campaigns and the v1 create_newsletter_draft and
 // update_newsletter_draft operations all run it, so they cannot drift.
 type CampaignDrafts struct {
@@ -520,7 +520,7 @@ type campaignFieldError struct {
 
 func (e *campaignFieldError) Error() string { return e.Message }
 
-// campaignErrInfo is the one table of campaign create/patch errors (#0759):
+// campaignErrInfo is the one table of campaign create/patch errors (#0772):
 // the status, field and message for err. The admin routes write status and
 // message; the v1 operations turn it into the error envelope
 // (campaignAPIError). Anything unrecognised is a 500.
