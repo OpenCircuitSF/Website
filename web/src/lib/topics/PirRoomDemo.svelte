@@ -60,7 +60,9 @@
 
   <figure>
     <svg viewBox="0 0 440 170" role="img" aria-label="{v.title}. {v.detail}">
-      <path class="fan" d={fan} />
+      <defs><clipPath id="pir-room-clip"><rect x="0" y="0" width="440" height="118" /></clipPath></defs>
+      <path class="fan" d={fan} clip-path="url(#pir-room-clip)" />
+      <line class="axis" x1="0" y1="118" x2="440" y2="118" />
       <circle class="dome" cx={SX} cy={SY} r="8" />
       {#each SCENES as sc (sc.id)}
         {#if on.includes(sc.id)}

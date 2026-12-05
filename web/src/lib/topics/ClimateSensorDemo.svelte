@@ -17,7 +17,7 @@
   const unit = $derived(tempUnit.value);
   const ft = (c: number) => formatTemp(c, tempUnit.value);
   const placementLabel = $derived(PLACEMENTS.find((p) => p.id === placement)!.label.toLowerCase());
-  const sensorX = $derived(placement === 'touching' ? 150 : placement === 'beside' ? 210 : 340);
+  const sensorX = $derived(placement === 'touching' ? 131 : placement === 'beside' ? 210 : 340);
   const heat = $derived(0.2 + boardHeatC('touching', wifi) / 3.75);
   const svgLabel = $derived(
     `${s.label} ${placementLabel}${wifi ? ', WiFi on' : ''}: reads ${ft(r.tempC)} and ${Math.round(r.rh)}% in a room at ${ft(roomC)} and ${rh}%.`,
@@ -75,7 +75,7 @@
     <p>Reads {ft(r.tempC)} and {Math.round(r.rh)}% humidity{r.pressureHpa !== null ? `, ${r.pressureHpa} hPa` : ''}.</p>
     {#if r.extraC > 0}
       <p>
-        That is {formatDelta(r.extraC, unit)} warm and {Math.round(rh - r.rh)}% too dry, {r.verdict === 'good' ? 'within' : 'more than'} the sensor’s own error
+        That is {formatDelta(r.extraC, unit)} too warm and {Math.round(rh - r.rh)}% too dry, {r.verdict === 'good' ? 'within' : 'more than'} the sensor’s own error
         of {formatDelta(s.tempAccC, unit)}.
       </p>
     {/if}
