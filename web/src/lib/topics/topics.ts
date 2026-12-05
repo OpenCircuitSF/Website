@@ -1490,7 +1490,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: "Why some presses say UNKNOWN",
-        body: "UNKNOWN means the pulses arrived but matched no protocol the library knows. Usually part of the frame was lost: the remote is too far away, it flashes at 36, 40 or 56 kHz so a 38 kHz receiver hears it only up close, or sunlight or a noisy supply broke up the start of the frame. Move closer, use a receiver for the remote’s frequency, or add the datasheet’s 100 Ω in series with the receiver’s VCC and a 0.1 µF capacitor from VCC to GND beside it. An air conditioner’s remote sends its whole state, over 100 bits, on every press; IRremote reports it as PulseDistance instead of a name, and on an ESP32 its buffer is already big enough.",
+        body: "UNKNOWN means the pulses arrived but matched no protocol the library knows. Usually part of the frame was lost: the remote is too far away, it flashes at 36 or 40 kHz so a 38 kHz receiver hears it only up close (one at 56 kHz not at all), or sunlight or a noisy supply broke up the start of the frame. Move closer, use a receiver for the remote’s frequency, or add the datasheet’s 100 Ω in series with the receiver’s VCC and a 0.1 µF capacitor from VCC to GND beside it. An air conditioner’s remote sends its whole state, over 100 bits, on every press; IRremote reports it as PulseDistance instead of a name, and on an ESP32 its buffer is already big enough.",
       },
       {
         title: "Make a button do something",

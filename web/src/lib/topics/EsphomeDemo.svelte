@@ -48,7 +48,7 @@
 
   {#if s.kind === 'gpio'}
     <div class="group">
-      <button type="button" aria-pressed={active} onclick={() => (active = !active)}>{active ? s.undo : s.action}</button>
+      <button type="button" class:on={active} onclick={() => (active = !active)}>{active ? s.undo : s.action}</button>
       <label><input type="checkbox" bind:checked={inverted} /> inverted: true</label>
     </div>
   {:else}
@@ -117,7 +117,7 @@
     color: var(--text);
     cursor: pointer;
   }
-  button[aria-pressed='true'] {
+  button.on {
     background: var(--accent);
     border-color: var(--accent);
     color: var(--accent-text);
