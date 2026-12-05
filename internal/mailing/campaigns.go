@@ -127,6 +127,11 @@ var (
 	// criterion: "a campaign can only be edited while draft or scheduled").
 	ErrCampaignNotEditable = errors.New("mailing: campaign can only be edited while draft or scheduled")
 
+	// ErrCampaignNotDraft is returned by Update when CampaignUpdate.DraftOnly
+	// is set and the locked row is not a draft. #0759's v1
+	// update_newsletter_draft sets DraftOnly and gets this error.
+	ErrCampaignNotDraft = errors.New("mailing: campaign can only be changed through the API while it is a draft")
+
 	// ErrIllegalStatusTransition is returned by Send/Cancel when the
 	// campaign's current status is not a legal source for that transition.
 	ErrIllegalStatusTransition = errors.New("mailing: illegal campaign status transition")
@@ -317,6 +322,10 @@ type CampaignUpdate struct {
 	// that merges-then-calls-Update without touching the slug field never
 	// has to special-case it.
 	Slug string
+	// DraftOnly, when true, makes Update refuse with ErrCampaignNotDraft
+	// unless the locked row is draft (#0759). The v1 API sets it; the admin
+	// editor leaves it false, so it can still edit a scheduled campaign.
+	DraftOnly bool
 }
 
 // CampaignStore is the data-access layer over email_campaigns and
@@ -655,6 +664,9 @@ func (s *CampaignStore) Update(ctx context.Context, id int64, in CampaignUpdate)
 		return Campaign{}, fmt.Errorf("mailing: locking campaign %d: %w", id, err)
 	}
 
+	if in.DraftOnly && current.Status != CampaignStatusDraft {
+		return Campaign{}, ErrCampaignNotDraft
+	}
 	if current.Status != CampaignStatusDraft && current.Status != CampaignStatusScheduled {
 		return Campaign{}, ErrCampaignNotEditable
 	}

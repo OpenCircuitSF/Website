@@ -15,6 +15,8 @@ export const SCOPE_OUTREACH_READ = 'outreach:read';
 export const SCOPE_OUTREACH_WRITE = 'outreach:write';
 export const SCOPE_MEDIA_READ = 'media:read';
 export const SCOPE_MEDIA_WRITE = 'media:write';
+export const SCOPE_NEWSLETTER_READ = 'newsletter:read';
+export const SCOPE_NEWSLETTER_WRITE = 'newsletter:write';
 
 export interface ScopeGroup {
   resource: string;
@@ -52,6 +54,13 @@ export const SCOPE_GROUPS: ScopeGroup[] = [
     scopes: [
       { scope: SCOPE_MEDIA_READ, label: 'Read media' },
       { scope: SCOPE_MEDIA_WRITE, label: 'Write media' },
+    ],
+  },
+  {
+    resource: 'Newsletter',
+    scopes: [
+      { scope: SCOPE_NEWSLETTER_READ, label: 'Read newsletter campaigns' },
+      { scope: SCOPE_NEWSLETTER_WRITE, label: 'Write newsletter drafts' },
     ],
   },
 ];

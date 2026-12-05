@@ -55,9 +55,14 @@ const (
 	ScopeMediaRead = "media:read"
 	// ScopeMediaWrite lets a token upload and change media (#0696).
 	ScopeMediaWrite = "media:write"
+	// ScopeNewsletterRead lets a token read newsletter campaigns (#0759).
+	ScopeNewsletterRead = "newsletter:read"
+	// ScopeNewsletterWrite lets a token create and edit newsletter drafts,
+	// never send them (#0759).
+	ScopeNewsletterWrite = "newsletter:write"
 )
 
-// KnownScopes is every scope a token may carry. the latest scopes migration's (000056)
+// KnownScopes is every scope a token may carry. the latest scopes migration's (000064)
 // api_tokens_scopes_check array must hold exactly this set (internal/db's
 // TestAPITokenScopesMatchMigration).
 var KnownScopes = []string{
@@ -72,6 +77,8 @@ var KnownScopes = []string{
 	ScopeOutreachWrite,
 	ScopeMediaRead,
 	ScopeMediaWrite,
+	ScopeNewsletterRead,
+	ScopeNewsletterWrite,
 }
 
 var (

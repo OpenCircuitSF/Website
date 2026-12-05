@@ -763,3 +763,44 @@ func TestCampaignStore_Delete_NotFound(t *testing.T) {
 		t.Fatalf("err = %v, want ErrCampaignNotFound", err)
 	}
 }
+
+// TestCampaignStore_Update_DraftOnly pins #0759's DraftOnly flag: the v1 API
+// may change a draft only, while the admin path (DraftOnly false) still
+// edits a scheduled campaign.
+func TestCampaignStore_Update_DraftOnly(t *testing.T) {
+	pool := testPool(t)
+	store := NewCampaignStore(pool)
+	ctx := context.Background()
+	c, err := store.Create(ctx, CampaignInput{
+		Name: uniqueCampaignName(t), Subject: "draft subject", BodyMD: "body", AudienceMode: AudienceAll,
+	})
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	cleanupCampaign(t, pool, c.ID)
+
+	upd := func(subject string, draftOnly bool) (Campaign, error) {
+		return store.Update(ctx, c.ID, CampaignUpdate{
+			Name: c.Name, Subject: subject, BodyMD: "body", AudienceMode: AudienceAll, DraftOnly: draftOnly,
+		})
+	}
+	if _, err := upd("edited draft", true); err != nil {
+		t.Fatalf("DraftOnly update of a draft: %v", err)
+	}
+	if _, err := store.Send(ctx, c.ID, time.Now().Add(24*time.Hour)); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	if _, err := upd("refused", true); !errors.Is(err, ErrCampaignNotDraft) {
+		t.Fatalf("DraftOnly update of a scheduled campaign = %v, want ErrCampaignNotDraft", err)
+	}
+	got, err := store.GetByID(ctx, c.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Subject != "edited draft" {
+		t.Errorf("subject after refused update = %q, want unchanged", got.Subject)
+	}
+	if _, err := upd("admin edit", false); err != nil {
+		t.Errorf("admin (DraftOnly false) update of a scheduled campaign: %v", err)
+	}
+}

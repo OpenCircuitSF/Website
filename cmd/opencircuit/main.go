@@ -505,6 +505,7 @@ func servePostgres(cfg *config.Config) error {
 			Workshops: adminWorkshopsH, Venues: venuesStore, EventTypes: eventTypesStore, Interests: interestsStore,
 			Cadence: eventCadenceH, Outreach: adminOutreachH, Media: mediaV1,
 			Subscribers: subscribersStore,
+			Campaigns:   handlers.NewCampaignDrafts(campaignsStore, auditLogger),
 		},
 	))
 

@@ -47,7 +47,7 @@ describe('apiTokens (#0652)', () => {
 
 describe('apiTokens v2 (#0674)', () => {
   const now = new Date('2026-11-15T12:00:00Z');
-  it('knows the eleven scopes the server knows', () => {
+  it('knows the thirteen scopes the server knows', () => {
     expect(KNOWN_SCOPES).toEqual([
       'engagement:read',
       'guides:read',
@@ -60,6 +60,8 @@ describe('apiTokens v2 (#0674)', () => {
       'outreach:write',
       'media:read',
       'media:write',
+      'newsletter:read',
+      'newsletter:write',
     ]);
   });
   // #0682: internal/db's TestAPITokenScopesMatchWeb ties the SCOPE_*

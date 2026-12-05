@@ -133,6 +133,8 @@ describe('ApiTokens (#0652)', () => {
           'outreach:write',
           'media:read',
           'media:write',
+          'newsletter:read',
+          'newsletter:write',
         ],
         null,
       ),

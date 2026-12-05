@@ -26,7 +26,7 @@ needs an Agent API key and runs the site; sections 1 to 7 below are about it.
 Follow [`api.md` → Creating a key](api.md#creating-a-key). For an agent:
 
 - **Scopes.** Choose **Agent (every scope)**, which ticks every scope,
-  `outreach:*`, `media:*` and `engagement:read` included. For an agent that
+  `outreach:*`, `media:*`, `newsletter:*` and `engagement:read` included. For an agent that
   should only look, choose **Read-only**, which ticks every `:read` scope.
   Home Assistant keeps its own key.
 - **One key per client.** Use separate keys for your laptop's Claude Code,
@@ -197,6 +197,10 @@ for DESTRUCTIVE, and `readOnlyHint` for every read.
 | | `get_post_performance` | | `engagement:read` | |
 | Mailing list | `get_subscriber_summary` | | `engagement:read` | |
 | | `get_subscriber_growth` | | `engagement:read` | |
+| Newsletter | `list_newsletter_campaigns` | | `newsletter:read` | |
+| | `get_newsletter_campaign` | | `newsletter:read` | |
+| | `create_newsletter_draft` | | `newsletter:write` | yes |
+| | `update_newsletter_draft` | | `newsletter:write` | |
 
 A post sent to Bluesky or Mastodon also appears on the website's Feed
 (`#0750`). `list_guide_posts`, `list_standalone_posts` and
@@ -210,8 +214,8 @@ the field and fix the call.
 
 ### `idempotency_key` on create tools
 
-`create_guide_posts`, `create_standalone_posts`, `create_event` and
-`duplicate_event` (among others) take an optional
+`create_guide_posts`, `create_standalone_posts`, `create_event`,
+`duplicate_event` and `create_newsletter_draft` (among others) take an optional
 `idempotency_key` argument, 1 to 255 printable ASCII characters. It is MCP's
 version of REST's `Idempotency-Key`.
 
@@ -422,6 +426,16 @@ depth, use `get_outreach_results`.
 dates from `outreach_timeline`, call `get_subscriber_growth {"bucket": "day",
 "since": …}` around them, and compare `new` in the days after against the
 days before. Never ask for addresses: the tools have none.
+
+### J. Draft a newsletter
+
+`list_interests` gives the topic ids for `interest_ids`. Then
+`create_newsletter_draft` with `name`, `subject`, `body_md`, an audience and
+an `idempotency_key` such as `newsletter-2026-12-winter-workshops`; revise it
+with `update_newsletter_draft`; and give the user the result's `admin_url`.
+Sending happens only in the admin: no tool sends, schedules, test-sends or
+deletes a newsletter, and once the user schedules it the draft can no longer
+be changed from here.
 
 ## 7. More than one agent on one machine
 

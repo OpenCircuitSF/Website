@@ -57,6 +57,9 @@
 // writeError, never the preflight {"unmet":[...]} shape. A nil h.audience
 // (test-only) reverts to the pre-#0044 behavior of accepting confirm_count
 // unverified.
+//
+// Create and Patch run CampaignDrafts (#0759), which the v1 draft operations
+// share.
 package handlers
 
 import (
@@ -68,6 +71,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/brennanMKE/OpenCircuitSF/internal/api"
 	"github.com/brennanMKE/OpenCircuitSF/internal/audit"
 	"github.com/brennanMKE/OpenCircuitSF/internal/mailing"
 	"github.com/brennanMKE/OpenCircuitSF/internal/middleware"
@@ -76,10 +80,7 @@ import (
 // campaignStore is the behavior AdminCampaignsHandler needs from the data
 // layer. *mailing.CampaignStore (#0041) satisfies it.
 type campaignStore interface {
-	List(ctx context.Context) ([]mailing.Campaign, error)
-	GetByID(ctx context.Context, id int64) (mailing.Campaign, error)
-	Create(ctx context.Context, in mailing.CampaignInput) (mailing.Campaign, error)
-	Update(ctx context.Context, id int64, in mailing.CampaignUpdate) (mailing.Campaign, error)
+	campaignDraftStore
 	Send(ctx context.Context, id int64, scheduledAt time.Time) (mailing.Campaign, error)
 	Cancel(ctx context.Context, id int64) (mailing.Campaign, error)
 	// Resume is #0124's circuit-breaker recovery path:
@@ -92,6 +93,17 @@ type campaignStore interface {
 	// that boundary is drawn exactly where Update's slug-editability gate
 	// already is.
 	Delete(ctx context.Context, id int64) error
+}
+
+// campaignDraftStore is the part of campaignStore the draft writers need
+// (#0759): no Send, Cancel, Resume or Delete. CampaignDrafts holds only
+// this, so the v1 operations built on it cannot reach a send path
+// (v1_newsletter_guard_test.go).
+type campaignDraftStore interface {
+	List(ctx context.Context) ([]mailing.Campaign, error)
+	GetByID(ctx context.Context, id int64) (mailing.Campaign, error)
+	Create(ctx context.Context, in mailing.CampaignInput) (mailing.Campaign, error)
+	Update(ctx context.Context, id int64, in mailing.CampaignUpdate) (mailing.Campaign, error)
 }
 
 // campaignPreflightFailure mirrors the eventual shape of #0045's
@@ -229,6 +241,9 @@ type AdminCampaignsHandler struct {
 	// upcomingEvents serves /admin/campaigns/{id}/upcoming-events; nil omits
 	// the route. Set with SetUpcomingEvents (#0643).
 	upcomingEvents *AdminNewsletterEventsHandler
+	// drafts runs Create and Patch (#0759), shared with the v1 draft
+	// operations.
+	drafts *CampaignDrafts
 }
 
 // NewAdminCampaignsHandler constructs an AdminCampaignsHandler. A nil
@@ -241,7 +256,7 @@ type AdminCampaignsHandler struct {
 // passes a real *mailing.AudienceStore; nil exists only for tests that don't
 // exercise Send's confirm_count path.
 func NewAdminCampaignsHandler(store campaignStore, preflight campaignPreflightChecker, audience campaignAudienceCounter, auditor *audit.Logger) *AdminCampaignsHandler {
-	return &AdminCampaignsHandler{store: store, preflight: preflight, audience: audience, auditor: auditor}
+	return &AdminCampaignsHandler{store: store, preflight: preflight, audience: audience, auditor: auditor, drafts: NewCampaignDrafts(store, auditor)}
 }
 
 // ── Response shapes ──────────────────────────────────────────────────────────
@@ -402,84 +417,12 @@ func (h *AdminCampaignsHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	name := strings.TrimSpace(req.Name)
-	if name == "" {
-		writeError(w, http.StatusBadRequest, "name is required")
-		return
-	}
-	subject := strings.TrimSpace(req.Subject)
-	if subject == "" {
-		writeError(w, http.StatusBadRequest, "subject is required")
-		return
-	}
-	if strings.TrimSpace(req.BodyMD) == "" {
-		writeError(w, http.StatusBadRequest, "body_md is required")
-		return
-	}
-	mode := req.AudienceMode
-	if mode == "" {
-		mode = mailing.AudienceAnyOf
-	}
-	preheader := normalizeOptionalCampaignField(req.Preheader)
-
-	// #0405: absent (nil) leaves NewsletterMonth nil, so Create's slug
-	// minting is unchanged (subject-derived) — see createCampaignRequest's
-	// NewsletterMonth doc comment.
-	var newsletterMonth *mailing.NewsletterMonth
-	if req.NewsletterMonth != nil {
-		nm, parseErr := mailing.ParseNewsletterMonth(strings.TrimSpace(*req.NewsletterMonth))
-		if parseErr != nil {
-			writeError(w, http.StatusBadRequest, "newsletter_month must be YYYY-MM")
-			return
-		}
-		newsletterMonth = &nm
-	}
-
 	actorID := actor.ID
-	created, err := h.store.Create(r.Context(), mailing.CampaignInput{
-		Name:            name,
-		Subject:         subject,
-		Preheader:       preheader,
-		BodyMD:          req.BodyMD,
-		AudienceMode:    mode,
-		InterestIDs:     req.InterestIDs,
-		CreatedBy:       &actorID,
-		NewsletterMonth: newsletterMonth,
-	})
-	switch {
-	case err == nil:
-	case errors.Is(err, mailing.ErrUnknownAudienceMode), errors.Is(err, mailing.ErrCampaignInterestsRequired):
-		writeError(w, http.StatusBadRequest, campaignAudienceErrorMessage(err))
-		return
-	case errors.Is(err, mailing.ErrCampaignInterestNotFound):
-		writeError(w, http.StatusBadRequest, "one or more interest ids do not exist")
-		return
-	case errors.Is(err, mailing.ErrInvalidNewsletterMonth):
-		writeError(w, http.StatusBadRequest, "newsletter_month must be YYYY-MM")
-		return
-	default:
-		writeError(w, http.StatusInternalServerError, "internal server error")
+	created, err := h.drafts.create(r.Context(), clientIP(r), &actorID, req)
+	if err != nil {
+		writeCampaignError(w, err)
 		return
 	}
-
-	if h.auditor != nil {
-		actorID := actor.ID
-		targetID := created.ID
-		h.auditor.Record(r.Context(), audit.Entry{
-			ActorID:    &actorID,
-			Action:     audit.ActionEmailCampaignCreated,
-			TargetType: audit.TargetEmailCampaign,
-			TargetID:   &targetID,
-			Metadata: map[string]any{
-				"name":          created.Name,
-				"subject":       created.Subject,
-				"audience_mode": created.AudienceMode,
-				"interest_ids":  created.InterestIDs,
-			},
-			IP: clientIP(r),
-		})
-	}
-
 	writeJSON(w, http.StatusCreated, toCampaignView(created))
 }
 
@@ -535,29 +478,168 @@ func (h *AdminCampaignsHandler) Patch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	current, err := h.store.GetByID(r.Context(), id)
-	switch {
-	case err == nil:
-	case errors.Is(err, mailing.ErrCampaignNotFound):
-		writeError(w, http.StatusNotFound, "campaign not found")
-		return
-	default:
-		writeError(w, http.StatusInternalServerError, "internal server error")
-		return
-	}
-
 	var req patchCampaignRequest
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
 
+	actorID := actor.ID
+	updated, err := h.drafts.patch(r.Context(), clientIP(r), &actorID, id, req, false)
+	if err != nil {
+		writeCampaignError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toCampaignView(updated))
+}
+
+// ── CampaignDrafts: the transport-free create/patch (#0759) ─────────────────
+
+// CampaignDrafts creates and edits campaigns without the transport
+// (#0759): validation, the store write and the audit row. POST/PATCH
+// /admin/campaigns and the v1 create_newsletter_draft and
+// update_newsletter_draft operations all run it, so they cannot drift.
+type CampaignDrafts struct {
+	store   campaignDraftStore
+	auditor *audit.Logger
+}
+
+// NewCampaignDrafts constructs a CampaignDrafts. A nil auditor disables
+// audit writes.
+func NewCampaignDrafts(store campaignDraftStore, auditor *audit.Logger) *CampaignDrafts {
+	return &CampaignDrafts{store: store, auditor: auditor}
+}
+
+// campaignFieldError is a validation failure found before the store is
+// called: the status, the JSON field it is about, and the admin's message.
+type campaignFieldError struct {
+	Status  int
+	Field   string
+	Message string
+}
+
+func (e *campaignFieldError) Error() string { return e.Message }
+
+// campaignErrInfo is the one table of campaign create/patch errors (#0759):
+// the status, field and message for err. The admin routes write status and
+// message; the v1 operations turn it into the error envelope
+// (campaignAPIError). Anything unrecognised is a 500.
+func campaignErrInfo(err error) (status int, field, msg string) {
+	var fe *campaignFieldError
+	switch {
+	case errors.As(err, &fe):
+		return fe.Status, fe.Field, fe.Message
+	case errors.Is(err, mailing.ErrCampaignNotFound):
+		return http.StatusNotFound, "", "campaign not found"
+	case errors.Is(err, mailing.ErrCampaignNotEditable):
+		return http.StatusConflict, "", "a campaign can only be edited while draft or scheduled"
+	case errors.Is(err, mailing.ErrCampaignNotDraft):
+		return http.StatusConflict, "", "only a draft can be changed through the API; review and send it in the admin"
+	case errors.Is(err, mailing.ErrCampaignSlugNotEditable):
+		return http.StatusConflict, "slug", "a campaign slug can only be changed while it is a draft"
+	case errors.Is(err, mailing.ErrCampaignSlugTaken):
+		return http.StatusConflict, "slug", "that slug is already in use"
+	case errors.Is(err, mailing.ErrUnknownAudienceMode):
+		return http.StatusBadRequest, "audience_mode", campaignAudienceErrorMessage(err)
+	case errors.Is(err, mailing.ErrCampaignInterestsRequired):
+		return http.StatusBadRequest, "interest_ids", campaignAudienceErrorMessage(err)
+	case errors.Is(err, mailing.ErrCampaignInterestNotFound):
+		return http.StatusBadRequest, "interest_ids", "one or more interest ids do not exist"
+	case errors.Is(err, mailing.ErrInvalidNewsletterMonth):
+		return http.StatusBadRequest, "newsletter_month", "newsletter_month must be YYYY-MM"
+	}
+	return http.StatusInternalServerError, "", "internal server error"
+}
+
+// writeCampaignError writes err as the admin routes always have.
+func writeCampaignError(w http.ResponseWriter, err error) {
+	status, _, msg := campaignErrInfo(err)
+	writeError(w, status, msg)
+}
+
+// create validates req and creates a draft campaign. Always creates in
+// status='draft' (mailing.CampaignStore.Create's own contract).
+// audience_mode defaults to "any_of" when omitted, matching migration
+// 000017's column default. actorID is nil for an API token; the column is
+// nullable.
+func (d *CampaignDrafts) create(ctx context.Context, ip string, actorID *int64, req createCampaignRequest) (mailing.Campaign, error) {
+	name := strings.TrimSpace(req.Name)
+	if name == "" {
+		return mailing.Campaign{}, &campaignFieldError{http.StatusBadRequest, "name", "name is required"}
+	}
+	subject := strings.TrimSpace(req.Subject)
+	if subject == "" {
+		return mailing.Campaign{}, &campaignFieldError{http.StatusBadRequest, "subject", "subject is required"}
+	}
+	if strings.TrimSpace(req.BodyMD) == "" {
+		return mailing.Campaign{}, &campaignFieldError{http.StatusBadRequest, "body_md", "body_md is required"}
+	}
+	mode := req.AudienceMode
+	if mode == "" {
+		mode = mailing.AudienceAnyOf
+	}
+	preheader := normalizeOptionalCampaignField(req.Preheader)
+
+	// #0405: absent (nil) leaves NewsletterMonth nil, so Create's slug
+	// minting is unchanged (subject-derived) — see createCampaignRequest's
+	// NewsletterMonth doc comment.
+	var newsletterMonth *mailing.NewsletterMonth
+	if req.NewsletterMonth != nil {
+		nm, parseErr := mailing.ParseNewsletterMonth(strings.TrimSpace(*req.NewsletterMonth))
+		if parseErr != nil {
+			return mailing.Campaign{}, &campaignFieldError{http.StatusBadRequest, "newsletter_month", "newsletter_month must be YYYY-MM"}
+		}
+		newsletterMonth = &nm
+	}
+
+	created, err := d.store.Create(ctx, mailing.CampaignInput{
+		Name:            name,
+		Subject:         subject,
+		Preheader:       preheader,
+		BodyMD:          req.BodyMD,
+		AudienceMode:    mode,
+		InterestIDs:     req.InterestIDs,
+		CreatedBy:       actorID,
+		NewsletterMonth: newsletterMonth,
+	})
+	if err != nil {
+		return mailing.Campaign{}, err
+	}
+
+	d.record(ctx, ip, created.ID, audit.Entry{
+		ActorID: actorID,
+		Action:  audit.ActionEmailCampaignCreated,
+		Metadata: map[string]any{
+			"name":          created.Name,
+			"subject":       created.Subject,
+			"audience_mode": created.AudienceMode,
+			"interest_ids":  created.InterestIDs,
+		},
+	})
+	return created, nil
+}
+
+// patch loads the current row, merges the provided fields onto it, and
+// calls Update with the full merged value — mirrors
+// AdminInterestsHandler.Patch's own merge-then-call-Update shape. Refused
+// (mailing.ErrCampaignNotEditable) unless the campaign is currently draft or
+// scheduled; with draftOnly (the v1 API), refused
+// (mailing.ErrCampaignNotDraft) unless it is a draft.
+func (d *CampaignDrafts) patch(ctx context.Context, ip string, actorID *int64, id int64, req patchCampaignRequest, draftOnly bool) (mailing.Campaign, error) {
+	current, err := d.store.GetByID(ctx, id)
+	if err != nil {
+		return mailing.Campaign{}, err
+	}
+	// A fast refusal; the store re-checks under its row lock.
+	if draftOnly && current.Status != mailing.CampaignStatusDraft {
+		return mailing.Campaign{}, mailing.ErrCampaignNotDraft
+	}
+
 	name := current.Name
 	if req.Name != nil {
 		trimmed := strings.TrimSpace(*req.Name)
 		if trimmed == "" {
-			writeError(w, http.StatusBadRequest, "name cannot be empty")
-			return
+			return mailing.Campaign{}, &campaignFieldError{http.StatusBadRequest, "name", "name cannot be empty"}
 		}
 		name = trimmed
 	}
@@ -565,8 +647,7 @@ func (h *AdminCampaignsHandler) Patch(w http.ResponseWriter, r *http.Request) {
 	if req.Subject != nil {
 		trimmed := strings.TrimSpace(*req.Subject)
 		if trimmed == "" {
-			writeError(w, http.StatusBadRequest, "subject cannot be empty")
-			return
+			return mailing.Campaign{}, &campaignFieldError{http.StatusBadRequest, "subject", "subject cannot be empty"}
 		}
 		subject = trimmed
 	}
@@ -577,8 +658,7 @@ func (h *AdminCampaignsHandler) Patch(w http.ResponseWriter, r *http.Request) {
 	bodyMD := current.BodyMD
 	if req.BodyMD != nil {
 		if strings.TrimSpace(*req.BodyMD) == "" {
-			writeError(w, http.StatusBadRequest, "body_md cannot be empty")
-			return
+			return mailing.Campaign{}, &campaignFieldError{http.StatusBadRequest, "body_md", "body_md cannot be empty"}
 		}
 		bodyMD = *req.BodyMD
 	}
@@ -594,13 +674,12 @@ func (h *AdminCampaignsHandler) Patch(w http.ResponseWriter, r *http.Request) {
 	if req.Slug != nil {
 		trimmed := strings.TrimSpace(*req.Slug)
 		if trimmed == "" {
-			writeError(w, http.StatusBadRequest, "slug cannot be empty")
-			return
+			return mailing.Campaign{}, &campaignFieldError{http.StatusBadRequest, "slug", "slug cannot be empty"}
 		}
 		slug = trimmed
 	}
 
-	updated, err := h.store.Update(r.Context(), id, mailing.CampaignUpdate{
+	updated, err := d.store.Update(ctx, id, mailing.CampaignUpdate{
 		Name:         name,
 		Subject:      subject,
 		Preheader:    preheader,
@@ -608,53 +687,40 @@ func (h *AdminCampaignsHandler) Patch(w http.ResponseWriter, r *http.Request) {
 		AudienceMode: audienceMode,
 		InterestIDs:  interestIDs,
 		Slug:         slug,
+		DraftOnly:    draftOnly,
 	})
-	switch {
-	case err == nil:
-	case errors.Is(err, mailing.ErrCampaignNotFound):
-		writeError(w, http.StatusNotFound, "campaign not found")
-		return
-	case errors.Is(err, mailing.ErrCampaignNotEditable):
-		writeError(w, http.StatusConflict, "a campaign can only be edited while draft or scheduled")
-		return
-	case errors.Is(err, mailing.ErrCampaignSlugNotEditable):
-		writeError(w, http.StatusConflict, "a campaign slug can only be changed while it is a draft")
-		return
-	case errors.Is(err, mailing.ErrCampaignSlugTaken):
-		writeError(w, http.StatusConflict, "that slug is already in use")
-		return
-	case errors.Is(err, mailing.ErrUnknownAudienceMode), errors.Is(err, mailing.ErrCampaignInterestsRequired):
-		writeError(w, http.StatusBadRequest, campaignAudienceErrorMessage(err))
-		return
-	case errors.Is(err, mailing.ErrCampaignInterestNotFound):
-		writeError(w, http.StatusBadRequest, "one or more interest ids do not exist")
-		return
-	default:
-		writeError(w, http.StatusInternalServerError, "internal server error")
-		return
+	if err != nil {
+		return mailing.Campaign{}, err
 	}
 
-	if h.auditor != nil {
-		actorID := actor.ID
-		targetID := updated.ID
-		h.auditor.Record(r.Context(), audit.Entry{
-			ActorID:    &actorID,
-			Action:     audit.ActionEmailCampaignUpdated,
-			TargetType: audit.TargetEmailCampaign,
-			TargetID:   &targetID,
-			Metadata: map[string]any{
-				"old_subject":       current.Subject,
-				"new_subject":       updated.Subject,
-				"old_audience_mode": current.AudienceMode,
-				"new_audience_mode": updated.AudienceMode,
-				"old_interest_ids":  current.InterestIDs,
-				"new_interest_ids":  updated.InterestIDs,
-			},
-			IP: clientIP(r),
-		})
-	}
+	d.record(ctx, ip, updated.ID, audit.Entry{
+		ActorID: actorID,
+		Action:  audit.ActionEmailCampaignUpdated,
+		Metadata: map[string]any{
+			"old_subject":       current.Subject,
+			"new_subject":       updated.Subject,
+			"old_audience_mode": current.AudienceMode,
+			"new_audience_mode": updated.AudienceMode,
+			"old_interest_ids":  current.InterestIDs,
+			"new_interest_ids":  updated.InterestIDs,
+		},
+	})
+	return updated, nil
+}
 
-	writeJSON(w, http.StatusOK, toCampaignView(updated))
+// record writes one campaign audit row, attributed to the API token when
+// the call came through /api/v1 or MCP (a no-op for a session).
+func (d *CampaignDrafts) record(ctx context.Context, ip string, id int64, e audit.Entry) {
+	if d.auditor == nil {
+		return
+	}
+	if ip == "" {
+		ip = api.ClientIPFromContext(ctx)
+	}
+	e.TargetType = audit.TargetEmailCampaign
+	e.TargetID = &id
+	e.IP = ip
+	d.auditor.Record(ctx, middleware.AttributeAPIToken(ctx, e))
 }
 
 // ── POST /admin/campaigns/{id}/send ──────────────────────────────────────────

@@ -1,6 +1,6 @@
 ---
 name: ocsf-ops
-description: Run Open Circuit SF site operations through the `ocsf` MCP server, with the house rules. Use it to schedule guide posts on Bluesky and Mastodon, set up a repeat workshop or other event, check what is missing from next month's events and draft it, or anything else that calls the ocsf tools (create_guide_posts, duplicate_event, event_coverage, publish_event, …). It covers confirming before public actions, Pacific time, campaign names, idempotency keys and safe retries.
+description: Run Open Circuit SF site operations through the `ocsf` MCP server, with the house rules. Use it to schedule guide posts on Bluesky and Mastodon, set up a repeat workshop or other event, check what is missing from next month's events and draft it, draft a newsletter for the user to send, or anything else that calls the ocsf tools (create_guide_posts, duplicate_event, event_coverage, publish_event, create_newsletter_draft, …). It covers confirming before public actions, Pacific time, campaign names, idempotency keys and safe retries.
 ---
 
 # Open Circuit SF operations
@@ -54,9 +54,10 @@ Post copy, hashtags included, follows `docs/social-posts.md`.
    `guide-posts`. Standalone posts use `posts-YYYY-MM`.
 4. **Give every create an `idempotency_key`.** That means `create_guide_posts`,
    `create_standalone_posts`, `create_event`, `duplicate_event`, `create_outreach_post`,
-   `create_outreach_location` and `create_flyer`. Build the key from the request, so a
-   retry rebuilds the same one:
+   `create_outreach_location`, `create_flyer` and `create_newsletter_draft`. Build the
+   key from the request, so a retry rebuilds the same one:
    - `guides-<campaign-month>-<slug>-<date>`;
+   - `newsletter-<YYYY-MM>-<short subject slug>`;
    - `dup-<source id>-<date>`;
    - `coverage-<month>-rule-<id>-<date>`.
 5. **Check `list_*` before retrying.** A write keeps running after a timeout or
@@ -176,3 +177,13 @@ summary, then the best posts by clicks and reactions. `clicks: null` with
 for the trend; around an outreach wave, `get_subscriber_growth {"bucket": "day",
 "since": …}` and compare `new` before and after. Counts only; report net and
 `active_at_end`, not percentages of tiny numbers.
+
+### Draft a newsletter
+
+1. `list_interests` for the topic ids, if the newsletter targets topics.
+2. `create_newsletter_draft {name, subject, body_md, audience_mode, interest_ids,
+   newsletter_month, idempotency_key: "newsletter-<YYYY-MM>-<short subject slug>"}`.
+3. Revise with `update_newsletter_draft {id, …}`; only the fields sent change.
+4. Hand the user the result's `admin_url`. They review, test-send and send it in
+   the admin. Never say a newsletter was sent or scheduled: the tools can do
+   neither, and once the user schedules it the draft can no longer be changed.

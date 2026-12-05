@@ -447,10 +447,14 @@ const (
 	// below — this is a distinct concept from ShortLinks' campaigns
 	// (grouping short links), which never reused these strings.
 	//
-	// ActionEmailCampaignCreated is written by POST /admin/campaigns.
+	// ActionEmailCampaignCreated is written by POST /admin/campaigns, and by
+	// the v1 create_newsletter_draft operation (#0759), attributed to the
+	// API token.
 	// ActionEmailCampaignUpdated is written by PATCH /admin/campaigns/{id}
 	// for a content-only edit (name/subject/preheader/body_md/audience_mode/
-	// interest_ids) — PATCH never changes status; see admin_campaigns.go.
+	// interest_ids) — PATCH never changes status; see admin_campaigns.go —
+	// and by the v1 update_newsletter_draft operation (#0759), attributed to
+	// the API token.
 	ActionEmailCampaignCreated = "email_campaign.created"
 	ActionEmailCampaignUpdated = "email_campaign.updated"
 	// ActionEmailCampaignScheduled is written by POST

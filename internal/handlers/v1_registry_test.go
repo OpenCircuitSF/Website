@@ -35,6 +35,10 @@ func TestBuildV1RegistryListsOperations(t *testing.T) {
 		"get_post_performance",
 		"get_subscriber_summary",
 		"get_subscriber_growth",
+		"list_newsletter_campaigns",
+		"get_newsletter_campaign",
+		"create_newsletter_draft",
+		"update_newsletter_draft",
 		"list_flyers", "get_flyer", "create_flyer", "update_flyer", "set_flyer_locations", "generate_flyer",
 		"set_flyer_link_put_up", "delete_flyer",
 		"create_media_upload", "list_media"}

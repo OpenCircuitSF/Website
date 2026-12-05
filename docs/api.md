@@ -69,6 +69,8 @@ B=https://www.opencircuitsf.com/api/v1
 | `outreach:write` | starting outreach, drafting, scheduling, sending and taking down posts; flyers and their locations |
 | `media:read` | the media directory listing |
 | `media:write` | upload tickets for images |
+| `newsletter:read` | newsletter campaigns: drafts, scheduled and sent, with their admin links |
+| `newsletter:write` | creating and editing newsletter drafts; **never sending, scheduling, test-sending or deleting** |
 
 `engagement:read` also covers `get_post_performance`, `get_subscriber_summary`
 and `get_subscriber_growth`. A `:write` scope also
@@ -172,8 +174,8 @@ curl -s -H "Authorization: Bearer $OCSF_API_KEY" "$B/interests?limit=2&cursor=ey
 
 ### Idempotency-Key on creates
 
-`POST /guide-posts`, `POST /events` and `POST /events/{id}/duplicate` accept an
-optional `Idempotency-Key` header: 1 to 255 printable ASCII characters, unique
+`POST /guide-posts`, `POST /events`, `POST /events/{id}/duplicate` and
+`POST /campaigns` (`create_newsletter_draft`) accept an optional `Idempotency-Key` header: 1 to 255 printable ASCII characters, unique
 per create.
 
 - A retry with the **same key and the same body** within 24 hours replays the
@@ -733,6 +735,40 @@ counts only its latest cycle. `last_30_days` equals the admin overview's
 30-day figures. A topic's `active_subscribers` counts active subscribers only;
 the overview's interest distribution counts every status, so it can be
 higher.
+
+### Newsletter drafts (`newsletter:read`, `newsletter:write`)
+
+An agent can write a newsletter into the site as a draft (`#0759`). **Sending
+is UI-only**: no v1 operation or MCP tool sends, schedules, test-sends,
+archives or deletes a campaign, or changes its status. The user does that in
+the admin, at the campaign's `admin_url`.
+
+- **`list_newsletter_campaigns`**, `GET /campaigns`: every campaign, newest
+  first (paged), with `status`, `editable` (true only for a draft), audience,
+  Pacific timestamps and `admin_url`; no body. `status` filters to one of
+  `draft`, `scheduled`, `sending`, `paused_delivery_health`, `sent`,
+  `canceled`, `failed`; anything else is `400`.
+- **`get_newsletter_campaign`**, `GET /campaigns/{id}`: one campaign, with its
+  Markdown `body_md`. `404` when there is none.
+- **`create_newsletter_draft`**, `POST /campaigns`: `name`, `subject`,
+  `body_md`, optional `preheader`, `audience_mode` (`all`, `any_of` (default)
+  or `all_of`), `interest_ids` and `newsletter_month` (`YYYY-MM`). Validated
+  exactly as the admin's new-campaign form is; a bad field is a `400` naming
+  it. Takes `Idempotency-Key`; `201`. Nothing is emailed and nothing is
+  public.
+- **`update_newsletter_draft`**, `PATCH /campaigns/{id}`: any of `name`,
+  `subject`, `preheader` (empty clears it), `body_md`, `audience_mode` and
+  `interest_ids` (replaces the list); only the fields sent change, and an
+  empty body is a `400`. Only a draft can be changed: a scheduled, sending or
+  sent campaign is a `409`. `404` when there is none. There is no slug or
+  status field.
+
+```sh
+curl -s -X POST $B/campaigns \
+  -H "Authorization: Bearer $OCSF_API_KEY" -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: newsletter-2026-12-winter-workshops' \
+  -d '{"name":"December newsletter","subject":"Winter workshops","body_md":"Hello!","audience_mode":"all","newsletter_month":"2026-12"}'
+```
 
 ## Public API (/api/public/v1/), no key
 

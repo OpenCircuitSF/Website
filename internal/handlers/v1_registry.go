@@ -35,6 +35,10 @@ type V1Deps struct {
 	// Subscribers backs #0741's aggregate list counts; never a
 	// per-subscriber row.
 	Subscribers subscriberStatsStore
+	// Campaigns backs #0759's newsletter draft operations: the admin
+	// campaign editor's CampaignDrafts, which can create, edit and read,
+	// never send.
+	Campaigns *CampaignDrafts
 }
 
 // BuildV1Registry is the one place the v1 operations are listed (#0675).
@@ -56,6 +60,7 @@ func BuildV1Registry(cfg api.Config, d V1Deps) *api.Registry {
 	reg.Add(outreachLocationOperations(d.Outreach)...)
 	reg.Add(postPerformanceOperations(d)...)
 	reg.Add(subscriberOperations(d)...)
+	reg.Add(newsletterOperations(d)...)
 	reg.Add(outreachFlyerOperations(d.Outreach)...)
 	reg.Add(mediaOperations(d.Media)...)
 	return reg
