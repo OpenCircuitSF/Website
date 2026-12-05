@@ -21,7 +21,14 @@
 
   const reads = $derived(readPin(pull, to, pressed, seed));
   const verdict = $derived(pullVerdict(pull, to));
-  const sketch = $derived(PULLUP_SKETCH.replace('pinMode(BUTTON, INPUT_PULLUP);', pinModeLine(pull).replace('4', 'BUTTON')));
+  // The sketch follows the wiring: a button to 3.3 V reads HIGH when pressed.
+  const sketch = $derived(
+    to === 'gnd'
+      ? PULLUP_SKETCH.replace('pinMode(BUTTON, INPUT_PULLUP);', pinModeLine(pull).replace('4', 'BUTTON'))
+      : PULLUP_SKETCH.replace('pinMode(BUTTON, INPUT_PULLUP);', pinModeLine(pull).replace('4', 'BUTTON'))
+          .replace('from GPIO 4 to GND', 'from GPIO 4 to 3.3 V')
+          .replace('digitalRead(BUTTON) == LOW', 'digitalRead(BUTTON) == HIGH'),
+  );
   const btnY = $derived(to === 'gnd' ? 110 : 10);
 </script>
 

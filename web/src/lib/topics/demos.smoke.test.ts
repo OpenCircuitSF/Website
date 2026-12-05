@@ -1209,6 +1209,11 @@ describe('guide demos', () => {
     const cells = [...r.container.querySelectorAll('.reads li')].map((li) => li.className.split(' ').find((c) => c === 'HIGH' || c === 'LOW'));
     expect(cells).toHaveLength(20);
     expect(cells.every((c) => c === 'LOW')).toBe(true);
+    expect(r.container.textContent).toContain('digitalRead(BUTTON) == LOW');
+    await fireEvent.click(r.getByRole('radio', { name: 'Pull-down (INPUT_PULLDOWN)' }));
+    await fireEvent.click(r.getByRole('radio', { name: 'Button to 3.3 V' }));
+    expect(r.container.textContent).toContain('digitalRead(BUTTON) == HIGH');
+    expect(r.container.textContent).toContain('button from GPIO 4 to 3.3 V');
     expect(r.container.querySelector('a[href="/guides/esp32-c3-boot-pins"]')).not.toBeNull();
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
@@ -1239,6 +1244,8 @@ describe('guide demos', () => {
     expect(r.container.textContent).toContain('4 device(s) found');
     await fireEvent.click(r.getByRole('checkbox', { name: 'Remove the pull-ups' }));
     expect(r.container.textContent).toContain('0 device(s) found');
+    expect(r.container.textContent).toContain('Pull-ups in parallel: none');
+    expect(r.container.textContent).not.toContain('Infinity');
     expect(r.container.querySelectorAll('animate, animateTransform, animateMotion').length).toBe(0);
   });
 

@@ -49,7 +49,7 @@
       <rect x="120" y="49" width="40" height="12" class="res" />
       <line x1="160" y1="55" x2="220" y2="55" class="wire" />
       <line x1="180" y1="55" x2="180" y2="70" class="wire" />
-      <rect x="174" y="70" width="12" height="24" class="res" />
+      <rect x="174" y="70" width="12" height="30" class="res" />
       <line x1="170" y1="100" x2="190" y2="100" class="wire" />
     {:else}
       <rect x="120" y="35" width="70" height="40" rx="3" class="box shifter" />

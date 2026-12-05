@@ -42,7 +42,7 @@
     {/each}
   </svg>
 
-  <p class="note">Pull-ups in parallel: {parallelKohm(noPullups ? 0 : bus.length).toFixed(1)} kΩ</p>
+  <p class="note">Pull-ups in parallel: {noPullups || bus.length === 0 ? 'none' : `${parallelKohm(bus.length).toFixed(1)} kΩ`}</p>
   <pre class="code monitor">{result.lines.join('\n')}</pre>
   <p class="verdict" class:bad={!verdict.ok} aria-live="polite">{verdict.text}</p>
   <pre class="code">{SCANNER_SKETCH}</pre>
