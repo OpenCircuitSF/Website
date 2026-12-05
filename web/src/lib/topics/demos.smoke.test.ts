@@ -1320,7 +1320,7 @@ describe('guide demos', () => {
     const r = render(ClimateSensorDemo);
     const h3 = () => r.getByRole('heading', { level: 3 }).textContent;
     expect(h3()).toBe('Reads the board, not the room');
-    expect(r.container.textContent).toContain('3 degrees C warm');
+    expect(r.container.textContent).toContain('3 degrees C too warm');
     await fireEvent.click(r.getByRole('radio', { name: 'On wires, a hand’s width away' }));
     expect(h3()).toBe('Reads the room');
     await fireEvent.click(r.getByRole('radio', { name: 'SHT31' }));

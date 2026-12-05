@@ -14,7 +14,7 @@
   const kindInfo = $derived(REED_KINDS.find((k) => k.id === kind)!);
   const warn = $derived(d.says === 'unsure' || (wireCut && kind === 'nc'));
   const heading = $derived(d.says === 'shut' ? 'Shut' : d.says === 'open' ? 'Open' : 'Can’t tell');
-  const magnetX = $derived(90 + d.gapMm * 3);
+  const magnetX = $derived(90 + d.gapMm * 2.5);
   const svgLabel = $derived(
     `${kindInfo.label}, door open ${openMm} mm, gap ${d.gapMm} mm: the switch is ${d.contact}, the pin reads ${d.pin}, the sketch says the door is ${d.says}.`,
   );
@@ -49,12 +49,12 @@
         <line x1="88" y1={d.contact === 'closed' ? 68 : 72} x2="75" y2={d.contact === 'closed' ? 68 : 72} />
       </g>
       <line class="gap" x1="90" y1="70" x2={magnetX} y2="70" />
-      <rect class="door" x={magnetX} y="15" width="60" height="120" />
+      <rect class="door" x={magnetX} y="15" width="30" height="120" />
       <rect class="magnet" x={magnetX} y="60" width="10" height="20" />
-      <text class="t" x={magnetX + 30} y="146">door</text>
-      <path class="wire" d={wireCut ? 'M40 20 L 200 5 M 230 5 L 360 20' : 'M40 20 L 200 5 L 360 20'} />
-      <rect class="pin" x="350" y="20" width="85" height="30" rx="4" />
-      <text class="t strong" x="392" y="39">GPIO 10: {d.pin}</text>
+      <text class="t" x={magnetX + 15} y="146">door</text>
+      <path class="wire" d={wireCut ? 'M40 20 L 200 5 M 230 5 L 330 20' : 'M40 20 L 200 5 L 330 20'} />
+      <rect class="pin" x="320" y="20" width="115" height="30" rx="4" />
+      <text class="t strong" x="377" y="39">GPIO 10: {d.pin}</text>
     </svg>
   </figure>
 

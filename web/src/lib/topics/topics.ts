@@ -1663,7 +1663,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'Two knobs and a jumper',
-        body: 'On the HC-SR501 one knob sets the range, about 3 to 7 meters; turn it clockwise for less. The other sets how long the output stays high after a trigger, from about 5 seconds to about 5 minutes. The jumper picks single trigger (L), where the output drops when the time is up even if you are still moving, or repeat trigger (H), where every movement starts the time again. After the output drops it ignores everything for a few seconds.',
+        body: 'On the HC-SR501 one knob sets the range, about 3 to 7 meters; on most boards clockwise gives more. The other sets how long the output stays high after a trigger, from about 5 seconds to about 5 minutes. The jumper picks single trigger (L), where the output drops when the time is up even if you are still moving, or repeat trigger (H), where every movement starts the time again. After the output drops it ignores everything for a few seconds.',
       },
       {
         title: 'Give it a minute',
@@ -1675,7 +1675,7 @@ export const TOPIC_BODIES: Record<string, TopicBody> = {
       },
       {
         title: 'Safe on a 3.3 V pin',
-        body: 'The HC-SR501 wants 5 to 20 V, so power it from the SuperMini’s 5V pin, but its output is 3.3 V, safe to wire straight to a GPIO. Some other motion modules output 5 V: measure the output with a multimeter first, and if it is 5 V, the level shifting guide in this set shows what to do.',
+        body: 'The HC-SR501 wants 4.5 to 20 V, so power it from the SuperMini’s 5V pin, but its output is 3.3 V, safe to wire straight to a GPIO. Some other motion modules output 5 V: measure the output with a multimeter first, and if it is 5 V, the level shifting guide in this set shows what to do.',
       },
     ],
     takeaway: 'Aim it across the path, away from heaters and windows, and give it a minute after power-on.',
