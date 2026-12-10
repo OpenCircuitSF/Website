@@ -103,7 +103,7 @@ func pubV1Reg(ws pubV1WorkshopStore, is publicWorkshopInterestStore, as pubV1Arc
 		About: func() publicapi.AboutText {
 			return publicapi.AboutText{
 				Intro:    []string{"Open Circuit SF is a group. More text.", "Second."},
-				Sections: []publicapi.AboutSection{{Heading: "H", Text: "T"}},
+				Sections: []publicapi.AboutSection{{Heading: "H", Text: "T"}, {Heading: "L", Text: "Say hi: /x and more.\nJoin the mailing list: /subscribe\nView the calendar: https://lu.ma/x"}},
 				Links:    map[string]string{"email": "mailto:contact@opencircuitsf.com", "discord": "https://discord.gg/x", "luma": "https://lu.ma/x"},
 			}
 		},
@@ -327,6 +327,11 @@ func TestGetAbout(t *testing.T) {
 	if a.ContactEmail != "contact@opencircuitsf.com" || a.SubscribeURL != pubV1Base+"/subscribe" ||
 		a.Description != "Open Circuit SF is a group. More text.\n\nSecond." || a.Name != "Open Circuit SF" {
 		t.Errorf("about = %+v", a)
+	}
+	// A site-relative link line becomes absolute; prose and external links
+	// are left alone.
+	if got, want := a.Sections[1].Text, "Say hi: /x and more.\nJoin the mailing list: "+pubV1Base+"/subscribe\nView the calendar: https://lu.ma/x"; got != want {
+		t.Errorf("links section = %q, want %q", got, want)
 	}
 	if s := pubV1Op(t, reg, "get_about").Summarize(out); s != "Open Circuit SF: Open Circuit SF is a group." {
 		t.Errorf("summary = %q", s)

@@ -46,8 +46,14 @@
         },
         {
           "type": "p",
-          "muted": true,
-          "text": "An interest-based workshop mailing list is on the way, for anyone who'd rather get an email than watch Discord."
+          "text": "Rather get an email than watch Discord? The mailing list sends a monthly newsletter and announces workshops on the topics you pick."
+        },
+        {
+          "type": "links",
+          "items": [
+            { "key": "subscribe", "label": "Join the mailing list" },
+            { "key": "archive", "label": "Read past newsletters" }
+          ]
         }
       ]
     },
@@ -66,6 +72,8 @@
   "links": {
     "discord": "https://discord.gg/Fq9ug6QXV3",
     "luma": "https://luma.com/opencircuitsf",
+    "subscribe": "/subscribe",
+    "archive": "/archive",
     "email": "mailto:contact@opencircuitsf.com"
   }
 }

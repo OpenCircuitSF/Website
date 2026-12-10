@@ -321,7 +321,7 @@ func BuildPublicRegistry(d PublicDeps) *publicapi.Registry {
 				CalendarURL:          a.Links["luma"],
 			}
 			for _, s := range a.Sections {
-				out.Sections = append(out.Sections, PublicAboutSection{Heading: s.Heading, Text: s.Text})
+				out.Sections = append(out.Sections, PublicAboutSection{Heading: s.Heading, Text: absoluteSiteLinks(s.Text, base)})
 			}
 			return out, nil
 		}, func(out PublicAbout) string {
@@ -338,6 +338,20 @@ func BuildPublicRegistry(d PublicDeps) *publicapi.Registry {
 		}, func(out PublicFeedList) string { return countSummary(len(out.Posts), "feed post") }).WithCache(),
 	)
 	return reg
+}
+
+// absoluteSiteLinks turns each "Label: /path" line of an About section,
+// the shape a links block takes as plain text, into "Label: <base>/path".
+// The About page links to its own pages with site-relative hrefs, which mean
+// nothing to an API caller reading the text off the site.
+func absoluteSiteLinks(text, base string) string {
+	lines := strings.Split(text, "\n")
+	for i, l := range lines {
+		if label, path, ok := strings.Cut(l, ": /"); ok && path != "" && !strings.ContainsAny(path, " \t") {
+			lines[i] = label + ": " + base + "/" + path
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 const (
