@@ -42,6 +42,7 @@ later.
 - [Agent API (`/api/v1`)](api.md) — keys and scopes, the error envelope, pagination, idempotency, and a `curl` example per resource; the reference is `/api/v1/openapi.json`
 - [MCP servers](mcp.md) — the public read-only server at `/mcp` (no key), and connecting Claude Code and Claude Desktop to the admin server at `/admin/mcp`, the tool list, and three worked workflows (with the `ocsf-ops` skill in `.claude/skills/`)
 - [Social posts: content guide](social-posts.md) — what event and guide posts on Bluesky and Mastodon say: hashtags, shape, length
+- [Growing the newsletter](newsletter-growth.md) — why people join (their topic picks shape the workshops), the planned topic posts, and how to get good leads
 - [Home Assistant daily engagement check](home-assistant.md) — an API token, a REST sensor and a 9:00 AM automation that notifies you of new Bluesky and Mastodon engagement
 
 ## Working the tracker
