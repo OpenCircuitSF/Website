@@ -100,8 +100,11 @@ func TestGuidePostsImageConstraint(t *testing.T) {
 			VALUES ('standalone', '', 'bluesky', $1, false, 'c', '/assets/a.png', 'a')`,
 	}
 	for name, q := range bad {
+		// Refused by the image CHECK itself, not by some other column's rule.
 		if _, err := s.pool.Exec(ctx, q, marker); err == nil {
 			t.Errorf("%s was accepted", name)
+		} else if !strings.Contains(err.Error(), "guide_posts_image_check") {
+			t.Errorf("%s was refused by something other than guide_posts_image_check: %v", name, err)
 		}
 	}
 	if _, err := s.pool.Exec(ctx, `INSERT INTO guide_posts (kind, guide_slug, channel, body, tracked, campaign_slug, image_path, image_alt)
