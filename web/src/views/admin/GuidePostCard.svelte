@@ -3,7 +3,8 @@
   status allows (lib/guidePosts.ts postActions). Edit swaps the text for a
   textarea in place; every other action is handed to the shell. A sent post
   also gets a Feed line (#0750, lib/postFeed.ts): whether it shows on the
-  website's Feed, a link there, and a Hide/Show toggle.
+  website's Feed, a link there, and a Hide/Show toggle. A standalone post
+  shows its image (#0780), and Edit can change or remove it.
 -->
 <script lang="ts">
   import Button from '../../lib/Button.svelte';
@@ -22,13 +23,16 @@
   } from '../../lib/guidePosts';
   import { FEED_TOGGLE_LABELS, feedStatus } from '../../lib/postFeed';
   import type { GuidePostChannel, GuidePostRow } from '../../lib/types';
+  import type { PostImageChange } from '../../lib/api';
+  import { imageChange, postImageProblem } from '../../lib/postImage';
+  import PostImageFields from './PostImageFields.svelte';
 
   interface Props {
     post: GuidePostRow;
     channel: GuidePostChannel;
     topicTitle: string;
     onAction: (action: PostAction, post: GuidePostRow) => void;
-    onSave: (post: GuidePostRow, body: string) => Promise<void>;
+    onSave: (post: GuidePostRow, body: string, image?: PostImageChange) => Promise<void>;
     /** #0750: hide the post from the website's Feed (true) or show it again. */
     onFeedToggle?: (post: GuidePostRow, hidden: boolean) => Promise<void>;
   }
@@ -36,6 +40,8 @@
 
   let editing = $state(false);
   let draft = $state('');
+  let draftImagePath = $state('');
+  let draftImageAlt = $state('');
   let saving = $state(false);
   let saveError = $state<string | null>(null);
 
@@ -58,19 +64,23 @@
   }
   const anyDisabled = $derived(actions.some((a) => !a.enabled));
   const draftOver = $derived(overLimit(channel, draft, post.short_url));
+  const isStandalone = $derived(post.kind === 'standalone');
+  const imageProblem = $derived(isStandalone ? postImageProblem(draftImagePath, draftImageAlt) : null);
 
   function startEdit(): void {
     draft = post.body;
+    draftImagePath = post.image_path ?? '';
+    draftImageAlt = post.image_alt ?? '';
     saveError = null;
     editing = true;
   }
 
   async function save(): Promise<void> {
-    if (draftOver || saving) return;
+    if (draftOver || saving || imageProblem !== null) return;
     saving = true;
     saveError = null;
     try {
-      await onSave(post, draft);
+      await onSave(post, draft, isStandalone ? imageChange(post, draftImagePath, draftImageAlt) : undefined);
       editing = false;
     } catch (e) {
       saveError = asSentence(e instanceof Error ? e.message : String(e));
@@ -103,15 +113,24 @@
     <p class="counter" class:over={draftOver}>
       {counterText(channel, draft, post.short_url)}{#if draftOver}{' '}Too long for {channel.label}.{/if}
     </p>
+    {#if isStandalone}
+      <PostImageFields bind:path={draftImagePath} bind:alt={draftImageAlt} disabled={saving} idPrefix={`post-${post.id}`} />
+      {#if imageProblem}
+        <p class="note">{imageProblem}</p>
+      {/if}
+    {/if}
     {#if saveError}
       <p class="text-error" role="alert">{saveError}</p>
     {/if}
     <div class="row">
-      <Button variant="primary" onclick={() => void save()} disabled={draftOver || saving}>{saving ? 'Saving…' : 'Save'}</Button>
+      <Button variant="primary" onclick={() => void save()} disabled={draftOver || saving || imageProblem !== null}>{saving ? 'Saving…' : 'Save'}</Button>
       <Button onclick={() => (editing = false)} disabled={saving}>Cancel</Button>
     </div>
   {:else}
     <pre class="post-body">{post.body}</pre>
+    {#if isStandalone && post.image_path}
+      <img class="post-image" src={post.image_path} alt={post.image_alt ?? ''} width="120" loading="lazy" />
+    {/if}
   {/if}
 
   {#if post.tracked === false}

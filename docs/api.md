@@ -394,9 +394,20 @@ ShortLinks short link to `link`, with `utm_source`, `utm_medium=social`,
 `utm_campaign=posts` and `utm_content=sp{id}` added, goes where `{link}` is in
 the body (or after a blank line). **Untracked** (`"track_link": false`): the
 URL goes in as written, with no short link. **No link**: leave `link` out; a
-body with `{link}` is then a validation error. Bluesky posts carry no link
-card; the URL in the text is clickable. The campaign defaults to
+body with `{link}` is then a validation error. The campaign defaults to
 `posts-YYYY-MM` for the current Pacific month.
+
+A post may carry one image (`#0780`): `image_path` is a `/media/…` JPEG or PNG
+path from `create_media_upload`, and `image_alt`, its description, is required
+with it (at most 1500 characters). The server checks that the file exists
+before saving anything. Bluesky shows the image under the post when there is
+no link, or as the link card's thumbnail when there is one; Mastodon attaches
+it with its description; Discord posts go out without it. Images over 1 MB are
+shrunk for Bluesky; one that can't be made small enough, or that fails to
+upload, goes out without the image, and the server logs why. Without an image,
+Bluesky shows no card and the URL in the text stays clickable. Every post
+carries `image_path` and `image_alt` (`null` on guide posts and on a
+standalone post without an image).
 
 **`list_standalone_posts`**, `GET /standalone-posts`, lists them newest first,
 with the filters `status`, `channel`, `campaign`, `from` and `to`. Each post
@@ -409,7 +420,7 @@ curl -s -H "Authorization: Bearer $OCSF_API_KEY" "$B/standalone-posts?status=sch
 **`create_standalone_posts`**, `POST /standalone-posts`, is **PUBLIC when
 `scheduled_for` is set** and takes an `Idempotency-Key`. Fields: `channels`
 (required), `body` (required), `link`, `track_link`, `campaign`,
-`scheduled_for`. Every field is checked first and a problem creates nothing;
+`scheduled_for`, `image_path`, `image_alt`. Every field is checked first and a problem creates nothing;
 `results` reads as for `create_guide_posts`.
 
 Tracked link, both channels, scheduled:
@@ -429,6 +440,14 @@ curl -s -X POST $B/standalone-posts \
   -d '{"channels":["mastodon"],"body":"Thanks to Noisebridge for hosting us. {link} #sanfrancisco","link":"https://www.noisebridge.net/","track_link":false}'
 ```
 
+With an image, no link:
+
+```sh
+curl -s -X POST $B/standalone-posts \
+  -H "Authorization: Bearer $OCSF_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"channels":["bluesky","mastodon"],"body":"This week: reading a datasheet. #electronics","image_path":"/media/newsletter-topic-ab12cd34ef.png","image_alt":"A datasheet page with the pinout highlighted"}'
+```
+
 No link at all:
 
 ```sh
@@ -439,7 +458,10 @@ curl -s -X POST $B/standalone-posts \
 
 **`update_standalone_post`**, `PATCH /standalone-posts/{id}`, is **PUBLIC when
 `scheduled_at` is set**; it takes `body`, `campaign` and `scheduled_at` like
-`update_guide_post`. On an untracked post `{link}` means its URL as written.
+`update_guide_post`, plus `image_path` with `image_alt` to set or change the
+image and `"clear_image": true` to remove it (never together). Steps run in
+the order campaign, body, image, schedule. On an untracked post `{link}`
+means its URL as written.
 It takes `hide_from_feed` on its own too, and is then PUBLIC, as in
 `update_guide_post`.
 
@@ -798,7 +820,8 @@ registry, so a route and its tool return the same JSON:
 `GET feed` (`#0745`) lists the posts sent to Bluesky, Mastodon and other
 channels, newest first. `kind` is `event`, `guide` or `note`. Pass
 `next_cursor` back as `before` for older posts; it is `null` when there is
-nothing older. Links are direct: no short links, no UTM tags. Only sent posts
+nothing older. A note's `image` is `{url, alt}`, or `null` (`#0780`). Links
+are direct: no short links, no UTM tags. Only sent posts
 with a public link on at least one channel appear. A send, a takedown or
 hiding a post clears the 60-second cache.
 

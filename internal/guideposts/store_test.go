@@ -515,7 +515,7 @@ func TestCreateInGroupSharesPostGroup(t *testing.T) {
 		t.Fatal(err)
 	}
 	cleanupPost(t, s, a.ID)
-	b, err := s.CreateStandaloneInGroup(ctx, group, "mastodon", "hello", "", false, "", time.Now())
+	b, err := s.CreateStandaloneInGroup(ctx, group, "mastodon", "hello", "", false, "", time.Now(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -541,7 +541,7 @@ func TestCreateRejectsBadPostGroup(t *testing.T) {
 	if _, err := s.CreateInGroup(ctx, "Bad Group!", "baud-rate", "bluesky", "", testBase, ""); !errors.Is(err, ErrBadPostGroup) {
 		t.Fatalf("CreateInGroup: %v", err)
 	}
-	if _, err := s.CreateStandaloneInGroup(ctx, "short", "bluesky", "x", "", false, "", time.Now()); !errors.Is(err, ErrBadPostGroup) {
+	if _, err := s.CreateStandaloneInGroup(ctx, "short", "bluesky", "x", "", false, "", time.Now(), nil); !errors.Is(err, ErrBadPostGroup) {
 		t.Fatalf("CreateStandaloneInGroup: %v", err)
 	}
 	if g := NewPostGroup(); len(g) != 32 || !postGroupPattern.MatchString(g) || g == NewPostGroup() {

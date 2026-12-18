@@ -34,6 +34,8 @@ type fakeBsky struct {
 	paths   []string
 	created []string
 	failAll int
+	// blobStatus, when non-zero, is uploadBlob's answer (#0780).
+	blobStatus int
 }
 
 func newFakeBsky(t *testing.T) *fakeBsky {
@@ -62,6 +64,11 @@ func newFakeBsky(t *testing.T) *fakeBsky {
 			f.created = append(f.created, string(body))
 			io.WriteString(w, `{"uri":"at://`+fakeDID+`/app.bsky.feed.post/`+in.RKey+`","cid":"fakecid"}`)
 		case "/xrpc/com.atproto.repo.uploadBlob":
+			if f.blobStatus != 0 {
+				w.WriteHeader(f.blobStatus)
+				io.WriteString(w, `{"error":"InternalServerError","message":"nope"}`)
+				return
+			}
 			io.WriteString(w, `{"blob":{"$type":"blob","ref":{"$link":"fakeblob"},"mimeType":"image/png","size":4}}`)
 		default:
 			w.WriteHeader(404)
@@ -94,6 +101,12 @@ type fakeMasto struct {
 	statuses  []string
 	failFirst bool
 	status    int // when non-zero, every POST answers it
+	// uploads and uploadAlts record POST /api/v2/media (#0780); mediaStatus,
+	// when non-zero, is its answer. mediaIDs is each status POST's media_ids.
+	uploads     int
+	uploadAlts  []string
+	mediaStatus int
+	mediaIDs    [][]string
 }
 
 func newFakeMasto(t *testing.T) *fakeMasto {
@@ -103,6 +116,17 @@ func newFakeMasto(t *testing.T) *fakeMasto {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/media":
+			f.uploads++
+			if err := r.ParseMultipartForm(1 << 20); err == nil {
+				f.uploadAlts = append(f.uploadAlts, r.FormValue("description"))
+			}
+			if f.mediaStatus != 0 {
+				w.WriteHeader(f.mediaStatus)
+				io.WriteString(w, `{"error":"fake media failure"}`)
+				return
+			}
+			io.WriteString(w, `{"id":"m1","url":"u"}`)
 		case r.Method == http.MethodPost:
 			f.keys = append(f.keys, r.Header.Get("Idempotency-Key"))
 			if f.status != 0 {
@@ -112,9 +136,11 @@ func newFakeMasto(t *testing.T) *fakeMasto {
 			}
 			f.posts++
 			var in struct {
-				Status string `json:"status"`
+				Status   string   `json:"status"`
+				MediaIDs []string `json:"media_ids"`
 			}
 			_ = json.NewDecoder(r.Body).Decode(&in)
+			f.mediaIDs = append(f.mediaIDs, in.MediaIDs)
 			f.statuses = append([]string{in.Status}, f.statuses...)
 			if f.failFirst && f.posts == 1 {
 				w.WriteHeader(503)

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -394,5 +396,113 @@ func TestV1CreateStandalonePostsSharesOnePostGroup(t *testing.T) {
 	g0, g1 := postGroupOf(t, e.guidePostsEnv, out.Results[0].Post.ID), postGroupOf(t, e.guidePostsEnv, out.Results[1].Post.ID)
 	if g0 == "" || g0 != g1 {
 		t.Fatalf("groups %q %q", g0, g1)
+	}
+}
+
+// withMediaDir gives the handler a temp media folder holding n.png, a PNG
+// header (#0780).
+func withMediaDir(t *testing.T, h *AdminGuidePostsHandler) {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "n.png"), []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	h.SetMediaDir(func() string { return dir })
+}
+
+func TestV1CreateStandalonePostsWithImage(t *testing.T) {
+	e := newV1GuidePostsEnv(t, bothConnected())
+	withMediaDir(t, e.h)
+	out := e.createStandaloneV1(t, `{"channels":["bluesky","mastodon"],"body":"Look","image_path":"/media/n.png","image_alt":"A board"}`)
+	for _, r := range out.Results {
+		if r.Post == nil || r.Post.ImagePath == nil || *r.Post.ImagePath != "/media/n.png" || r.Post.ImageAlt == nil || *r.Post.ImageAlt != "A board" {
+			t.Errorf("%s: %+v", r.Channel, r.Post)
+		}
+	}
+	for _, r := range v1AuditRows(t, e.pool, audit.ActionGuidePostCreated, e.writeTok.ID) {
+		if r.Metadata["image"] != true {
+			t.Errorf("audit metadata %+v", r.Metadata)
+		}
+	}
+}
+
+func TestV1CreateStandalonePostsImageValidation(t *testing.T) {
+	e := newV1GuidePostsEnv(t, bothConnected())
+	for body, field := range map[string]string{
+		`{"channels":["bluesky"],"body":"Hi","image_path":"/media/n.png"}`:                    "image_alt",
+		`{"channels":["bluesky"],"body":"Hi","image_path":"/assets/n.png","image_alt":"a"}`:   "image_path",
+		`{"channels":["bluesky"],"body":"Hi","image_path":"/media/gone.png","image_alt":"a"}`: "image_path",
+		`{"channels":["bluesky"],"body":"Hi","image_alt":"a"}`:                                "image_path",
+	} {
+		withMediaDir(t, e.h)
+		e.wantFieldError(t, e.call(t, http.MethodPost, "/api/v1/standalone-posts", e.write, body), field)
+	}
+	e.h.SetMediaDir(nil)
+	e.wantFieldError(t, e.call(t, http.MethodPost, "/api/v1/standalone-posts", e.write, `{"channels":["bluesky"],"body":"Hi","image_path":"/media/n.png","image_alt":"a"}`), "image_path")
+	if n := e.postCount(t); n != 0 {
+		t.Errorf("%d posts created, want 0", n)
+	}
+}
+
+func TestV1UpdateStandalonePostImage(t *testing.T) {
+	e := newV1GuidePostsEnv(t, bothConnected())
+	withMediaDir(t, e.h)
+	p := e.createStandaloneV1(t, `{"channels":["bluesky"],"body":"Hi"}`).Results[0].Post
+	path := fmt.Sprintf("/api/v1/standalone-posts/%d", p.ID)
+	patch := func(body string) *httptest.ResponseRecorder { return e.call(t, http.MethodPatch, path, e.write, body) }
+
+	rec := patch(`{"image_path":"/media/n.png","image_alt":"A board"}`)
+	if got := v1Decode[guideposts.Post](t, rec); rec.Code != http.StatusOK || got.ImagePath == nil || *got.ImageAlt != "A board" {
+		t.Fatalf("set = %d %s", rec.Code, rec.Body)
+	}
+	rec = patch(`{"body":"Hello","image_path":"/media/n.png","image_alt":"Another"}`)
+	if got := v1Decode[guideposts.Post](t, rec); rec.Code != http.StatusOK || got.Body != "Hello" || *got.ImageAlt != "Another" {
+		t.Fatalf("body + image = %d %s", rec.Code, rec.Body)
+	}
+	rec = patch(`{"clear_image":true}`)
+	if got := v1Decode[guideposts.Post](t, rec); rec.Code != http.StatusOK || got.ImagePath != nil || got.ImageAlt != nil {
+		t.Fatalf("clear = %d %s", rec.Code, rec.Body)
+	}
+	e.wantFieldError(t, patch(`{"clear_image":true,"image_path":"/media/n.png"}`), "clear_image")
+	e.wantFieldError(t, patch(`{"hide_from_feed":true,"image_path":"/media/n.png","image_alt":"a"}`), "hide_from_feed")
+	e.wantFieldError(t, patch(`{"image_alt":"a"}`), "image_path")
+
+	store := e.h.store.(*guideposts.Store)
+	if _, _, err := store.QueueNow(context.Background(), p.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.MarkRemotePosted(context.Background(), p.ID, "r", "u", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if rec := patch(`{"clear_image":true}`); rec.Code != http.StatusConflict {
+		t.Errorf("posted = %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestAdminStandalonePostImage(t *testing.T) {
+	e := newGuidePostsEnv(t, true, fakePosting{"bluesky": true, "mastodon": true})
+	withMediaDir(t, e.h)
+	code, b := e.do(t, http.MethodPost, "/admin/standalone-posts", `{"channel":"bluesky","body":"Hi","image_path":"/media/n.png","image_alt":"A board"}`)
+	cr := decodeOutreach[testGuidePostLink](t, b)
+	if code != http.StatusCreated || cr.Post.ImagePath == nil || *cr.Post.ImageAlt != "A board" {
+		t.Fatalf("create = %d %s", code, b)
+	}
+	path := fmt.Sprintf("/admin/guide-posts/%d", cr.Post.ID)
+	code, b = e.do(t, http.MethodPatch, path, `{"clear_image":true}`)
+	if got := decodeOutreach[guideposts.Post](t, b); code != http.StatusOK || got.ImagePath != nil {
+		t.Errorf("clear = %d %s", code, b)
+	}
+	code, b = e.do(t, http.MethodPatch, path, `{"body":"Hello","image_path":"/media/n.png","image_alt":"B"}`)
+	if got := decodeOutreach[guideposts.Post](t, b); code != http.StatusOK || got.Body != "Hello" || got.ImagePath == nil || *got.ImageAlt != "B" {
+		t.Errorf("body + image = %d %s", code, b)
+	}
+	if code, b := e.do(t, http.MethodPatch, path, `{"image_path":"/assets/x.png","image_alt":"a"}`); code != http.StatusUnprocessableEntity {
+		t.Errorf("bad path = %d %s", code, b)
+	}
+	if code, b := e.do(t, http.MethodPatch, path, `{"clear_image":true,"image_alt":"a"}`); code != http.StatusBadRequest {
+		t.Errorf("clear with alt = %d %s", code, b)
+	}
+	if code, b := e.do(t, http.MethodPatch, path, `{}`); code != http.StatusBadRequest {
+		t.Errorf("empty = %d %s", code, b)
 	}
 }

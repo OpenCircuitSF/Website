@@ -173,17 +173,17 @@
       "blocks": [
         {
           "type": "p",
-          "text": "List Open Circuit SF's posts to Bluesky, Mastodon and other channels, newest first. Each post links straight to what it is about. Parameters: limit (default 10, max 50); before (the next_cursor of the previous page); kind (event, guide or note). next_cursor is null when there are no older posts."
+          "text": "List Open Circuit SF's posts to Bluesky, Mastodon and other channels, newest first. Each post links straight to what it is about; a note may carry its own image (url and alt), otherwise image is null. Parameters: limit (default 10, max 50); before (the next_cursor of the previous page); kind (event, guide or note). next_cursor is null when there are no older posts."
         },
         {
           "type": "code",
           "label": "Example request",
-          "text": "curl -s 'https://www.opencircuitsf.com/api/public/v1/feed?limit=1'"
+          "text": "curl -s 'https://www.opencircuitsf.com/api/public/v1/feed?limit=2'"
         },
         {
           "type": "code",
           "label": "Example response",
-          "text": "{\n  \"posts\": [\n    {\n      \"id\": \"e-123-1\",\n      \"kind\": \"event\",\n      \"posted_at\": \"2026-11-20T10:00:00-08:00\",\n      \"text\": \"Build a light-up badge with us this Saturday! #electronics #sf\",\n      \"hashtags\": [\n        \"electronics\",\n        \"sf\"\n      ],\n      \"url\": \"https://www.opencircuitsf.com/feed#e-123-1\",\n      \"link\": {\n        \"url\": \"https://www.opencircuitsf.com/events/light-up-badge\",\n        \"title\": \"Light-Up Badge Workshop\",\n        \"image_url\": \"https://www.opencircuitsf.com/media/badge.jpg\",\n        \"image_alt\": \"A circuit board badge with glowing LEDs\"\n      },\n      \"channels\": [\n        {\n          \"name\": \"bluesky\",\n          \"label\": \"Bluesky\",\n          \"url\": \"https://bsky.app/profile/example.test/post/3kexample\"\n        },\n        {\n          \"name\": \"mastodon\",\n          \"label\": \"Mastodon\",\n          \"url\": \"https://mastodon.example/@example/111111111111111111\"\n        }\n      ]\n    }\n  ],\n  \"next_cursor\": \"eyJleGFtcGxlIjp0cnVlfQ\"\n}"
+          "text": "{\n  \"posts\": [\n    {\n      \"id\": \"e-123-1\",\n      \"kind\": \"event\",\n      \"posted_at\": \"2026-11-20T10:00:00-08:00\",\n      \"text\": \"Build a light-up badge with us this Saturday! #electronics #sf\",\n      \"hashtags\": [\n        \"electronics\",\n        \"sf\"\n      ],\n      \"url\": \"https://www.opencircuitsf.com/feed#e-123-1\",\n      \"link\": {\n        \"url\": \"https://www.opencircuitsf.com/events/light-up-badge\",\n        \"title\": \"Light-Up Badge Workshop\",\n        \"image_url\": \"https://www.opencircuitsf.com/media/badge.jpg\",\n        \"image_alt\": \"A circuit board badge with glowing LEDs\"\n      },\n      \"image\": null,\n      \"channels\": [\n        {\n          \"name\": \"bluesky\",\n          \"label\": \"Bluesky\",\n          \"url\": \"https://bsky.app/profile/example.test/post/3kexample\"\n        },\n        {\n          \"name\": \"mastodon\",\n          \"label\": \"Mastodon\",\n          \"url\": \"https://mastodon.example/@example/111111111111111111\"\n        }\n      ]\n    },\n    {\n      \"id\": \"note-2026-11-18-1200\",\n      \"kind\": \"note\",\n      \"posted_at\": \"2026-11-18T12:00:00-08:00\",\n      \"text\": \"Our newsletter this week: reading a datasheet. #electronics\",\n      \"hashtags\": [\n        \"electronics\"\n      ],\n      \"url\": \"https://www.opencircuitsf.com/feed#note-2026-11-18-1200\",\n      \"link\": null,\n      \"image\": {\n        \"url\": \"https://www.opencircuitsf.com/media/datasheet.png\",\n        \"alt\": \"A datasheet page with the pinout highlighted\"\n      },\n      \"channels\": [\n        {\n          \"name\": \"bluesky\",\n          \"label\": \"Bluesky\",\n          \"url\": \"https://bsky.app/profile/example.test/post/3kexample2\"\n        }\n      ]\n    }\n  ],\n  \"next_cursor\": \"eyJleGFtcGxlIjp0cnVlfQ\"\n}"
         }
       ]
     }

@@ -25,7 +25,8 @@ type guidePostStore interface {
 	List(ctx context.Context) ([]guideposts.Post, error)
 	Get(ctx context.Context, id int64) (guideposts.Post, error)
 	CreateInGroup(ctx context.Context, group, slug, channel, body, base, campaign string) (guideposts.Post, error)
-	CreateStandaloneInGroup(ctx context.Context, group, channel, body, linkURL string, tracked bool, campaign string, now time.Time) (guideposts.Post, error)
+	CreateStandaloneInGroup(ctx context.Context, group, channel, body, linkURL string, tracked bool, campaign string, now time.Time, img *guideposts.Image) (guideposts.Post, error)
+	SetImage(ctx context.Context, id int64, img *guideposts.Image) (guideposts.Post, error)
 	UpdateBody(ctx context.Context, id int64, body string) (guideposts.Post, error)
 	UpdateCampaign(ctx context.Context, id int64, campaign string) (guideposts.Post, error)
 	Schedule(ctx context.Context, id int64, at time.Time) (guideposts.Post, error)
@@ -89,7 +90,9 @@ type AdminGuidePostsHandler struct {
 	// placements reports on_feed and feed_url (#0750); nil reports every
 	// post off the feed.
 	placements feedPlacements
-	now        func() time.Time
+	// mediaDir is where uploaded images live (#0780); nil means none.
+	mediaDir func() string
+	now      func() time.Time
 }
 
 // NewAdminGuidePostsHandler builds the handler. A nil or unconfigured stats
@@ -124,6 +127,27 @@ func (h *AdminGuidePostsHandler) loadPlacements(ctx context.Context) (feed.Place
 		return nil, nil
 	}
 	return h.placements.Placements(ctx)
+}
+
+// SetMediaDir sets where uploaded images live, so a standalone post's image
+// can be checked before it is stored (#0780).
+func (h *AdminGuidePostsHandler) SetMediaDir(fn func() string) { h.mediaDir = fn }
+
+// checkImage normalizes a standalone post's image and checks its file is in
+// the media folder (#0780).
+func (h *AdminGuidePostsHandler) checkImage(path, alt string) (*guideposts.Image, error) {
+	img, err := guideposts.NormalizeImage(guideposts.Image{Path: path, Alt: alt})
+	if err != nil {
+		return nil, err
+	}
+	dir := ""
+	if h.mediaDir != nil {
+		dir = h.mediaDir()
+	}
+	if err := guideposts.CheckImageFile(dir, img.Path); err != nil {
+		return nil, err
+	}
+	return &img, nil
 }
 
 // SetSignups attaches the signup reader; nil turns signup counts off.
@@ -501,13 +525,13 @@ func (h *AdminGuidePostsHandler) createDraft(ctx context.Context, ip string, act
 
 // createStandaloneDraft makes a standalone draft on channel (#0738), audits
 // it and, when its link is tracked, mints its short link.
-func (h *AdminGuidePostsHandler) createStandaloneDraft(ctx context.Context, ip string, actorID *int64, group, channel, body, link string, tracked bool, campaign string) (guidePostLinkResponse, error) {
-	p, err := h.store.CreateStandaloneInGroup(ctx, group, channel, body, link, tracked, campaign, h.now())
+func (h *AdminGuidePostsHandler) createStandaloneDraft(ctx context.Context, ip string, actorID *int64, group, channel, body, link string, tracked bool, campaign string, img *guideposts.Image) (guidePostLinkResponse, error) {
+	p, err := h.store.CreateStandaloneInGroup(ctx, group, channel, body, link, tracked, campaign, h.now(), img)
 	if err != nil {
 		return guidePostLinkResponse{}, err
 	}
 	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostCreated, Metadata: map[string]any{
-		"kind": p.Kind, "channel": p.Channel, "campaign": p.CampaignSlug, "tracked": p.Tracked,
+		"kind": p.Kind, "channel": p.Channel, "campaign": p.CampaignSlug, "tracked": p.Tracked, "image": p.ImagePath != nil,
 	}})
 	if !p.Tracked {
 		return guidePostLinkResponse{Post: p}, nil
@@ -545,6 +569,20 @@ func (h *AdminGuidePostsHandler) updateBody(ctx context.Context, ip string, acto
 		return guideposts.Post{}, err
 	}
 	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostUpdated, Metadata: map[string]any{"kind": p.Kind, "slug": p.GuideSlug, "channel": p.Channel}})
+	return p, nil
+}
+
+// setImage sets or, with a nil img, clears a standalone post's image (#0780).
+func (h *AdminGuidePostsHandler) setImage(ctx context.Context, ip string, actorID *int64, id int64, img *guideposts.Image) (guideposts.Post, error) {
+	p, err := h.store.SetImage(ctx, id, img)
+	if err != nil {
+		return guideposts.Post{}, err
+	}
+	change := "set"
+	if img == nil {
+		change = "cleared"
+	}
+	h.recordCtx(ctx, ip, p.ID, audit.Entry{ActorID: actorID, Action: audit.ActionGuidePostUpdated, Metadata: map[string]any{"kind": p.Kind, "channel": p.Channel, "image": change}})
 	return p, nil
 }
 
@@ -698,6 +736,8 @@ func (h *AdminGuidePostsHandler) CreateStandalone(w http.ResponseWriter, r *http
 		TrackLink *bool  `json:"track_link"`
 		Campaign  string `json:"campaign"`
 		PostGroup string `json:"post_group"`
+		ImagePath string `json:"image_path"`
+		ImageAlt  string `json:"image_alt"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
@@ -707,7 +747,15 @@ func (h *AdminGuidePostsHandler) CreateStandalone(w http.ResponseWriter, r *http
 	if req.TrackLink != nil {
 		tracked = tracked && *req.TrackLink
 	}
-	resp, err := h.createStandaloneDraft(r.Context(), clientIP(r), &actorID, req.PostGroup, req.Channel, req.Body, req.Link, tracked, req.Campaign)
+	var img *guideposts.Image
+	if strings.TrimSpace(req.ImagePath) != "" || strings.TrimSpace(req.ImageAlt) != "" {
+		var err error
+		if img, err = h.checkImage(req.ImagePath, req.ImageAlt); err != nil {
+			writeGuidePostError(w, err)
+			return
+		}
+	}
+	resp, err := h.createStandaloneDraft(r.Context(), clientIP(r), &actorID, req.PostGroup, req.Channel, req.Body, req.Link, tracked, req.Campaign, img)
 	if err != nil {
 		writeGuidePostError(w, err)
 		return
@@ -744,7 +792,8 @@ func (h *AdminGuidePostsHandler) Again(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, resp)
 }
 
-// Patch handles PATCH /admin/guide-posts/{id}: edit the text.
+// Patch handles PATCH /admin/guide-posts/{id}: edit the text, set or clear
+// a standalone post's image (#0780), or hide the post from the feed.
 func (h *AdminGuidePostsHandler) Patch(w http.ResponseWriter, r *http.Request) {
 	actorID, ok := guideActor(w, r)
 	if !ok {
@@ -757,25 +806,57 @@ func (h *AdminGuidePostsHandler) Patch(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Body         *string `json:"body"`
 		HideFromFeed *bool   `json:"hide_from_feed"`
+		ImagePath    *string `json:"image_path"`
+		ImageAlt     *string `json:"image_alt"`
+		ClearImage   bool    `json:"clear_image"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
-	if (req.Body == nil) == (req.HideFromFeed == nil) {
-		writeError(w, http.StatusBadRequest, "send body or hide_from_feed")
+	imageFields := req.ImagePath != nil || req.ImageAlt != nil
+	if req.HideFromFeed != nil {
+		if req.Body != nil || imageFields || req.ClearImage {
+			writeError(w, http.StatusBadRequest, "send hide_from_feed on its own")
+			return
+		}
+		p, err := h.setFeedHidden(r.Context(), clientIP(r), &actorID, id, *req.HideFromFeed)
+		if err != nil {
+			writeGuidePostError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, p)
 		return
+	}
+	if req.ClearImage && imageFields {
+		writeError(w, http.StatusBadRequest, "clear_image goes without image_path and image_alt")
+		return
+	}
+	if req.Body == nil && !imageFields && !req.ClearImage {
+		writeError(w, http.StatusBadRequest, "send body, an image or hide_from_feed")
+		return
+	}
+	var img *guideposts.Image
+	if imageFields {
+		var err error
+		if img, err = h.checkImage(derefOrEmpty(req.ImagePath), derefOrEmpty(req.ImageAlt)); err != nil {
+			writeGuidePostError(w, err)
+			return
+		}
 	}
 	var p guideposts.Post
 	var err error
-	if req.HideFromFeed != nil {
-		p, err = h.setFeedHidden(r.Context(), clientIP(r), &actorID, id, *req.HideFromFeed)
-	} else {
-		p, err = h.updateBody(r.Context(), clientIP(r), &actorID, id, *req.Body)
+	if req.Body != nil {
+		if p, err = h.updateBody(r.Context(), clientIP(r), &actorID, id, *req.Body); err != nil {
+			writeGuidePostError(w, err)
+			return
+		}
 	}
-	if err != nil {
-		writeGuidePostError(w, err)
-		return
+	if imageFields || req.ClearImage {
+		if p, err = h.setImage(r.Context(), clientIP(r), &actorID, id, img); err != nil {
+			writeGuidePostError(w, err)
+			return
+		}
 	}
 	writeJSON(w, http.StatusOK, p)
 }
@@ -906,6 +987,11 @@ func guidePostErrInfo(err error) (status int, field, msg string) {
 		return http.StatusUnprocessableEntity, "body", "the post must keep its short link"
 	case errors.As(err, &be):
 		return http.StatusUnprocessableEntity, "body", be.Error()
+	case errors.Is(err, guideposts.ErrBadImagePath), errors.Is(err, guideposts.ErrImageNotFound),
+		errors.Is(err, guideposts.ErrImageFormat), errors.Is(err, guideposts.ErrNoMediaDir):
+		return http.StatusUnprocessableEntity, "image_path", err.Error()
+	case errors.Is(err, guideposts.ErrImageAltMissing), errors.Is(err, guideposts.ErrImageAltTooLong):
+		return http.StatusUnprocessableEntity, "image_alt", err.Error()
 	}
 	return http.StatusInternalServerError, "", "internal server error"
 }

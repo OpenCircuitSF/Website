@@ -25,12 +25,12 @@ const maxErrorChars = 500
 const HeldUnknownGuideMessage = "Held: this guide no longer exists on the site."
 
 const postColumns = `id, kind, guide_slug, channel, body, link_url, tracked, destination_url, campaign_slug, short_link_key, short_url,
-	status, scheduled_at, posted_at, remote_id, remote_url, last_error, attempt_generation, created_at, updated_at, feed_hidden`
+	status, scheduled_at, posted_at, remote_id, remote_url, last_error, attempt_generation, created_at, updated_at, feed_hidden, image_path, image_alt`
 
 func scanPost(row pgx.Row) (Post, error) {
 	var p Post
 	err := row.Scan(&p.ID, &p.Kind, &p.GuideSlug, &p.Channel, &p.Body, &p.LinkURL, &p.Tracked, &p.DestinationURL, &p.CampaignSlug, &p.ShortLinkKey, &p.ShortURL,
-		&p.Status, &p.ScheduledAt, &p.PostedAt, &p.RemoteID, &p.RemoteURL, &p.LastError, &p.AttemptGeneration, &p.CreatedAt, &p.UpdatedAt, &p.FeedHidden)
+		&p.Status, &p.ScheduledAt, &p.PostedAt, &p.RemoteID, &p.RemoteURL, &p.LastError, &p.AttemptGeneration, &p.CreatedAt, &p.UpdatedAt, &p.FeedHidden, &p.ImagePath, &p.ImageAlt)
 	return p, err
 }
 
@@ -54,13 +54,14 @@ func NewStore(pool *pgxpool.Pool, ob *outbox.Store) *Store {
 // untracked one carries linkURL in its body as written. A blank campaign is
 // SuggestedStandaloneCampaign(now).
 func (s *Store) CreateStandalone(ctx context.Context, channel, body, linkURL string, tracked bool, campaign string, now time.Time) (Post, error) {
-	return s.CreateStandaloneInGroup(ctx, "", channel, body, linkURL, tracked, campaign, now)
+	return s.CreateStandaloneInGroup(ctx, "", channel, body, linkURL, tracked, campaign, now, nil)
 }
 
 // CreateStandaloneInGroup is CreateStandalone with a post group (#0744): the
 // value every per-channel row of one create shares, so the posts feed shows
-// them as one item. A blank group gets a fresh one of its own.
-func (s *Store) CreateStandaloneInGroup(ctx context.Context, group, channel, body, linkURL string, tracked bool, campaign string, now time.Time) (Post, error) {
+// them as one item. A blank group gets a fresh one of its own. img, when
+// non-nil, is the post's picture (#0780); the caller checks the file exists.
+func (s *Store) CreateStandaloneInGroup(ctx context.Context, group, channel, body, linkURL string, tracked bool, campaign string, now time.Time, img *Image) (Post, error) {
 	group, err := NormalizePostGroup(group)
 	if err != nil {
 		return Post{}, err
@@ -94,6 +95,14 @@ func (s *Store) CreateStandaloneInGroup(ctx context.Context, group, channel, bod
 	if err := ValidateStandalone(ch, body, tracked); err != nil {
 		return Post{}, &BodyError{Err: err}
 	}
+	var imgPath, imgAlt *string
+	if img != nil {
+		n, err := NormalizeImage(*img)
+		if err != nil {
+			return Post{}, err
+		}
+		imgPath, imgAlt = &n.Path, &n.Alt
+	}
 	var id int64
 	if err := s.pool.QueryRow(ctx, `SELECT nextval('guide_posts_id_seq')`).Scan(&id); err != nil {
 		return Post{}, fmt.Errorf("guideposts: create standalone: %w", err)
@@ -104,9 +113,9 @@ func (s *Store) CreateStandaloneInGroup(ctx context.Context, group, channel, bod
 		dest = &d
 	}
 	p, err := scanPost(s.pool.QueryRow(ctx,
-		`INSERT INTO guide_posts (id, kind, guide_slug, channel, body, link_url, tracked, destination_url, campaign_slug, post_group)
-		 VALUES ($1, 'standalone', '', $2, $3, $4, $5, $6, $7, COALESCE(NULLIF($8, ''), gen_random_uuid()::text)) RETURNING `+postColumns,
-		id, ch.Name, body, link, tracked, dest, campaign, group))
+		`INSERT INTO guide_posts (id, kind, guide_slug, channel, body, link_url, tracked, destination_url, campaign_slug, post_group, image_path, image_alt)
+		 VALUES ($1, 'standalone', '', $2, $3, $4, $5, $6, $7, COALESCE(NULLIF($8, ''), gen_random_uuid()::text), $9, $10) RETURNING `+postColumns,
+		id, ch.Name, body, link, tracked, dest, campaign, group, imgPath, imgAlt))
 	if err != nil {
 		return Post{}, fmt.Errorf("guideposts: create standalone: %w", err)
 	}
@@ -309,9 +318,45 @@ func (s *Store) CopyAsDraftInGroup(ctx context.Context, group string, id int64, 
 		if src.LinkURL != nil {
 			link = *src.LinkURL
 		}
-		return s.CreateStandaloneInGroup(ctx, group, src.Channel, body, link, src.Tracked, campaign, s.now())
+		var img *Image
+		if src.ImagePath != nil {
+			img = &Image{Path: *src.ImagePath, Alt: deref(src.ImageAlt)}
+		}
+		return s.CreateStandaloneInGroup(ctx, group, src.Channel, body, link, src.Tracked, campaign, s.now(), img)
 	}
 	return s.CreateInGroup(ctx, group, src.GuideSlug, src.Channel, body, base, campaign)
+}
+
+// SetImage sets a standalone post's image, or clears it when img is nil
+// (#0780). Only a draft, scheduled or failed post may change; a guide post
+// is ErrWrongKind.
+func (s *Store) SetImage(ctx context.Context, id int64, img *Image) (Post, error) {
+	var path, alt *string
+	if img != nil {
+		n, err := NormalizeImage(*img)
+		if err != nil {
+			return Post{}, err
+		}
+		path, alt = &n.Path, &n.Alt
+	}
+	p, err := scanPost(s.pool.QueryRow(ctx,
+		`UPDATE guide_posts SET image_path = $2, image_alt = $3, updated_at = now()
+		 WHERE id = $1 AND kind = 'standalone' AND status IN `+sendableStatuses+` RETURNING `+postColumns,
+		id, path, alt))
+	if errors.Is(err, pgx.ErrNoRows) {
+		cur, gerr := s.Get(ctx, id)
+		if gerr != nil {
+			return Post{}, gerr
+		}
+		if cur.Kind != KindStandalone {
+			return Post{}, ErrWrongKind
+		}
+		return Post{}, s.classify(ctx, id)
+	}
+	if err != nil {
+		return Post{}, fmt.Errorf("guideposts: set image: %w", err)
+	}
+	return p, nil
 }
 
 func lockedStatus(status string) error {

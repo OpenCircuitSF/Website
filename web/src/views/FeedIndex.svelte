@@ -168,6 +168,9 @@
               <a class="item-time" href="#{post.id}"><time datetime={post.posted_at}>{pacificTimeLabel(post.posted_at)}</time></a>
             </p>
             <p class="item-text">{post.text}</p>
+            {#if post.image}
+              <img class="item-image" src={post.image.url} alt={post.image.alt} loading="lazy" decoding="async" />
+            {/if}
             {#if post.link}
               <a class="link-card" href={post.link.url}>
                 {#if post.link.image_url}
@@ -284,6 +287,13 @@
     color: var(--text-muted);
   }
 
+  .item-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+    margin: var(--space-2) 0;
+  }
   .item-text {
     margin: var(--space-2) 0;
     white-space: pre-line;

@@ -6,10 +6,6 @@ import (
 	"image/color"
 	"image/jpeg"
 	"image/png"
-	"io"
-	"os"
-	"path/filepath"
-	"strings"
 	"sync"
 
 	"golang.org/x/image/draw"
@@ -101,67 +97,8 @@ func (p *Publisher) ThumbStatus(cover *string) (bool, string) {
 	return data != nil, reason
 }
 
-// thumbnail loads a workshop cover from local disk only. The value must be a
-// same-site /media/ path and a media directory must be configured; the file
-// must sniff as JPEG or PNG. A file within Bluesky's blob limit goes out
-// byte-identical; a larger one is re-encoded as a JPEG, stepping quality down
-// and then scaling down until it fits (#0601). Anything else yields no
-// thumbnail, with the reason, and the card is sent without one. A server-side
-// URL fetch is never made.
-func (p *Publisher) thumbnail(cover *string) (data []byte, mime, reason string) {
-	dir := p.mediaDir()
-	if cover == nil || strings.TrimSpace(*cover) == "" {
-		return nil, "", ThumbReasonNoCover
-	}
-	if !strings.HasPrefix(*cover, "/media/") {
-		return nil, "", ThumbReasonNotUploaded
-	}
-	if dir == "" {
-		return nil, "", ThumbReasonNoStorage
-	}
-	name := filepath.Base(*cover)
-	if name == "." || name == "/" || name == ".." || name == "" {
-		return nil, "", ThumbReasonNotUploaded
-	}
-	full := filepath.Join(dir, name)
-	fi, err := os.Stat(full)
-	if err != nil || !fi.Mode().IsRegular() || fi.Size() == 0 {
-		return nil, "", ThumbReasonMissing
-	}
-	if fi.Size() > maxThumbSourceBytes {
-		return nil, "", ThumbReasonTooBig
-	}
-	key := thumbKey{full, fi.Size(), fi.ModTime().UnixNano()}
-	if fi.Size() > int64(bluesky.MaxThumbBytes) {
-		p.thumbs.shrinkMu.Lock()
-		defer p.thumbs.shrinkMu.Unlock()
-		if r, ok := p.thumbs.get(key); ok {
-			return r.data, r.mime, r.reason
-		}
-	}
-	f, err := os.Open(full)
-	if err != nil {
-		return nil, "", ThumbReasonMissing
-	}
-	defer f.Close()
-	raw, err := io.ReadAll(io.LimitReader(f, maxThumbSourceBytes+1))
-	if err != nil || len(raw) == 0 || len(raw) > maxThumbSourceBytes {
-		return nil, "", ThumbReasonMissing
-	}
-	format, err := media.Sniff(raw)
-	if err != nil || (format != media.FormatJPEG && format != media.FormatPNG) {
-		return nil, "", ThumbReasonFormat
-	}
-	if len(raw) <= bluesky.MaxThumbBytes {
-		if format == media.FormatJPEG {
-			return raw, "image/jpeg", ""
-		}
-		return raw, "image/png", ""
-	}
-	res := shrinkToJPEG(raw)
-	p.thumbs.put(key, res)
-	return res.data, res.mime, res.reason
-}
+// thumbnail loads a workshop cover through the shared PostImages (#0780).
+func (p *Publisher) thumbnail(cover *string) ([]byte, string, string) { return p.images.Load(cover) }
 
 // shrinkToJPEG re-encodes an oversized JPEG or PNG as a JPEG under
 // bluesky.MaxThumbBytes. The pixel count is checked from the header before

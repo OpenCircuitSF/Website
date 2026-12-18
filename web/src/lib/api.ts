@@ -1708,13 +1708,19 @@ export function createStandalonePost(req: {
   track_link: boolean;
   campaign: string;
   post_group: string;
+  /** #0780: a /media/ image and its alt text, both or neither. */
+  image_path?: string;
+  image_alt?: string;
 }): Promise<GuidePostCreated> {
   return apiPost<GuidePostCreated>('/admin/standalone-posts', req);
 }
 
 /** PATCH /admin/guide-posts/{id}: edit the text. */
-export function updateGuidePost(id: number, body: string): Promise<GuidePost> {
-  return apiPatch<GuidePost>(`/admin/guide-posts/${id}`, { body });
+/** #0780: a standalone post's image change on PATCH: set it, or clear it. */
+export type PostImageChange = { image_path: string; image_alt: string } | { clear_image: true };
+
+export function updateGuidePost(id: number, body: string, image?: PostImageChange): Promise<GuidePost> {
+  return apiPatch<GuidePost>(`/admin/guide-posts/${id}`, { body, ...(image ?? {}) });
 }
 
 /** PATCH /admin/guide-posts/{id} (#0750): hide the post from the website's Feed, or show it again. */

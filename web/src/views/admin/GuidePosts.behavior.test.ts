@@ -14,6 +14,8 @@ const sendGuidePost = vi.fn<(id: number) => Promise<unknown>>();
 const copyGuidePost = vi.fn<(id: number, c: string, g?: string) => Promise<GuidePostCreated>>();
 const scheduleGuidePost = vi.fn<(id: number, at: string) => Promise<unknown>>();
 const createStandalonePost = vi.fn<(req: unknown) => Promise<GuidePostCreated>>();
+const updateGuidePost = vi.fn<(id: number, body: string, image?: unknown) => Promise<unknown>>();
+const mediaUpload = vi.fn<(file: File) => Promise<{ path: string }>>();
 vi.mock('../../lib/api', () => ({
   createStandalonePost: (req: unknown) => createStandalonePost(req),
   listGuidePosts: () => listGuidePosts(),
@@ -21,7 +23,8 @@ vi.mock('../../lib/api', () => ({
   createGuidePost: (req: unknown) => createGuidePost(req),
   sendGuidePost: (id: number) => sendGuidePost(id),
   copyGuidePost: (id: number, c: string, g?: string) => (g === undefined ? copyGuidePost(id, c) : copyGuidePost(id, c, g)),
-  updateGuidePost: vi.fn(),
+  updateGuidePost: (id: number, body: string, image?: unknown) => updateGuidePost(id, body, image),
+  mediaUpload: (file: File) => mediaUpload(file),
   scheduleGuidePost: (id: number, at: string) => scheduleGuidePost(id, at),
   unscheduleGuidePost: vi.fn(),
   deleteGuidePost: vi.fn(),
@@ -31,7 +34,7 @@ const { default: GuidePosts } = await import('./GuidePosts.svelte');
 
 afterEach(() => {
   cleanup();
-  for (const m of [listGuidePosts, getGuidePostsOverview, createGuidePost, sendGuidePost, copyGuidePost, scheduleGuidePost, createStandalonePost]) m.mockReset();
+  for (const m of [listGuidePosts, getGuidePostsOverview, createGuidePost, sendGuidePost, copyGuidePost, scheduleGuidePost, createStandalonePost, updateGuidePost, mediaUpload]) m.mockReset();
 });
 
 const BODY = 'Make an LED blink. {link}';
@@ -441,5 +444,46 @@ describe('GuidePosts', () => {
     expect(groups[1]).toBe(groups[0]);
     expect(createGuidePost).not.toHaveBeenCalled();
     expect(scheduleGuidePost).not.toHaveBeenCalled();
+  });
+
+  // #0780: a standalone post's image.
+  it('creates a standalone post with an image and its alt text', async () => {
+    setup('view=standalone');
+    createStandalonePost.mockImplementation(async (req) => {
+      const ch = (req as { channel: string }).channel;
+      return { post: standalonePost({ id: ch === 'bluesky' ? 10 : 11, channel: ch }), link_error: null };
+    });
+    await fireEvent.click(await screen.findByRole('button', { name: 'New post' }));
+    await fireEvent.input(screen.getByLabelText('Text'), { target: { value: 'This week: datasheets' } });
+    await fireEvent.input(screen.getByLabelText('Image (optional, /media/… path)'), { target: { value: '/media/topic.png' } });
+    await fireEvent.input(screen.getByLabelText('Image description (alt text)'), { target: { value: 'A datasheet' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Drafts only' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Create drafts' }));
+    await waitFor(() => expect(createStandalonePost).toHaveBeenCalledTimes(2));
+    expect(createStandalonePost.mock.calls[0][0]).toMatchObject({ image_path: '/media/topic.png', image_alt: 'A datasheet' });
+  });
+
+  it('blocks a standalone post with an image but no alt text', async () => {
+    setup('view=standalone');
+    await fireEvent.click(await screen.findByRole('button', { name: 'New post' }));
+    await fireEvent.input(screen.getByLabelText('Text'), { target: { value: 'Hello' } });
+    await fireEvent.input(screen.getByLabelText('Image (optional, /media/… path)'), { target: { value: '/media/topic.png' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Drafts only' }));
+    expect((screen.getByRole('button', { name: 'Create drafts' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Describe the image for people who can't see it.")).toBeTruthy();
+    expect(createStandalonePost).not.toHaveBeenCalled();
+  });
+
+  it('removes a standalone post image from its card', async () => {
+    const withImage = standalonePost({ image_path: '/media/topic.png', image_alt: 'A datasheet' });
+    setup('view=standalone', list({ posts: [withImage] }));
+    updateGuidePost.mockResolvedValue({ ...withImage, image_path: null, image_alt: null });
+    await waitFor(() => expect(document.querySelector('[data-post-id="9"]')).not.toBeNull());
+    const card = document.querySelector('[data-post-id="9"]') as HTMLElement;
+    expect((within(card).getByAltText('A datasheet') as HTMLImageElement).getAttribute('src')).toBe('/media/topic.png');
+    await fireEvent.click(within(card).getByRole('button', { name: 'Edit' }));
+    await fireEvent.click(within(card).getByRole('button', { name: 'Remove image' }));
+    await fireEvent.click(within(card).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(updateGuidePost).toHaveBeenCalledWith(9, withImage.body, { clear_image: true }));
   });
 });

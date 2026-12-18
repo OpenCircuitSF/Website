@@ -45,6 +45,8 @@ type gp struct {
 	remoteID  string // default "rid-<n>"; "-" for null
 	remoteURL string
 	hidden    bool
+	// imagePath and imageAlt are a note's picture (#0780); "" for none.
+	imagePath, imageAlt string
 }
 
 func seedGuidePost(t *testing.T, p gp) int64 {
@@ -88,11 +90,12 @@ func seedGuidePost(t *testing.T, p gp) int64 {
 	err := testDBPool.QueryRow(ctx, `
 		INSERT INTO guide_posts (kind, guide_slug, channel, body, link_url, tracked, destination_url,
 		                         campaign_slug, short_link_key, short_url, status, scheduled_at, posted_at,
-		                         remote_id, remote_url, last_error, post_group, feed_hidden)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, 'secret-campaign', $8, $9, $10, $11, $12, $13, $14, 'secret-error', $15, $16)
+		                         remote_id, remote_url, last_error, post_group, feed_hidden, image_path, image_alt)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, 'secret-campaign', $8, $9, $10, $11, $12, $13, $14, 'secret-error', $15, $16,
+		        NULLIF($17, ''), NULLIF($18, ''))
 		RETURNING id`,
 		p.kind, p.slug, p.channel, p.body, link, tracked, dest, key, short, p.status, scheduled, posted,
-		remoteID, remoteURL, p.group, p.hidden).Scan(&id)
+		remoteID, remoteURL, p.group, p.hidden, p.imagePath, p.imageAlt).Scan(&id)
 	if err != nil {
 		t.Fatalf("seed guide post: %v", err)
 	}
@@ -438,6 +441,36 @@ func TestListItemFields(t *testing.T) {
 	}
 }
 
+func TestListNoteImage(t *testing.T) {
+	s := testStore(t)
+	at := baseTime().Add(5 * time.Hour)
+	g := topic(t, 0)
+	seedGuidePost(t, gp{kind: "standalone", group: newGroup(), channel: "bluesky", body: "pic", postedAt: at, remoteURL: "https://bsky.app/i1", imagePath: "/media/n.png", imageAlt: "A board"})
+	seedGuidePost(t, gp{kind: "standalone", group: newGroup(), channel: "bluesky", body: "pic and link", linkURL: "https://www.example.test/x", postedAt: at.Add(time.Hour), remoteURL: "https://bsky.app/i2", imagePath: "/media/m.jpg", imageAlt: "B"})
+	seedGuidePost(t, gp{kind: "standalone", group: newGroup(), channel: "bluesky", body: "none", postedAt: at.Add(2 * time.Hour), remoteURL: "https://bsky.app/i3"})
+	seedGuidePost(t, gp{slug: g.Slug, group: newGroup(), channel: "bluesky", body: "guide", short: "https://go.test/u/img4", postedAt: at.Add(3 * time.Hour), remoteURL: "https://bsky.app/i4"})
+	ev := seedEvent(t, true, "/media/c.jpg", "Cover")
+	seedOutreachPost(t, ev, "bluesky", "announce", "x", "", at, "https://bsky.app/i5")
+	items := listAll(t, s, "")
+	id := func(d time.Duration) string { return "note-" + at.Add(d).Format("2006-01-02-1504") }
+	if got := items[id(0)].Image; !reflect.DeepEqual(got, &Image{URL: testBase + "/media/n.png", Alt: "A board"}) {
+		t.Errorf("note image %+v", got)
+	}
+	both := items[id(time.Hour)]
+	if !reflect.DeepEqual(both.Image, &Image{URL: testBase + "/media/m.jpg", Alt: "B"}) || both.Link == nil || both.Link.ImageURL != "" {
+		t.Errorf("note with link: image %+v link %+v", both.Image, both.Link)
+	}
+	if none := items[id(2*time.Hour)]; none.Image != nil {
+		t.Errorf("plain note image %+v", none.Image)
+	}
+	if gi := items[g.Slug+"-"+at.Add(3*time.Hour).Format("2006-01-02")]; gi.Image != nil {
+		t.Errorf("guide image %+v", gi.Image)
+	}
+	if ei := items[ev.slug+"-announce"]; ei.ID == "" || ei.Image != nil {
+		t.Errorf("event item %+v", ei)
+	}
+}
+
 func jsonFields(t reflect.Type) []string {
 	var out []string
 	for i := 0; i < t.NumField(); i++ {
@@ -495,7 +528,8 @@ func TestListLeaksNoPrivateData(t *testing.T) {
 	walk(decoded)
 	_, _ = id1, id2
 	for typ, want := range map[reflect.Type][]string{
-		reflect.TypeOf(Item{}):    {"channels", "hashtags", "id", "kind", "link", "posted_at", "text"},
+		reflect.TypeOf(Item{}):    {"channels", "hashtags", "id", "image", "kind", "link", "posted_at", "text"},
+		reflect.TypeOf(Image{}):   {"alt", "url"},
 		reflect.TypeOf(Link{}):    {"image_alt", "image_url", "title", "url"},
 		reflect.TypeOf(Channel{}): {"label", "name", "url"},
 	} {

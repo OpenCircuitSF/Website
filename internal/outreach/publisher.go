@@ -113,7 +113,10 @@ type PublisherDeps struct {
 	MediaDir string
 	// MediaDirFn, when set, is read on every thumbnail instead of MediaDir,
 	// so a directory saved in Settings takes effect without a restart.
-	MediaDirFn   func() string
+	MediaDirFn func() string
+	// Images is the shared image loader (#0780); nil builds one from
+	// MediaDirFn/MediaDir.
+	Images       *PostImages
 	PollInterval time.Duration // default 15s
 	// CardURLFn reports which URL the Bluesky card points at, "short" (the
 	// tracked link, default) or "canonical" (the workshop's own URL with UTM),
@@ -149,7 +152,6 @@ type Publisher struct {
 	outbox   *outbox.Store
 	settings Settings
 	clients  ClientSource
-	mediaDir func() string
 	cardURL  func() string
 	siteBase string
 	poll     time.Duration
@@ -157,7 +159,7 @@ type Publisher struct {
 	tracker  *Tracker
 	onPosted func()
 	comp     Companion
-	thumbs   thumbCache
+	images   *PostImages
 
 	stopCh   chan struct{}
 	doneCh   chan struct{}
@@ -182,9 +184,13 @@ func NewPublisher(d PublisherDeps) *Publisher {
 		dir := d.MediaDir
 		mediaDirFn = func() string { return dir }
 	}
+	images := d.Images
+	if images == nil {
+		images = NewPostImages(mediaDirFn)
+	}
 	return &Publisher{
 		store: d.Store, outbox: d.Outbox, settings: d.Settings, clients: d.Clients,
-		mediaDir: mediaDirFn, cardURL: d.CardURLFn, siteBase: d.SiteBaseURL, poll: d.PollInterval, log: d.Log, tracker: d.Tracker, comp: d.Companion, onPosted: d.OnPosted,
+		images: images, cardURL: d.CardURLFn, siteBase: d.SiteBaseURL, poll: d.PollInterval, log: d.Log, tracker: d.Tracker, comp: d.Companion, onPosted: d.OnPosted,
 		stopCh: make(chan struct{}), doneCh: make(chan struct{}),
 	}
 }
@@ -477,24 +483,11 @@ const (
 // Bluesky thumbnail, and only with alt text (#0572). No cover means no media
 // and no notice; otherwise a text-only post carries a notice saying why.
 func (p *Publisher) mastodonMedia(ctx context.Context, masto *mastodon.Client, job SendJob) ([]string, string) {
-	if job.CoverImage == nil || strings.TrimSpace(*job.CoverImage) == "" {
-		return nil, ""
-	}
-	if job.CoverAlt == nil || strings.TrimSpace(*job.CoverAlt) == "" {
-		return nil, MastodonNoticeNoAlt
-	}
-	data, mime, reason := p.thumbnail(job.CoverImage)
-	if data == nil {
-		return nil, reason
-	}
-	mctx, cancel := context.WithTimeout(ctx, mediaBudget)
-	defer cancel()
-	id, err := masto.UploadMedia(mctx, data, mime, *job.CoverAlt)
+	ids, notice, err := p.images.MastodonMedia(ctx, masto, job.CoverImage, job.CoverAlt)
 	if err != nil {
 		p.log.Warn("outreach: Mastodon image upload failed, posting without it", "post_id", job.ID, "err", err)
-		return nil, MastodonNoticeUploadFailed
 	}
-	return []string{id}, ""
+	return ids, notice
 }
 
 func label(ch Channel, name string) string {

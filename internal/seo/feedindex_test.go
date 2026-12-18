@@ -129,3 +129,13 @@ func TestFeedRouteMeta(t *testing.T) {
 		t.Errorf("/feed og:image = %q, want the default card %q", got, want)
 	}
 }
+
+// #0780: a note's picture shows in the fallback with its alt text.
+func TestFeedIndexFallbackShowsNoteImage(t *testing.T) {
+	nt := noteItem()
+	nt.Image = &feed.Image{URL: testBaseURL + "/media/n.png", Alt: "A board"}
+	body := string(feedRenderer(&fakePostsSource{items: []feed.Item{nt}}).Render("/feed"))
+	if want := `<img src="` + testBaseURL + `/media/n.png" alt="A board"`; !strings.Contains(body, want) {
+		t.Errorf("fallback lacks %q", want)
+	}
+}

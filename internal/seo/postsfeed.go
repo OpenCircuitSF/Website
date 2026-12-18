@@ -16,7 +16,8 @@ import (
 // internal/feed (#0744) and reusing feed.go's Atom structs. Separate from the
 // newsletter's /archive/feed.xml. Entries carry only the post's text, time,
 // direct link and public permalinks -- no short links, no UTM tags, no
-// hashtags, kind, images or channel names without a URL.
+// hashtags, kind or channel names without a URL; a note's own image is an
+// enclosure link (#0780).
 
 // postsFeedMaxEntries caps the posts feed's entry count, like feedMaxEntries.
 const postsFeedMaxEntries = 20
@@ -123,6 +124,9 @@ func (p *PostsFeed) entry(it feed.Item) atomEntry {
 		}
 		links = append(links, atomLink{Rel: "related", Href: *c.URL, Title: c.Label})
 	}
+	if it.Image != nil {
+		links = append(links, atomLink{Rel: "enclosure", Href: it.Image.URL, Type: imageMIME(it.Image.URL), Title: it.Image.Alt})
+	}
 
 	title := ""
 	if it.Kind != feed.KindNote && it.Link != nil {
@@ -211,4 +215,12 @@ func (s *Site) PostsFeedHandler() http.HandlerFunc {
 		w.Header().Set("Cache-Control", "public, max-age=60")
 		_, _ = w.Write(body)
 	}
+}
+
+// imageMIME is a note image's type for its enclosure link (#0780).
+func imageMIME(u string) string {
+	if strings.HasSuffix(strings.ToLower(u), ".png") {
+		return "image/png"
+	}
+	return "image/jpeg"
 }

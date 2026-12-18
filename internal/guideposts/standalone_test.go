@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -448,5 +450,195 @@ func TestEngagementWindowPostsGuideAndStandalone(t *testing.T) {
 	}
 	if asOf == nil || asOf.Before(inside) {
 		t.Errorf("DataAsOf = %v, want at least %v", asOf, inside)
+	}
+}
+
+// newImagePublisher is newTestPublisher with standalone images read from dir
+// (#0780).
+func newImagePublisher(t *testing.T, s *Store, bsky *fakeBsky, masto *fakeMasto, dir string) *Publisher {
+	t.Helper()
+	p := newTestPublisher(t, s, bsky, masto, nil)
+	p.images = outreach.NewPostImages(func() string { return dir })
+	return p
+}
+
+// queuedStandaloneWithImage writes data as file in dir, sets it as the
+// post's image and queues the post. A nil data writes nothing, so the row
+// names a missing file.
+func queuedStandaloneWithImage(t *testing.T, s *Store, channel, body, link string, tracked bool, dir, file string, data []byte, alt string) Post {
+	t.Helper()
+	if data != nil {
+		if err := os.WriteFile(filepath.Join(dir, file), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := standalone(t, s, channel, body, link, tracked, "")
+	if _, err := s.SetImage(context.Background(), p.ID, &Image{Path: "/media/" + file, Alt: alt}); err != nil {
+		t.Fatal(err)
+	}
+	if tracked {
+		key := "sk" + time.Now().Format("150405.000000000")
+		if _, _, err := s.SetLink(context.Background(), p.ID, key, "https://go.example.test/u/"+key, p.CampaignSlug); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p, _, err := s.QueueNow(context.Background(), p.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// recordEmbed returns the only created record's embed, or nil.
+func recordEmbed(t *testing.T, bsky *fakeBsky) map[string]any {
+	t.Helper()
+	if len(bsky.created) != 1 {
+		t.Fatalf("%d records", len(bsky.created))
+	}
+	var rec struct {
+		Record struct {
+			Embed map[string]any `json:"embed"`
+		} `json:"record"`
+	}
+	if err := json.Unmarshal([]byte(bsky.created[0]), &rec); err != nil {
+		t.Fatal(err)
+	}
+	return rec.Record.Embed
+}
+
+func assertPosted(t *testing.T, s *Store, id int64) {
+	t.Helper()
+	got, _ := s.Get(context.Background(), id)
+	if got.Status != "posted" {
+		t.Fatalf("status = %q, last error %v", got.Status, got.LastError)
+	}
+}
+
+func TestPublisherStandaloneBlueskyImageEmbed(t *testing.T) {
+	s := newTestStore(t)
+	bsky := newFakeBsky(t)
+	dir := t.TempDir()
+	pub := newImagePublisher(t, s, bsky, nil, dir)
+	p := queuedStandaloneWithImage(t, s, "bluesky", "Look at this", "", false, dir, "n.png", pngHeader, "A breadboard")
+	runPass(t, pub)
+	assertPosted(t, s, p.ID)
+	embed := recordEmbed(t, bsky)
+	if embed["$type"] != "app.bsky.embed.images" {
+		t.Fatalf("embed = %v", embed)
+	}
+	imgs, _ := embed["images"].([]any)
+	if len(imgs) != 1 || imgs[0].(map[string]any)["alt"] != "A breadboard" {
+		t.Errorf("images = %v", embed["images"])
+	}
+	if n := bsky.hits("/xrpc/com.atproto.repo.uploadBlob"); n != 1 {
+		t.Errorf("uploadBlob hits = %d", n)
+	}
+}
+
+func TestPublisherStandaloneBlueskyLinkCardThumb(t *testing.T) {
+	for _, tracked := range []bool{false, true} {
+		s := newTestStore(t)
+		bsky := newFakeBsky(t)
+		dir := t.TempDir()
+		pub := newImagePublisher(t, s, bsky, nil, dir)
+		p := queuedStandaloneWithImage(t, s, "bluesky", "Read {link}", "https://www.example.test/news", tracked, dir, "n.png", pngHeader, "A breadboard")
+		runPass(t, pub)
+		assertPosted(t, s, p.ID)
+		embed := recordEmbed(t, bsky)
+		if embed["$type"] != "app.bsky.embed.external" {
+			t.Fatalf("tracked=%v embed = %v", tracked, embed)
+		}
+		ext := embed["external"].(map[string]any)
+		wantURI := "https://www.example.test/news"
+		if tracked {
+			wantURI = *p.ShortURL
+		}
+		if ext["uri"] != wantURI || ext["title"] != "example.test" || ext["thumb"] == nil {
+			t.Errorf("tracked=%v external = %v", tracked, ext)
+		}
+	}
+}
+
+func TestPublisherStandaloneBlueskyOversizedImagePostsWithout(t *testing.T) {
+	s := newTestStore(t)
+	bsky := newFakeBsky(t)
+	dir := t.TempDir()
+	pub := newImagePublisher(t, s, bsky, nil, dir)
+	big := append(append([]byte{}, pngHeader...), make([]byte, 1_100_000)...)
+	p := queuedStandaloneWithImage(t, s, "bluesky", "Big", "", false, dir, "big.png", big, "A")
+	runPass(t, pub)
+	assertPosted(t, s, p.ID)
+	if embed := recordEmbed(t, bsky); embed != nil || bsky.hits("/xrpc/com.atproto.repo.uploadBlob") != 0 {
+		t.Errorf("embed = %v", embed)
+	}
+}
+
+func TestPublisherStandaloneBlueskyMissingImagePostsWithout(t *testing.T) {
+	s := newTestStore(t)
+	bsky := newFakeBsky(t)
+	dir := t.TempDir()
+	pub := newImagePublisher(t, s, bsky, nil, dir)
+	p := queuedStandaloneWithImage(t, s, "bluesky", "Gone", "", false, dir, "gone.png", nil, "A")
+	runPass(t, pub)
+	assertPosted(t, s, p.ID)
+	if embed := recordEmbed(t, bsky); embed != nil {
+		t.Errorf("embed = %v", embed)
+	}
+}
+
+func TestPublisherStandaloneBlueskyImageUploadFailurePostsWithout(t *testing.T) {
+	s := newTestStore(t)
+	bsky := newFakeBsky(t)
+	bsky.blobStatus = 500
+	dir := t.TempDir()
+	pub := newImagePublisher(t, s, bsky, nil, dir)
+	p := queuedStandaloneWithImage(t, s, "bluesky", "Fails", "", false, dir, "n.png", pngHeader, "A")
+	runPass(t, pub)
+	assertPosted(t, s, p.ID)
+	if embed := recordEmbed(t, bsky); embed != nil {
+		t.Errorf("embed = %v", embed)
+	}
+}
+
+func TestPublisherStandaloneMastodonAttachesImage(t *testing.T) {
+	s := newTestStore(t)
+	masto := newFakeMasto(t)
+	dir := t.TempDir()
+	pub := newImagePublisher(t, s, nil, masto, dir)
+	p := queuedStandaloneWithImage(t, s, "mastodon", "Look", "", false, dir, "n.png", pngHeader, "A breadboard")
+	runPass(t, pub)
+	assertPosted(t, s, p.ID)
+	if masto.uploads != 1 || len(masto.uploadAlts) != 1 || masto.uploadAlts[0] != "A breadboard" {
+		t.Errorf("uploads %d, alts %v", masto.uploads, masto.uploadAlts)
+	}
+	if len(masto.mediaIDs) != 1 || len(masto.mediaIDs[0]) != 1 || masto.mediaIDs[0][0] != "m1" {
+		t.Errorf("media_ids = %v", masto.mediaIDs)
+	}
+}
+
+func TestPublisherStandaloneMastodonUploadFailurePostsTextOnly(t *testing.T) {
+	s := newTestStore(t)
+	masto := newFakeMasto(t)
+	masto.mediaStatus = 500
+	dir := t.TempDir()
+	pub := newImagePublisher(t, s, nil, masto, dir)
+	p := queuedStandaloneWithImage(t, s, "mastodon", "Look", "", false, dir, "n.png", pngHeader, "A")
+	runPass(t, pub)
+	assertPosted(t, s, p.ID)
+	if len(masto.mediaIDs) != 1 || len(masto.mediaIDs[0]) != 0 {
+		t.Errorf("media_ids = %v", masto.mediaIDs)
+	}
+}
+
+func TestPublisherStandaloneMastodonMissingImagePostsTextOnly(t *testing.T) {
+	s := newTestStore(t)
+	masto := newFakeMasto(t)
+	dir := t.TempDir()
+	pub := newImagePublisher(t, s, nil, masto, dir)
+	p := queuedStandaloneWithImage(t, s, "mastodon", "Look", "", false, dir, "gone.png", nil, "A")
+	runPass(t, pub)
+	assertPosted(t, s, p.ID)
+	if masto.uploads != 0 || len(masto.mediaIDs) != 1 || len(masto.mediaIDs[0]) != 0 {
+		t.Errorf("uploads %d, media_ids = %v", masto.uploads, masto.mediaIDs)
 	}
 }

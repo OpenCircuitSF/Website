@@ -35,6 +35,45 @@ type createStandalonePostsIn struct {
 	TrackLink    *bool    `json:"track_link,omitempty" jsonschema:"true (the default when link is set) posts a tracked short link to it; false posts the URL as written"`
 	Campaign     string   `json:"campaign,omitempty" jsonschema:"campaign slug (lowercase, digits, single hyphens); blank is posts-YYYY-MM for the current Pacific month"`
 	ScheduledFor *string  `json:"scheduled_for,omitempty" jsonschema:"RFC 3339 time, at least a minute and at most a year ahead; schedules every post that is ready"`
+	ImagePath    string   `json:"image_path,omitempty" jsonschema:"optional /media/… path from create_media_upload (a JPEG or PNG, ideally under 1 MB); every channel's post carries it except Discord's"`
+	ImageAlt     string   `json:"image_alt,omitempty" jsonschema:"the image's description for people who can't see it, up to 1500 characters; required with image_path"`
+}
+
+// updateStandalonePostIn is updateGuidePostIn plus a standalone post's
+// image (#0780).
+type updateStandalonePostIn struct {
+	ID           int64   `json:"id" path:"id"`
+	Body         *string `json:"body,omitempty" jsonschema:"new text; {link} means the post's own short link"`
+	Campaign     *string `json:"campaign,omitempty" jsonschema:"new ShortLinks campaign; only before the post has its short link"`
+	ScheduledAt  *string `json:"scheduled_at,omitempty" jsonschema:"RFC 3339 time to schedule the post for"`
+	HideFromFeed *bool   `json:"hide_from_feed,omitempty" jsonschema:"true takes the post off the website's Feed on every channel it went out on; false puts it back. Any status. Send it on its own"`
+	ImagePath    *string `json:"image_path,omitempty" jsonschema:"a /media/… path from create_media_upload; send image_alt with it"`
+	ImageAlt     *string `json:"image_alt,omitempty" jsonschema:"the image's description, up to 1500 characters; required with image_path"`
+	ClearImage   bool    `json:"clear_image,omitempty" jsonschema:"true removes the post's image"`
+}
+
+func (in updateStandalonePostIn) base() updateGuidePostIn {
+	return updateGuidePostIn{ID: in.ID, Body: in.Body, Campaign: in.Campaign, ScheduledAt: in.ScheduledAt, HideFromFeed: in.HideFromFeed}
+}
+
+// standaloneImageChange builds update_standalone_post's image step: nil when the
+// request changes no image (#0780).
+func (h *AdminGuidePostsHandler) standaloneImageChange(in updateStandalonePostIn) (*imageChange, error) {
+	switch {
+	case in.ClearImage && (in.ImagePath != nil || in.ImageAlt != nil):
+		return nil, api.Validation(map[string]string{"clear_image": "send clear_image without image_path and image_alt"})
+	case in.ClearImage:
+		return &imageChange{}, nil
+	case in.ImagePath == nil && in.ImageAlt != nil:
+		return nil, api.Validation(map[string]string{"image_path": "send image_path with image_alt"})
+	case in.ImagePath == nil:
+		return nil, nil
+	}
+	img, err := h.checkImage(*in.ImagePath, derefOrEmpty(in.ImageAlt))
+	if err != nil {
+		return nil, postAPIError(err, "standalone post")
+	}
+	return &imageChange{image: img}, nil
 }
 
 // standalonePostOps are the seven /api/v1/standalone-posts operations
@@ -53,7 +92,7 @@ func standalonePostOps(h *AdminGuidePostsHandler) []api.Operation {
 		api.Define(api.Operation{
 			Name: "create_standalone_posts", Method: http.MethodPost, Path: "/api/v1/standalone-posts",
 			Scope:            apitokens.ScopeGuidePostsWrite,
-			Summary:          "Create one standalone draft per channel, with free text and an optional link (tracked short link or as written), and optionally schedule them all.",
+			Summary:          "Create one standalone draft per channel, with free text, an optional link (tracked short link or as written) and an optional image, and optionally schedule them all.",
 			Description:      "Every field is checked first, including each channel's length limit with the link and hashtags counted, and a problem creates nothing. After that, one channel failing (a short link or schedule step) does not undo the other; see each result.",
 			Idempotency:      true,
 			Status:           http.StatusCreated,
@@ -65,12 +104,16 @@ func standalonePostOps(h *AdminGuidePostsHandler) []api.Operation {
 		api.Define(api.Operation{
 			Name: "update_standalone_post", Method: http.MethodPatch, Path: "/api/v1/standalone-posts/{id}",
 			Scope:            apitokens.ScopeGuidePostsWrite,
-			Summary:          "Change a draft or scheduled standalone post's body, campaign or schedule, or hide a standalone post from the website's Feed.",
-			Description:      "Steps run in the order campaign, body, schedule. hide_from_feed goes on its own and works on a posted post too.",
+			Summary:          "Change a draft or scheduled standalone post's body, campaign, image or schedule, or hide a standalone post from the website's Feed.",
+			Description:      "Steps run in the order campaign, body, image, schedule. hide_from_feed goes on its own and works on a posted post too.",
 			MayBeUnavailable: true,
 			PublicEffect:     "a scheduled_at here makes the post go out publicly at that time" + feedEffect + "; hide_from_feed changes the website's Feed right away",
-		}, func(ctx context.Context, in updateGuidePostIn) (guideposts.Post, error) {
-			p, err := h.updateGuidePostV1(ctx, guideposts.KindStandalone, in)
+		}, func(ctx context.Context, in updateStandalonePostIn) (guideposts.Post, error) {
+			change, err := h.standaloneImageChange(in)
+			if err != nil {
+				return guideposts.Post{}, err
+			}
+			p, err := h.updateGuidePostV1(ctx, guideposts.KindStandalone, in.base(), change)
 			return postInPacific(p), err
 		}),
 		api.Define(api.Operation{
@@ -252,6 +295,14 @@ func (h *AdminGuidePostsHandler) createStandalonePostsV1(ctx context.Context, op
 			bad["scheduled_for"] = reason
 		}
 	}
+	var img *guideposts.Image
+	if strings.TrimSpace(in.ImagePath) != "" || strings.TrimSpace(in.ImageAlt) != "" {
+		var err error
+		if img, err = h.checkImage(in.ImagePath, in.ImageAlt); err != nil {
+			_, field, msg := guidePostErrInfo(err)
+			bad[field] = msg
+		}
+	}
 	if len(bad) > 0 {
 		return createGuidePostsOut{}, api.Validation(bad)
 	}
@@ -262,7 +313,7 @@ func (h *AdminGuidePostsHandler) createStandalonePostsV1(ctx context.Context, op
 	group := guideposts.NewPostGroup() // one feed item across the channels (#0744)
 	for _, c := range channels {
 		res := channelResultV1{Channel: c}
-		resp, err := h.createStandaloneDraft(ctx, "", nil, group, c, in.Body, link, tracked, in.Campaign)
+		resp, err := h.createStandaloneDraft(ctx, "", nil, group, c, in.Body, link, tracked, in.Campaign, img)
 		if err != nil {
 			mapped := standalonePostAPIError(err)
 			if firstErr == nil {

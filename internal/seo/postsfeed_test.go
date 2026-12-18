@@ -327,3 +327,36 @@ func TestPostsFeedLinksToFeedPage(t *testing.T) {
 	}
 	t.Errorf("feed links lack %+v:\n%s", want, b)
 }
+
+// #0780: a note's own image is one enclosure link; an event has none.
+func TestPostsFeed_NoteImageEnclosure(t *testing.T) {
+	nt := feed.Item{
+		ID: "note-img", Kind: feed.KindNote, PostedAt: time.Now(), Text: "pic",
+		Image:    &feed.Image{URL: testBaseURL + "/media/n.png", Alt: "A board"},
+		Channels: []feed.Channel{{Name: "bluesky", Label: "Bluesky", URL: strp("https://bsky.app/p/9")}},
+	}
+	b, err := NewPostsFeed(testBaseURL, &fakePostsSource{items: []feed.Item{nt, eventItem()}}).Build(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := parsePosts(t, b)
+	count := func(e atomEntry) (n int, got atomLink) {
+		for _, l := range e.Links {
+			if l.Rel == "enclosure" {
+				n++
+				got = l
+			}
+		}
+		return
+	}
+	n, l := count(f.Entries[0])
+	if want := (atomLink{Rel: "enclosure", Href: testBaseURL + "/media/n.png", Type: "image/png", Title: "A board"}); n != 1 || l != want {
+		t.Errorf("note enclosures = %d, %+v", n, l)
+	}
+	if n, _ := count(f.Entries[1]); n != 0 {
+		t.Errorf("event has %d enclosures", n)
+	}
+	if imageMIME("/media/a.JPG") != "image/jpeg" {
+		t.Error("jpg mime")
+	}
+}

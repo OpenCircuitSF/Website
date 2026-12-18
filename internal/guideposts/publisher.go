@@ -1,11 +1,16 @@
 package guideposts
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"log/slog"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -54,6 +59,8 @@ type PublisherDeps struct {
 	// OnPosted is called after a send is recorded as posted, so the posts
 	// feed's caches can be cleared (#0745); nil does nothing.
 	OnPosted func()
+	// Images loads a standalone post's image (#0780); nil posts without one.
+	Images *outreach.PostImages
 }
 
 // Publisher promotes due guide posts onto the outbound queue and posts
@@ -65,6 +72,7 @@ type Publisher struct {
 	clients  outreach.ClientSource
 	cardFn   func(slug string) ([]byte, string, error)
 	onPosted func()
+	images   *outreach.PostImages
 	poll     time.Duration
 	log      *slog.Logger
 
@@ -85,7 +93,7 @@ func NewPublisher(d PublisherDeps) *Publisher {
 	}
 	return &Publisher{
 		store: d.Store, outbox: d.Outbox, settings: d.Settings, clients: d.Clients,
-		cardFn: d.CardFn, onPosted: d.OnPosted, poll: d.PollInterval, log: d.Log,
+		cardFn: d.CardFn, onPosted: d.OnPosted, images: d.Images, poll: d.PollInterval, log: d.Log,
 		stopCh: make(chan struct{}), doneCh: make(chan struct{}),
 	}
 }
@@ -255,7 +263,7 @@ func (p *Publisher) sendOne(parent context.Context, row outbox.Row) {
 		}
 		remoteID, remoteURL = res.URI, res.WebURL
 		if res.ThumbErr != nil {
-			p.log.Warn("guideposts: thumbnail upload failed, posted without it", "post_id", job.ID, "err", res.ThumbErr)
+			p.log.Warn("guideposts: image upload failed, posted without it", "post_id", job.ID, "err", res.ThumbErr)
 		}
 	case "mastodon":
 		st, adopted, err := p.postMastodon(ctx, ma, row, job)
@@ -332,8 +340,61 @@ func (p *Publisher) postMastodon(ctx context.Context, masto *mastodon.Client, ro
 			return found, true, nil
 		}
 	}
-	st, err := masto.PostStatus(ctx, job.Body, MastodonIdempotencyKey(job.ID, job.AttemptGeneration))
+	var ids []string
+	if job.Kind == KindStandalone && job.ImagePath != nil {
+		var notice string
+		var uerr error
+		ids, notice, uerr = p.images.MastodonMedia(ctx, masto, job.ImagePath, job.ImageAlt)
+		switch {
+		case uerr != nil:
+			p.log.Warn("guideposts: Mastodon image upload failed, posting without it", "post_id", job.ID, "err", uerr)
+		case notice != "":
+			p.log.Warn("guideposts: image not attached, posting without it", "post_id", job.ID, "reason", notice)
+		}
+	}
+	st, err := masto.PostStatus(ctx, job.Body, MastodonIdempotencyKey(job.ID, job.AttemptGeneration), ids...)
 	return st, false, err
+}
+
+// standaloneImage loads a standalone post's image (#0780), or nil with a
+// logged reason when it cannot go out.
+func (p *Publisher) standaloneImage(job Post) (data []byte, mime string) {
+	if job.ImagePath == nil {
+		return nil, ""
+	}
+	data, mime, reason := p.images.Load(job.ImagePath)
+	if data == nil {
+		p.log.Warn("guideposts: image not attached, posting without it", "post_id", job.ID, "reason", reason)
+	}
+	return data, mime
+}
+
+// standaloneCardURI is the link a standalone post's card points at: its
+// short link when tracked, else its link, else "".
+func standaloneCardURI(job Post) string {
+	if job.ShortURL != nil && *job.ShortURL != "" {
+		return *job.ShortURL
+	}
+	return deref(job.LinkURL)
+}
+
+// linkHostTitle is a link's host without a leading www., or raw when it
+// does not parse: the same rule internal/feed uses for a note's link title.
+func linkHostTitle(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return raw
+	}
+	return strings.TrimPrefix(u.Host, "www.")
+}
+
+// imageSize reads an image's dimensions from its header, or 0, 0.
+func imageSize(data []byte) (w, h int) {
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return 0, 0
+	}
+	return cfg.Width, cfg.Height
 }
 
 func (p *Publisher) postBluesky(ctx context.Context, bsky *bluesky.Client, job Post, title, hook string) (bluesky.PostResult, error) {
@@ -342,9 +403,21 @@ func (p *Publisher) postBluesky(ctx context.Context, bsky *bluesky.Client, job P
 		RKey:      outreach.BlueskyRKey(job.CreatedAt, job.ID, job.AttemptGeneration),
 		CreatedAt: time.Now(),
 	}
-	// A standalone post has no title or thumbnail for a card, so it posts
-	// with no embed; DetectFacets still makes its URL clickable (#0738).
+	// A standalone post without an image still posts with no embed, and
+	// DetectFacets makes its URL clickable (#0738). One with an image carries
+	// it (#0780): as the link card's picture when there is a link, otherwise
+	// as an images embed with its alt text.
 	if job.Kind == KindStandalone {
+		data, mime := p.standaloneImage(job)
+		if data == nil {
+			return bsky.Post(ctx, in)
+		}
+		if uri := standaloneCardURI(job); uri != "" {
+			in.Embed = &bluesky.ExternalCard{URI: uri, Title: linkHostTitle(deref(job.LinkURL)), Thumb: data, ThumbMIME: mime}
+		} else {
+			w, h := imageSize(data)
+			in.Image = &bluesky.Image{Data: data, MIME: mime, Alt: deref(job.ImageAlt), Width: w, Height: h}
+		}
 		return bsky.Post(ctx, in)
 	}
 	in.Embed = &bluesky.ExternalCard{URI: *job.ShortURL, Title: title, Description: hook}

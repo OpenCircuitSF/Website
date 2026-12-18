@@ -20,6 +20,7 @@
     setGuidePostFeedHidden,
     updateGuidePost,
   } from '../../lib/api';
+  import type { PostImageChange } from '../../lib/api';
   import { adminGuidePostsHash, guidePostsGuideFromQuery, guidePostsViewFromQuery } from '../../lib/adminRouter';
   import { fromLocalInputValue } from '../../lib/outreach';
   import {
@@ -207,8 +208,8 @@
     }
   }
 
-  async function onSave(post: GuidePostRow, body: string): Promise<void> {
-    await updateGuidePost(post.id, body);
+  async function onSave(post: GuidePostRow, body: string, image?: PostImageChange): Promise<void> {
+    await updateGuidePost(post.id, body, image);
     actionMessage = 'Saved.';
     await load();
   }

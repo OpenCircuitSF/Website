@@ -51,7 +51,14 @@ type PublicFeedPost struct {
 	Hashtags []string            `json:"hashtags" jsonschema:"the hashtags in the text, without #"`
 	URL      string              `json:"url" jsonschema:"the post on the website's feed page"`
 	Link     *PublicFeedLink     `json:"link" jsonschema:"what the post is about, or null"`
+	Image    *PublicFeedImage    `json:"image" jsonschema:"a picture posted with the post, or null"`
 	Channels []PublicFeedChannel `json:"channels" jsonschema:"where it was posted"`
+}
+
+// PublicFeedImage is a picture posted with a note (#0780).
+type PublicFeedImage struct {
+	URL string `json:"url" jsonschema:"the picture"`
+	Alt string `json:"alt" jsonschema:"the picture's alt text"`
 }
 
 // PublicFeedLink is what a post links to, always a direct link.
@@ -438,6 +445,9 @@ func publicFeedPost(base string, it feed.Item) PublicFeedPost {
 	}
 	if p.Hashtags == nil {
 		p.Hashtags = []string{}
+	}
+	if it.Image != nil {
+		p.Image = &PublicFeedImage{URL: it.Image.URL, Alt: it.Image.Alt}
 	}
 	if it.Link != nil {
 		p.Link = &PublicFeedLink{

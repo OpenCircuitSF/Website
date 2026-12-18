@@ -206,7 +206,7 @@ func guidePostOps(h *AdminGuidePostsHandler) []api.Operation {
 			MayBeUnavailable: true,
 			PublicEffect:     "a scheduled_at here makes the post go out publicly at that time" + feedEffect + "; hide_from_feed changes the website's Feed right away",
 		}, func(ctx context.Context, in updateGuidePostIn) (guideposts.Post, error) {
-			p, err := h.updateGuidePostV1(ctx, guideposts.KindGuide, in)
+			p, err := h.updateGuidePostV1(ctx, guideposts.KindGuide, in, nil)
 			return postInPacific(p), err
 		}),
 		api.Define(api.Operation{
@@ -508,11 +508,16 @@ func (h *AdminGuidePostsHandler) updateCampaign(ctx context.Context, ip string, 
 	return p, nil
 }
 
+// imageChange is update_standalone_post's image step (#0780): a nil image
+// clears it.
+type imageChange struct{ image *guideposts.Image }
+
 // updateGuidePostV1 serves update_guide_post and, with kind standalone,
-// update_standalone_post (#0738); a post of the other kind is not found.
-func (h *AdminGuidePostsHandler) updateGuidePostV1(ctx context.Context, kind string, in updateGuidePostIn) (guideposts.Post, error) {
-	if in.Body == nil && in.Campaign == nil && in.ScheduledAt == nil && in.HideFromFeed == nil {
-		return guideposts.Post{}, api.Validation(map[string]string{"body": "send body, campaign, scheduled_at or hide_from_feed"})
+// update_standalone_post (#0738); a post of the other kind is not found. img
+// is the image step, nil for none (#0780).
+func (h *AdminGuidePostsHandler) updateGuidePostV1(ctx context.Context, kind string, in updateGuidePostIn, img *imageChange) (guideposts.Post, error) {
+	if in.Body == nil && in.Campaign == nil && in.ScheduledAt == nil && in.HideFromFeed == nil && img == nil {
+		return guideposts.Post{}, api.Validation(map[string]string{"body": "send body, campaign, scheduled_at, an image or hide_from_feed"})
 	}
 	noun := "guide post"
 	if kind == guideposts.KindStandalone {
@@ -522,7 +527,7 @@ func (h *AdminGuidePostsHandler) updateGuidePostV1(ctx context.Context, kind str
 		return guideposts.Post{}, postAPIError(err, noun)
 	}
 	if in.HideFromFeed != nil {
-		if in.Body != nil || in.Campaign != nil || in.ScheduledAt != nil {
+		if in.Body != nil || in.Campaign != nil || in.ScheduledAt != nil || img != nil {
 			return guideposts.Post{}, api.Validation(map[string]string{"hide_from_feed": "send hide_from_feed on its own"})
 		}
 		p, err := h.setFeedHidden(ctx, "", nil, in.ID, *in.HideFromFeed)
@@ -549,6 +554,11 @@ func (h *AdminGuidePostsHandler) updateGuidePostV1(ctx context.Context, kind str
 	}
 	if in.Body != nil {
 		if p, err = h.updateBody(ctx, "", nil, in.ID, *in.Body); err != nil {
+			return guideposts.Post{}, postAPIError(err, noun)
+		}
+	}
+	if img != nil {
+		if p, err = h.setImage(ctx, "", nil, in.ID, img.image); err != nil {
 			return guideposts.Post{}, postAPIError(err, noun)
 		}
 	}

@@ -281,6 +281,8 @@ type feedListItem struct {
 	Text      string
 	LinkURL   string // "" when the post has no link
 	LinkTitle string
+	ImageURL  string // a note's picture (#0780), "" when none
+	ImageAlt  string
 	Channels  []navLink // only channels with a public URL, in order
 }
 
@@ -415,7 +417,7 @@ const pageTemplateSource = `
 {{else if eq .Kind "workshopsIndex"}}<h2>{{.UpcomingHeading}}</h2>{{if .UpcomingItems}}<ul>{{range .UpcomingItems}}<li><a href="/events/{{.Slug}}">{{.Title}}</a><br>{{.Meta}}{{if .Summary}}<p>{{.Summary}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.UpcomingEmpty}}</p>{{end}}
 <h2>{{.PastHeading}}</h2>{{if .PastItems}}<ul>{{range .PastItems}}<li><a href="/events/{{.Slug}}">{{.Title}}</a><br>{{.Meta}}{{if .Summary}}<p>{{.Summary}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.PastEmpty}}</p>{{end}}
 {{else if eq .Kind "archiveIndex"}}<p>{{.ArchiveLede}}</p>{{if .ArchiveItems}}<ul>{{range .ArchiveItems}}<li><a href="/archive/{{.Slug}}">{{.Subject}}</a> <time datetime="{{.DateAttr}}">{{.DateLabel}}</time>{{if .Preheader}}<p>{{.Preheader}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.ArchiveEmpty}}</p>{{end}}
-{{else if eq .Kind "feedIndex"}}<p>{{.FeedLede}}</p><p><a href="/feed.xml">{{.FeedXMLLabel}}</a></p>{{if .FeedItems}}<ul>{{range .FeedItems}}<li id="{{.ID}}"><p>[{{.Kind}}] <time datetime="{{.DateAttr}}">{{.DateLabel}}</time></p><p>{{.Text}}</p>{{if .LinkURL}}<p><a href="{{.LinkURL}}">{{.LinkTitle}}</a></p>{{end}}{{if .Channels}}<p>{{range $i, $c := .Channels}}{{if $i}} · {{end}}<a href="{{$c.Href}}" rel="noopener noreferrer">{{$c.Label}}</a>{{end}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.FeedEmpty}}</p>{{end}}
+{{else if eq .Kind "feedIndex"}}<p>{{.FeedLede}}</p><p><a href="/feed.xml">{{.FeedXMLLabel}}</a></p>{{if .FeedItems}}<ul>{{range .FeedItems}}<li id="{{.ID}}"><p>[{{.Kind}}] <time datetime="{{.DateAttr}}">{{.DateLabel}}</time></p><p>{{.Text}}</p>{{if .ImageURL}}<p><img src="{{.ImageURL}}" alt="{{.ImageAlt}}" loading="lazy"></p>{{end}}{{if .LinkURL}}<p><a href="{{.LinkURL}}">{{.LinkTitle}}</a></p>{{end}}{{if .Channels}}<p>{{range $i, $c := .Channels}}{{if $i}} · {{end}}<a href="{{$c.Href}}" rel="noopener noreferrer">{{$c.Label}}</a>{{end}}</p>{{end}}</li>{{end}}</ul>{{else}}<p>{{.FeedEmpty}}</p>{{end}}
 {{else if eq .Kind "workshop"}}{{if .TypeName}}<p>{{.TypeName}}</p>{{end}}{{if .Canceled}}<p>This event has been canceled.</p>{{end}}<dl><dt>When</dt><dd><time datetime="{{.StartsAt}}">{{.DateLabel}}</time></dd><dt>Where</dt><dd>{{if .LocationLines}}{{range .LocationLines}}{{.}}<br>{{end}}{{else}}Location TBA{{end}}</dd></dl>{{if .SignupHref}}<p><a href="{{.SignupHref}}" target="_blank" rel="noopener noreferrer">Register for this event</a></p>{{end}}{{if .BodyHTML}}<div class="workshop-body">{{.BodyHTML}}</div>{{end}}<p><a href="/events">See all events</a></p>
 {{else if eq .Kind "guidesIndex"}}<p>{{.GuidesLede}}</p><ul>{{range .GuideItems}}<li><a href="{{.Href}}">{{.Title}}</a><p>{{.Hook}}</p></li>{{end}}</ul><section><h2>{{.GuidesHeading}}</h2><p class="text-muted">{{.GuidesWorkshopLede}}</p><ul>{{range .WorkshopGuideItems}}<li><a href="{{.Href}}">{{.Title}}</a><p>{{.Hook}}</p></li>{{end}}</ul></section>
 {{else if eq .Kind "guide"}}<p>{{.GuideHook}}</p><section><h2>{{.GuideEventsHeading}}</h2><p><a href="/events">{{.GuideEventsLink}}</a></p></section><section><h2>{{.GuideSignupHeading}}</h2><p>{{.GuideSignupLede}}</p><p><a href="/subscribe">{{.GuideSignupHeading}}</a></p></section><p><a href="/guides">{{.SeeAllGuidesLabel}}</a></p>
@@ -915,6 +917,9 @@ func buildFeedIndexItems(items []feed.Item) []feedListItem {
 			if strings.TrimSpace(row.LinkTitle) == "" {
 				row.LinkTitle = it.Link.URL
 			}
+		}
+		if it.Image != nil {
+			row.ImageURL, row.ImageAlt = it.Image.URL, it.Image.Alt
 		}
 		for _, c := range it.Channels {
 			if c.URL != nil {

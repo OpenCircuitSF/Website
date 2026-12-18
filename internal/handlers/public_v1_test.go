@@ -176,6 +176,7 @@ func TestPublicOutputSchemasExposeOnlyAllowedFields(t *testing.T) {
 		"name", "sections", "heading", "text", "website_url", "events_url", "newsletter_archive_url",
 		"subscribe_url", "contact_email", "discord_url", "calendar_url",
 		"posts", "next_cursor", "kind", "posted_at", "hashtags", "link", "image_url", "image_alt", "channels", "label",
+		"image", "alt", // #0780: a note's picture
 	}
 	got := map[string]bool{}
 	for _, op := range BuildPublicRegistry(PublicDeps{}).Ops() {

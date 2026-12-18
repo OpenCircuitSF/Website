@@ -40,6 +40,7 @@ type Item struct {
 	Text     string    `json:"text"`
 	Hashtags []string  `json:"hashtags"`
 	Link     *Link     `json:"link"`
+	Image    *Image    `json:"image,omitempty"`
 	Channels []Channel `json:"channels"`
 }
 
@@ -49,6 +50,12 @@ type Link struct {
 	Title    string `json:"title"`
 	ImageURL string `json:"image_url,omitempty"`
 	ImageAlt string `json:"image_alt,omitempty"`
+}
+
+// Image is a picture posted with a note (#0780).
+type Image struct {
+	URL string `json:"url"`
+	Alt string `json:"alt"`
 }
 
 // Channel is one channel the item went out on. URL is the public permalink,

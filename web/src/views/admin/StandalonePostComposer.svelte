@@ -3,8 +3,9 @@
   event or a guide. Tick one or more channels, write the text, and optionally
   give a link, tracked with a short link (the default) or left as written.
   Each ticked channel gets its own draft, and its own counter measured the
-  way the server measures it (lib/guidePosts.ts). An optional time schedules
-  every draft just made.
+  way the server measures it (lib/guidePosts.ts). An optional image (#0780),
+  with its alt text, goes on every draft; Discord posts go out without it.
+  An optional time schedules every draft just made.
 -->
 <script lang="ts">
   import Button from '../../lib/Button.svelte';
@@ -26,6 +27,8 @@
     standaloneOverLimit,
   } from '../../lib/guidePosts';
   import type { GuidePostChannel } from '../../lib/types';
+  import { imageFields, postImageProblem } from '../../lib/postImage';
+  import PostImageFields from './PostImageFields.svelte';
 
   interface Props {
     channels: GuidePostChannel[];
@@ -44,6 +47,8 @@
   let body = $state('');
   let link = $state('');
   let track = $state(true);
+  let imagePath = $state('');
+  let imageAlt = $state('');
   // svelte-ignore state_referenced_locally
   let scheduleValue = $state(defaultScheduleAt(new Date(), postHour));
   let inFlight = $state(false);
@@ -58,8 +63,10 @@
   const scheduleAt = $derived(scheduleValue.trim() === '' ? null : fromLocalInputValue(scheduleValue));
   const scheduleOk = $derived(scheduleValue.trim() === '' || scheduleAt !== null);
   const campaignOk = $derived(isValidCampaign(campaign));
+  const imageProblem = $derived(postImageProblem(imagePath, imageAlt));
   const canCreate = $derived(
-    chosen.length > 0 && overOn.length === 0 && body.trim() !== '' && linkOk && campaignOk && scheduleOk && !inFlight,
+    chosen.length > 0 && overOn.length === 0 && body.trim() !== '' && linkOk && campaignOk && scheduleOk && !inFlight &&
+      imageProblem === null,
   );
 
   function toggle(name: string, on: boolean): void {
@@ -71,7 +78,7 @@
     inFlight = true;
     error = null;
     const at = scheduleAt;
-    const req = { body, link: link.trim(), track_link: tracked, campaign: campaign.trim() };
+    const req = { body, link: link.trim(), track_link: tracked, campaign: campaign.trim(), ...imageFields(imagePath, imageAlt) };
     // One group per share; a retry of the failed channels joins it (#0744).
     if (group === '') group = newPostGroup();
     const outcomes = await createAcross(
@@ -126,6 +133,11 @@
   <label class="check">
     <input type="checkbox" bind:checked={track} disabled={!hasLink} /> Track clicks with a short link
   </label>
+
+  <PostImageFields bind:path={imagePath} bind:alt={imageAlt} disabled={inFlight} idPrefix="standalone" />
+  {#if imageProblem}
+    <p class="note">{imageProblem}</p>
+  {/if}
 
   {#each chosen as c (c.name)}
     {@const over = standaloneOverLimit(c, body, link, tracked)}

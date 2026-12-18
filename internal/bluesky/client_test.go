@@ -674,3 +674,95 @@ func TestRKeyFromURI(t *testing.T) {
 		}
 	}
 }
+
+// imagePost is samplePost with an image instead of a link card (#0780).
+func imagePost(rkey string, img *Image) PostInput {
+	in := samplePost(rkey)
+	in.Embed, in.Image = nil, img
+	return in
+}
+
+func createdEmbed(t *testing.T, f *fakePDS) map[string]any {
+	t.Helper()
+	var body struct {
+		Record struct {
+			Embed map[string]any `json:"embed"`
+		} `json:"record"`
+	}
+	if err := json.Unmarshal(f.last("/xrpc/com.atproto.repo.createRecord").Body, &body); err != nil {
+		t.Fatal(err)
+	}
+	return body.Record.Embed
+}
+
+func TestPostImagesEmbed(t *testing.T) {
+	for _, sized := range []bool{true, false} {
+		f := newFakePDS(t)
+		c := newTestClient(t, f)
+		img := &Image{Data: []byte{0xff, 0xd8, 0xff, 0xd9}, MIME: "image/jpeg", Alt: "A board"}
+		if sized {
+			img.Width, img.Height = 1200, 630
+		}
+		if _, err := c.Post(context.Background(), imagePost("2222222222222", img)); err != nil {
+			t.Fatal(err)
+		}
+		embed := createdEmbed(t, f)
+		imgs, _ := embed["images"].([]any)
+		if embed["$type"] != "app.bsky.embed.images" || len(imgs) != 1 {
+			t.Fatalf("embed = %v", embed)
+		}
+		one := imgs[0].(map[string]any)
+		ar, hasAR := one["aspectRatio"].(map[string]any)
+		if one["alt"] != "A board" || one["image"] == nil || hasAR != sized {
+			t.Errorf("sized=%v image = %v", sized, one)
+		}
+		if sized && (ar["width"] != float64(1200) || ar["height"] != float64(630)) {
+			t.Errorf("aspectRatio = %v", ar)
+		}
+	}
+}
+
+func TestPostImageAndCardIsInvalid(t *testing.T) {
+	f := newFakePDS(t)
+	c := newTestClient(t, f)
+	in := samplePost("2222222222222")
+	in.Image = &Image{Data: []byte{1}, MIME: "image/png", Alt: "a"}
+	_, err := c.Post(context.Background(), in)
+	var ae *APIError
+	if !errors.As(err, &ae) || !ae.Permanent {
+		t.Fatalf("err = %v", err)
+	}
+	if f.count("/xrpc/com.atproto.repo.createRecord") != 0 {
+		t.Error("a record was created")
+	}
+}
+
+func TestPostImageUploadFailurePostsWithoutEmbed(t *testing.T) {
+	f := newFakePDS(t)
+	f.override["/xrpc/com.atproto.repo.uploadBlob"] = func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(500) }
+	c := newTestClient(t, f)
+	res, err := c.Post(context.Background(), imagePost("2222222222222", &Image{Data: []byte{1, 2, 3}, MIME: "image/png", Alt: "a"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.ThumbErr == nil {
+		t.Error("ThumbErr should report the failed upload")
+	}
+	if embed := createdEmbed(t, f); embed != nil {
+		t.Errorf("embed = %v", embed)
+	}
+}
+
+func TestPostImageOverMaxBytesSkipped(t *testing.T) {
+	f := newFakePDS(t)
+	c := newTestClient(t, f)
+	if _, err := c.Post(context.Background(), imagePost("2222222222222", &Image{Data: make([]byte, MaxThumbBytes+1), MIME: "image/jpeg", Alt: "a"})); err != nil {
+		t.Fatal(err)
+	}
+	if f.count("/xrpc/com.atproto.repo.uploadBlob") != 0 {
+		t.Error("an over-limit image must not be uploaded")
+	}
+	if embed := createdEmbed(t, f); embed != nil {
+		t.Errorf("embed = %v", embed)
+	}
+}

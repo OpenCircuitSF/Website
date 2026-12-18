@@ -296,6 +296,10 @@ type Post struct {
 	UpdatedAt         *time.Time `json:"updated_at"`
 	// FeedHidden keeps the post off the website's posts feed (#0750).
 	FeedHidden bool `json:"feed_hidden"`
+	// ImagePath and ImageAlt are a standalone post's uploaded image and its
+	// alt text (#0780); nil on a guide post.
+	ImagePath *string `json:"image_path"`
+	ImageAlt  *string `json:"image_alt"`
 }
 
 // NormalizeCampaignSlug returns slug, or CampaignSlug when it is blank, and

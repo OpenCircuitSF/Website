@@ -415,7 +415,11 @@ depth, use `get_outreach_results`.
    The link becomes a tracked short link; `"track_link": false` posts it as
    written, and a post needs no link at all. Leave `campaign` blank for
    `posts-YYYY-MM`.
-3. `list_standalone_posts {"status": "scheduled"}` confirms both are
+3. To add a picture (`#0780`), upload it first with `create_media_upload`
+   and pass its `path` as `image_path`, with `image_alt` describing it, to
+   `create_standalone_posts`. `update_standalone_post {"id": …, "clear_image":
+   true}` removes it. Discord posts go out without the picture.
+4. `list_standalone_posts {"status": "scheduled"}` confirms both are
    scheduled; `unschedule_standalone_post` and `update_standalone_post` change
    one before it goes out.
 
@@ -487,7 +491,7 @@ and every event and issue carries its public `url`):
 - `list_newsletter_issues`: sent newsletter issues on the public archive, newest first (`limit`).
 - `get_newsletter_issue`: one issue by `slug`, its body as plain text.
 - `get_about`: the About page's copy, plus the subscribe URL, contact address, Discord and calendar links.
-- `list_feed_posts`: sent posts to Bluesky, Mastodon and other channels, newest first (`limit` default 10, max 50; optional `kind` event, guide or note; `before` from a previous `next_cursor`). Each post's `link.url` is the event, guide or page itself.
+- `list_feed_posts`: sent posts to Bluesky, Mastodon and other channels, newest first (`limit` default 10, max 50; optional `kind` event, guide or note; `before` from a previous `next_cursor`). Each post's `link.url` is the event, guide or page itself; a note may carry `image` (`url`, `alt`).
 
 **Auth.** None. The server ignores any `Authorization` header, never answers
 401, and serves no OAuth metadata. It is a separate server from `/admin/mcp`

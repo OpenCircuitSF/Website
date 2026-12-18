@@ -399,6 +399,7 @@ func servePostgres(cfg *config.Config) error {
 	// Guide posts (#0658): a second social publisher over the same accounts,
 	// started and stopped by the Outreach publisher as its Companion. Its
 	// Linker is built below, for the admin handler (#0659).
+	postImages := outreach.NewPostImages(serverSettings.MediaDir) // #0780: one image loader for both publishers
 	guidePublisher := guideposts.NewPublisher(guideposts.PublisherDeps{
 		Store:    guideStore,
 		Outbox:   outbox.NewStore(pool),
@@ -407,6 +408,7 @@ func servePostgres(cfg *config.Config) error {
 		CardFn:   site.GuideCard,
 		Log:      slog.Default(),
 		OnPosted: site.Invalidate,
+		Images:   postImages,
 	})
 	outreachPublisher := outreach.NewPublisher(outreach.PublisherDeps{
 		Companion:   guidePublisher,
@@ -415,7 +417,7 @@ func servePostgres(cfg *config.Config) error {
 		Outbox:      outbox.NewStore(pool),
 		Settings:    store,
 		Clients:     conns,
-		MediaDirFn:  serverSettings.MediaDir,
+		Images:      postImages,
 		CardURLFn:   serverSettings.BlueskyCardURL,
 		SiteBaseURL: cfg.BaseURL,
 		Log:         slog.Default(),
@@ -426,6 +428,7 @@ func servePostgres(cfg *config.Config) error {
 	adminGuidePostsH := handlers.NewAdminGuidePostsHandler(guideStore, guideposts.NewLinker(guideStore, conns.ShortLinker()), conns.ShortLinker(), auditLogger, cfg.BaseURL, guidePublisher)
 	adminGuidePostsH.SetPostHour(serverSettings.OutreachPostHour)
 	adminGuidePostsH.SetSignups(subscribersStore)
+	adminGuidePostsH.SetMediaDir(serverSettings.MediaDir)
 	// #0745: a send, takedown or feed_hidden change clears the posts feed's
 	// caches (the public API's and the SEO ones) through site.Invalidate.
 	adminOutreachH.SetFeedChanged(site.Invalidate)

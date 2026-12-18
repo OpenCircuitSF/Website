@@ -23,7 +23,14 @@ export interface FeedPost {
   hashtags: string[];
   url: string;
   link: FeedLink | null;
+  /** #0780: a picture posted with a note. */
+  image?: FeedImage | null;
   channels: FeedChannel[];
+}
+/** #0780: a note's own picture and its alt text. */
+export interface FeedImage {
+  url: string;
+  alt: string;
 }
 export interface FeedPage {
   posts: FeedPost[];

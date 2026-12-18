@@ -86,6 +86,17 @@ describe('FeedIndex (#0747)', () => {
     expect(container.querySelector('#nt-2 img')).toBeNull();
   });
 
+  it('shows a note image with its alt text', async () => {
+    const withImage: FeedPost = { ...notePost, image: { url: 'https://example.test/media/n.png', alt: 'A breadboard' } };
+    apiGet.mockResolvedValue(page([withImage]));
+    const { container } = render(FeedIndex);
+    await screen.findByText('A note');
+    const img = container.querySelector('#nt-2 img.item-image');
+    expect(img?.getAttribute('src')).toBe('https://example.test/media/n.png');
+    expect(img?.getAttribute('alt')).toBe('A breadboard');
+    expect(img?.getAttribute('loading')).toBe('lazy');
+  });
+
   it('filters by kind', async () => {
     apiGet.mockResolvedValue(page([eventPost]));
     render(FeedIndex);

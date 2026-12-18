@@ -49,6 +49,8 @@ type group struct {
 	// guide / note
 	guideSlug string
 	linkURL   string
+	// note: its image (#0780), from the first row that has one
+	imagePath, imageAlt string
 
 	// event
 	wave     string
@@ -133,7 +135,8 @@ func (s *Store) load(ctx context.Context) ([]*group, error) {
 
 	rows, err := s.pool.Query(ctx, `
 		SELECT p.id, p.kind, p.guide_slug, p.post_group, p.channel, p.body, p.link_url, p.short_url,
-		       p.posted_at, p.remote_url, p.feed_hidden
+		       p.posted_at, p.remote_url, p.feed_hidden,
+		       p.image_path, p.image_alt
 		  FROM guide_posts p
 		 WHERE p.status = 'posted' AND p.remote_id IS NOT NULL`)
 	if err != nil {
@@ -141,10 +144,10 @@ func (s *Store) load(ctx context.Context) ([]*group, error) {
 	}
 	for rows.Next() {
 		var kind, slug, pg string
-		var link, short, remote *string
+		var link, short, remote, imgPath, imgAlt *string
 		var id int64
 		var r sentRow
-		if err := rows.Scan(&id, &kind, &slug, &pg, &r.channel, &r.body, &link, &short, &r.postedAt, &remote, &r.hidden); err != nil {
+		if err := rows.Scan(&id, &kind, &slug, &pg, &r.channel, &r.body, &link, &short, &r.postedAt, &remote, &r.hidden, &imgPath, &imgAlt); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("feed: guide posts: %w", err)
 		}
@@ -157,6 +160,9 @@ func (s *Store) load(ctx context.Context) ([]*group, error) {
 		g := get("g:"+pg, func() *group { return &group{kind: k, guideSlug: slug} })
 		if g.linkURL == "" {
 			g.linkURL = deref(link)
+		}
+		if g.imagePath == "" && imgPath != nil {
+			g.imagePath, g.imageAlt = *imgPath, deref(imgAlt)
 		}
 		g.rows = append(g.rows, r)
 	}
@@ -275,6 +281,7 @@ func (s *Store) item(g *group) (Item, bool) {
 		return Item{}, false
 	}
 	var link *Link
+	var image *Image
 	switch g.kind {
 	case KindEvent:
 		if !g.workshop.IsPublic() {
@@ -308,6 +315,9 @@ func (s *Store) item(g *group) (Item, bool) {
 				title = strings.TrimPrefix(u.Host, "www.")
 			}
 			link = &Link{URL: g.linkURL, Title: title}
+		}
+		if g.imagePath != "" && g.imageAlt != "" {
+			image = &Image{URL: s.baseURL + g.imagePath, Alt: g.imageAlt}
 		}
 	}
 
@@ -355,6 +365,7 @@ func (s *Store) item(g *group) (Item, bool) {
 		Text:     text,
 		Hashtags: hashtags(text),
 		Link:     link,
+		Image:    image,
 		Channels: channels,
 	}, true
 }

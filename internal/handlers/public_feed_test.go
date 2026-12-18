@@ -205,7 +205,7 @@ func TestListFeedPostsJSONHasNoPrivateFields(t *testing.T) {
 	keys := map[string]bool{}
 	collectKeys(doc, keys)
 	allowed := map[string]bool{}
-	for _, k := range strings.Fields("posts next_cursor id kind posted_at text hashtags url link title image_url image_alt channels name label") {
+	for _, k := range strings.Fields("posts next_cursor id kind posted_at text hashtags url link title image_url image_alt image alt channels name label") {
 		allowed[k] = true
 	}
 	for k := range keys {
@@ -232,6 +232,32 @@ func TestListFeedPostsJSONHasNoPrivateFields(t *testing.T) {
 	}
 	if cc := hdr.Get("Cache-Control"); cc != "public, max-age=60" {
 		t.Errorf("Cache-Control = %q", cc)
+	}
+}
+
+// #0780: a note's picture is image {url, alt}; without one, image is null.
+func TestListFeedPostsNoteImage(t *testing.T) {
+	items := feedItems(2, feed.KindNote)
+	items[0].Image = &feed.Image{URL: pubV1Base + "/media/n.png", Alt: "A board"}
+	code, _, b := feedGet(t, feedREST(t, &fakeFeedSource{items: items}), "")
+	if code != http.StatusOK {
+		t.Fatalf("GET = %d %s", code, b)
+	}
+	var doc struct {
+		Posts []map[string]any `json:"posts"`
+	}
+	if err := json.Unmarshal(b, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Posts) != 2 {
+		t.Fatalf("posts = %d", len(doc.Posts))
+	}
+	img, _ := doc.Posts[0]["image"].(map[string]any)
+	if img["url"] != pubV1Base+"/media/n.png" || img["alt"] != "A board" {
+		t.Errorf("image = %v", doc.Posts[0]["image"])
+	}
+	if v, ok := doc.Posts[1]["image"]; !ok || v != nil {
+		t.Errorf("image = %v (present %v), want null", v, ok)
 	}
 }
 

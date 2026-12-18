@@ -35,7 +35,7 @@ belong in this tracker.
 |---|---|
 | `cmd/opencircuit/` | Binary entry point — `serve` and `seed` subcommands, the route table |
 | `internal/` | `config`, `db`, `auth`, `audit`, `events`, `devstore`, `handlers`, `middleware`, `api`, `mcpserver`, `testdb` — per-package roles in [`docs/architecture.md`](docs/architecture.md) |
-| `migrations/` | `golang-migrate` up/down SQL pairs, contiguous `000001`–`000064` |
+| `migrations/` | `golang-migrate` up/down SQL pairs, contiguous `000001`–`000065` |
 | `web/` | Svelte 5 SPA; built to `web/dist/` and embedded via `//go:embed all:dist` |
 | `scripts/` | `list-issues-by-phase` (the queue), `check.sh` (canonical verification), `testdb.sh` (per-agent test databases), `db-reset.sh` (drop and rebuild a local DB), `dev.sh`, `sim.sh`, `deploy.sh`, `db-status.sh`, `db/` |
 | `deploy/` | Apache vhost and systemd unit assets |
@@ -83,8 +83,8 @@ belong in this tracker.
       ssh photon
       sudo bash -c "source /etc/opencircuit/config.env && psql \"\$DATABASE_URL\" -tAc \"select version, dirty from schema_migrations\""
 
-  As of **2026-09-03** that returns `22|f` — so **`000001`–`000022` are
-  frozen**; `000023` and up have not reached production and stay editable in
+  As of **2026-12-17** that returns `64|f` — so **`000001`–`000064` are
+  frozen**; `000065` and up have not reached production and stay editable in
   place until they do. New work still goes in a new numbered migration
   regardless of the current frozen bound, and a column added to an
   already-applied table is an `ALTER TABLE` in that new file, not an edit to

@@ -81,6 +81,16 @@ type PostInput struct {
 	RKey      string
 	CreatedAt time.Time
 	Embed     *ExternalCard // nil: no link card
+	Image     *Image        // nil: no image; never together with Embed (#0780)
+}
+
+// Image is one picture in an app.bsky.embed.images embed (#0780). Width and
+// Height of 0 mean no aspectRatio is sent.
+type Image struct {
+	Data          []byte
+	MIME          string
+	Alt           string
+	Width, Height int
 }
 
 // ExternalCard is an app.bsky.embed.external link card.
@@ -96,8 +106,8 @@ type PostResult struct {
 	// AlreadyExisted is true when getRecord found the record, so nothing was
 	// created.
 	AlreadyExisted bool
-	// ThumbErr is non-nil when the thumbnail could not be uploaded and the
-	// post went out without it. It is never fatal.
+	// ThumbErr is non-nil when the thumbnail or image could not be uploaded
+	// and the post went out without it. It is never fatal.
 	ThumbErr error
 }
 
@@ -112,6 +122,9 @@ func (c *Client) Post(ctx context.Context, in PostInput) (PostResult, error) {
 	}
 	if in.RKey == "" {
 		return PostResult{}, &APIError{Message: "missing record key", Permanent: true, kind: ErrInvalid}
+	}
+	if in.Embed != nil && in.Image != nil {
+		return PostResult{}, &APIError{Message: "a post cannot carry both a link card and an image", Permanent: true, kind: ErrInvalid}
 	}
 	did, handle, err := c.identity(ctx)
 	if err != nil {
@@ -146,6 +159,18 @@ func (c *Client) Post(ctx context.Context, in PostInput) (PostResult, error) {
 			}
 		}
 		record["embed"] = map[string]any{"$type": "app.bsky.embed.external", "external": ext}
+	}
+	if in.Image != nil && len(in.Image.Data) > 0 && len(in.Image.Data) <= MaxThumbBytes && in.Image.MIME != "" {
+		blob, ierr := c.uploadBlob(ctx, in.Image.Data, in.Image.MIME)
+		if ierr != nil {
+			res.ThumbErr = ierr
+		} else {
+			img := map[string]any{"image": blob, "alt": in.Image.Alt}
+			if in.Image.Width > 0 && in.Image.Height > 0 {
+				img["aspectRatio"] = map[string]any{"width": in.Image.Width, "height": in.Image.Height}
+			}
+			record["embed"] = map[string]any{"$type": "app.bsky.embed.images", "images": []any{img}}
+		}
 	}
 	var out struct {
 		URI string `json:"uri"`

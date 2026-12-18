@@ -160,7 +160,7 @@ type mediaUploadTicketV1 struct {
 
 type mediaFileV1 struct {
 	Name       string `json:"name"`
-	Path       string `json:"path" jsonschema:"the same-site path for update_event cover_image or update_flyer photo"`
+	Path       string `json:"path" jsonschema:"the same-site path for update_event cover_image or update_flyer photo, or a standalone post's image_path"`
 	SizeBytes  int64  `json:"size_bytes"`
 	ModifiedAt string `json:"modified_at"`
 }
@@ -186,7 +186,7 @@ func mediaOperations(m *MediaV1) []api.Operation {
 			Name: "create_media_upload", Method: http.MethodPost, Path: "/api/v1/media/uploads",
 			Scope:            apitokens.ScopeMediaWrite,
 			Summary:          "Get a single-use, 10-minute URL and token to upload one JPEG or PNG image with curl.",
-			Description:      "Run the returned curl command; its response is {path}, a /media/… path for update_event cover_image or update_flyer photo. Metadata is stripped from the image.",
+			Description:      "Run the returned curl command; its response is {path}, a /media/… path for update_event cover_image or update_flyer photo, or a standalone post's image_path. Metadata is stripped from the image.",
 			Status:           http.StatusCreated,
 			MayBeUnavailable: true,
 		}, func(ctx context.Context, _ struct{}) (mediaUploadTicketV1, error) {

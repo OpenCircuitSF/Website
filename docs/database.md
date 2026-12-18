@@ -1,7 +1,7 @@
 # Database Schema & Migrations
 
 PostgreSQL, schema managed by [`golang-migrate`](https://github.com/golang-migrate/migrate)
-(`migrations/`, numbered `000001`–`000064`). No ORM — every
+(`migrations/`, numbered `000001`–`000065`). No ORM — every
 store issues hand-written SQL through `pgx/v5`.
 
 ## Applying migrations
@@ -134,6 +134,7 @@ why the activity log is not a second package of its own.
 | `000062_add_workshop_luma_pin_url` | Adds nullable `workshops.luma_pin_url` (`#0650`), an admin-pinned Luma event link in the form `https://luma.com/<id>` (CHECK-constrained); the Outreach Luma check pairs the event with that Luma event before any matching by date and title. An `ALTER TABLE` because `000020` is frozen |
 | `000063_create_outreach_listing_links` | Creates `outreach_listing_links` (`#0758`): one ShortLink per (outreach, listing source), unique on the pair, cascading from `outreach`. source is checked in code, not by a CHECK |
 | `000064_api_tokens_newsletter_scopes` | Widens `api_tokens_scopes_check` (`#0772`) with `newsletter:read` and `newsletter:write`, the same drop-and-re-add 000056 used. The array must match `apitokens.KnownScopes`. The down restores 000056's set and refuses while a token holds a newsletter scope |
+| `000065_guide_posts_image` | Adds `image_path` and `image_alt` to `guide_posts` (`#0780`): a standalone post's uploaded `/media/` image and its alt text. `guide_posts_image_check` allows them only on `kind = 'standalone'`, only together, with non-blank alt text of at most 1500 characters. Read by the guide-post publisher and `internal/feed`. An `ALTER TABLE` because `000052` and `000059` are frozen |
 
 `internal/subscribers` (`imports.go`) owns `subscriber_imports`, alongside
 every other table that package already owns — see that file's doc comment.

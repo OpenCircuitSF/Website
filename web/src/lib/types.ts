@@ -1406,6 +1406,10 @@ export interface GuidePost {
   updated_at: string | null;
   /** #0750: kept off the website's Feed on every channel. */
   feed_hidden?: boolean;
+  /** #0780: a standalone post's uploaded /media/ image; null on a guide post. */
+  image_path?: string | null;
+  /** #0780: the image's alt text; null when there is no image. */
+  image_alt?: string | null;
 }
 
 export type GuidePostRow = GuidePost & {
