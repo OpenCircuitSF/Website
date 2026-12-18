@@ -43,6 +43,8 @@ later.
 - [MCP servers](mcp.md) — the public read-only server at `/mcp` (no key), and connecting Claude Code and Claude Desktop to the admin server at `/admin/mcp`, the tool list, and three worked workflows (with the `ocsf-ops` skill in `.claude/skills/`)
 - [Social posts: content guide](social-posts.md) — what event and guide posts on Bluesky and Mastodon say: hashtags, shape, length
 - [Growing the newsletter](newsletter-growth.md) — why people join (their topic picks shape the workshops), the planned topic posts, and how to get good leads
+- [New content plan, Dec 2026 – Jan 2027](content-plan-2026-12.md) — tutorials, history stories and project pages beside the guides, and the six-week schedule for them
+- [Short video concepts, Dec 2026 – Jan 2027](video-concepts-2026-12.md) — eight weekly vertical videos for TikTok, Reels and Shorts, each tied to an event or guide
 - [Home Assistant daily engagement check](home-assistant.md) — an API token, a REST sensor and a 9:00 AM automation that notifies you of new Bluesky and Mastodon engagement
 
 ## Working the tracker
